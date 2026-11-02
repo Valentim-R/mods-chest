@@ -1,0 +1,10 @@
+<!DOCTYPE RCC>
+<RCC version="1.0">
+    <qresource prefix="/qmlui">
+        <file alias="Main.qml">qml/Main.qml</file>
+        <file alias="T.qml">qml/T.qml</file>
+        <file alias="Btn.qml">qml/Btn.qml</file>
+        <file alias="Tag.qml">qml/Tag.qml</file>
+        <file alias="Cover.qml">qml/Cover.qml</file>
+    </qresource>
+</RCC>

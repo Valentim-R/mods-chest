@@ -50,6 +50,9 @@
 #include "tools/GenericProfiler.h"
 #include "ui/InstanceWindow.h"
 #include "ui/MainWindow.h"
+#ifdef LAUNCHER_QML_UI
+#include "qmlui/QmlUi.h"
+#endif
 #include "ui/ToolTipFilter.h"
 #include "ui/ViewLogWindow.h"
 
@@ -1363,7 +1366,7 @@ void Application::performMainStartupAction()
     }
     if (!m_mainWindow) {
         // normal main window
-        showMainWindow(false);
+        showLauncherWindow(false);  // [prism-fork]
         qDebug() << "<> Main window shown.";
     }
 
@@ -1425,7 +1428,7 @@ void Application::messageReceived(const QByteArray& message)
     }
 
     if (command == "activate") {
-        showMainWindow();
+        showLauncherWindow();  // [prism-fork]
     } else if (command == "import") {
         QString url = received.args["url"];
         if (url.isEmpty()) {
@@ -1673,6 +1676,29 @@ MainWindow* Application::showMainWindow(bool minimized)
         m_openWindows++;
     }
     return m_mainWindow;
+}
+
+// [prism-fork] interface nova em launcher/qmlui/
+void Application::showLauncherWindow(bool minimized)
+{
+#ifdef LAUNCHER_QML_UI
+    if (QmlUi::enabled()) {
+        if (!m_qmlUi) {
+            m_qmlUi = new QmlUi(this);
+            connect(m_qmlUi, &QmlUi::opened, this, [this] { m_openWindows++; });
+            connect(m_qmlUi, &QmlUi::closed, this, [this] {
+                m_openWindows--;
+                if (shouldExitNow()) {
+                    exit(0);
+                }
+            });
+        }
+        if (m_qmlUi->show()) {
+            return;
+        }
+    }
+#endif
+    showMainWindow(minimized);
 }
 
 ViewLogWindow* Application::showLogWindow()

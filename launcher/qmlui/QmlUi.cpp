@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "QmlUi.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFontDatabase>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickImageProvider>
+#include <QQuickWindow>
+#include <QStandardPaths>
+
+#include "Application.h"
+#include "BaseInstance.h"
+#include "DesktopServices.h"
+#include "InstanceList.h"
+#include "LibraryModel.h"
+#include "MMCTime.h"
+#include "icons/IconList.h"
+#include "minecraft/auth/AccountList.h"
+#include "minecraft/auth/MinecraftAccount.h"
+#include "settings/SettingsObject.h"
+
+#ifndef QMLUI_APP_NAME
+#define QMLUI_APP_NAME "Prism Fork"
+#endif
+
+// ---------------------------------------------------------------- tema
+
+namespace {
+// Cores de reserva (as mesmas do protótipo opcao-c-v2.html, um esquema escuro do Caelestia).
+const QList<QPair<const char*, const char*>> kFallback = {
+    { "background", "#0d0e12" },
+    { "surfaceContainerLow", "#121318" },
+    { "surfaceContainer", "#181920" },
+    { "surfaceContainerHigh", "#1d1f26" },
+    { "surfaceContainerHighest", "#23252e" },
+    { "surfaceBright", "#2a2c34" },
+    { "onSurface", "#e4e5f0" },
+    { "onSurfaceVariant", "#a9aab5" },
+    { "outline", "#73757f" },
+    { "outlineVariant", "#464850" },
+    { "primary", "#b9c5ee" },
+    { "onPrimary", "#333f61" },
+    { "primaryContainer", "#455174" },
+    { "onPrimaryContainer", "#dbe2ff" },
+    { "secondary", "#c0c6dd" },
+    { "secondaryContainer", "#353b4d" },
+    { "tertiary", "#f2deff" },
+    { "tertiaryContainer", "#57426a" },
+    { "success", "#B5CCBA" },
+    { "successContainer", "#374B3E" },
+    { "error", "#fa746f" },
+    { "errorContainer", "#871f21" },
+};
+}  // namespace
+
+QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
+{
+    const QStringList wanted = { "JetBrains Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono" };
+    const auto families = QFontDatabase::families();
+    for (const auto& f : wanted) {
+        if (families.contains(f)) {
+            m_font = f;
+            break;
+        }
+    }
+    if (m_font.isEmpty())
+        m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();  // Windows: Consolas/Courier
+
+    // o Caelestia troca o arquivo inteiro ao mudar o papel de parede, então vigiamos a pasta também
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { reload(); rewatch(); });
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { reload(); rewatch(); });
+    reload();
+    rewatch();
+}
+
+QString QmlTheme::schemePath()
+{
+    auto env = qEnvironmentVariable("PRISMFORK_SCHEME");
+    if (!env.isEmpty())
+        return env;
+    auto state = qEnvironmentVariable("XDG_STATE_HOME");
+    if (state.isEmpty())
+        state = QDir::homePath() + "/.local/state";
+    return state + "/caelestia/scheme.json";
+}
+
+void QmlTheme::rewatch()
+{
+    auto path = schemePath();
+    QFileInfo fi(path);
+    if (!m_watcher.files().isEmpty())
+        m_watcher.removePaths(m_watcher.files());
+    if (fi.exists())
+        m_watcher.addPath(path);
+    if (fi.dir().exists() && !m_watcher.directories().contains(fi.absolutePath()))
+        m_watcher.addPath(fi.absolutePath());
+}
+
+void QmlTheme::reload()
+{
+    QVariantMap out;
+    for (const auto& [k, v] : kFallback)
+        out.insert(k, QColor(v));
+    bool caelestia = false;
+
+    QFile f(schemePath());
+    if (f.open(QIODevice::ReadOnly)) {
+        auto doc = QJsonDocument::fromJson(f.readAll());
+        auto colours = doc.object().value("colours").toObject();
+        // só aceita esquema escuro (o Ramon quer sempre tema escuro)
+        if (!colours.isEmpty() && doc.object().value("mode").toString("dark") == "dark") {
+            for (auto it = colours.begin(); it != colours.end(); ++it) {
+                QColor c("#" + it.value().toString());
+                if (c.isValid())
+                    out.insert(it.key(), c);
+            }
+            caelestia = true;
+        }
+    }
+    if (out == m_colors && caelestia == m_fromCaelestia)
+        return;
+    m_colors = out;
+    m_fromCaelestia = caelestia;
+    emit changed();
+}
+
+// ---------------------------------------------------------------- ícones das instâncias
+
+class InstanceIconProvider : public QQuickImageProvider {
+   public:
+    InstanceIconProvider() : QQuickImageProvider(QQuickImageProvider::Pixmap) {}
+    QPixmap requestPixmap(const QString& id, QSize* size, const QSize& requested) override
+    {
+        int side = requested.width() > 0 ? requested.width() : 128;
+        auto pix = APPLICATION->icons()->getIcon(id).pixmap(side, side);
+        if (size)
+            *size = pix.size();
+        return pix;
+    }
+};
+
+// ---------------------------------------------------------------- ponte
+
+QmlBridge::QmlBridge(QObject* parent) : QObject(parent)
+{
+    auto accounts = APPLICATION->accounts();
+    connect(accounts, &AccountList::defaultAccountChanged, this, &QmlBridge::accountChanged);
+    connect(accounts, &QAbstractItemModel::dataChanged, this, &QmlBridge::accountChanged);
+    connect(accounts, &QAbstractItemModel::rowsRemoved, this, &QmlBridge::accountChanged);
+    connect(accounts, &QAbstractItemModel::modelReset, this, &QmlBridge::accountChanged);
+    connect(APPLICATION->instances(), &QAbstractItemModel::dataChanged, this, &QmlBridge::totalPlayedChanged);
+}
+
+QString QmlBridge::appName() const
+{
+    return QStringLiteral(QMLUI_APP_NAME);
+}
+
+QString QmlBridge::accountName() const
+{
+    auto acc = APPLICATION->accounts()->defaultAccount();
+    return acc ? acc->profileName() : QString();
+}
+
+QString QmlBridge::accountKind() const
+{
+    auto acc = APPLICATION->accounts()->defaultAccount();
+    if (!acc)
+        return tr("Nenhuma conta");
+    return acc->accountType() == AccountType::Offline ? tr("Conta offline") : tr("Conta Microsoft");
+}
+
+QString QmlBridge::totalPlayed() const
+{
+    auto secs = APPLICATION->instances()->getTotalPlayTime();
+    return secs > 0 ? Time::prettifyDuration(secs, true) : QString();
+}
+
+QString QmlBridge::selectedId() const
+{
+    return APPLICATION->settings()->get("SelectedInstance").toString();
+}
+
+void QmlBridge::setSelectedId(const QString& id)
+{
+    if (id == selectedId())
+        return;
+    APPLICATION->settings()->set("SelectedInstance", id);
+    emit selectedIdChanged();
+}
+
+bool QmlBridge::play(const QString& id)
+{
+    auto inst = APPLICATION->instances()->getInstanceById(id);
+    if (!inst)
+        return false;
+    setSelectedId(id);
+    // mesmo caminho do botão "Launch" da interface antiga: usa a conta padrão já configurada
+    return APPLICATION->launch(inst);
+}
+
+bool QmlBridge::stop(const QString& id)
+{
+    auto inst = APPLICATION->instances()->getInstanceById(id);
+    return inst && inst->isRunning() && APPLICATION->kill(inst);
+}
+
+void QmlBridge::openInstance(const QString& id, const QString& page)
+{
+    if (auto inst = APPLICATION->instances()->getInstanceById(id))
+        APPLICATION->showInstanceWindow(inst, page);
+}
+
+void QmlBridge::openFolder(const QString& id)
+{
+    if (auto inst = APPLICATION->instances()->getInstanceById(id))
+        DesktopServices::openPath(inst->instanceRoot(), true);
+}
+
+void QmlBridge::openClassic()
+{
+    APPLICATION->showMainWindow();
+}
+
+void QmlBridge::openSettings(const QString& page)
+{
+    APPLICATION->ShowGlobalSettings(nullptr, page);
+}
+
+void QmlBridge::openAccounts()
+{
+    APPLICATION->ShowGlobalSettings(nullptr, "accounts");
+}
+
+// ---------------------------------------------------------------- janela
+
+QmlUi::QmlUi(QObject* parent) : QObject(parent) {}
+
+QmlUi::~QmlUi()
+{
+    delete m_engine;
+}
+
+bool QmlUi::enabled()
+{
+    return qEnvironmentVariable("PRISM_CLASSIC_UI") != "1";
+}
+
+bool QmlUi::isVisible() const
+{
+    return m_window && m_window->isVisible();
+}
+
+bool QmlUi::show()
+{
+    if (!m_engine) {
+        m_engine = new QQmlApplicationEngine(this);
+        m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
+        auto ctx = m_engine->rootContext();
+        ctx->setContextProperty("Theme", new QmlTheme(this));
+        ctx->setContextProperty("Launcher", new QmlBridge(this));
+        ctx->setContextProperty("Library", new LibraryModel(this));
+        m_engine->load(QUrl("qrc:/qmlui/Main.qml"));
+        if (m_engine->rootObjects().isEmpty()) {
+            qCritical() << "QML UI: falhou ao carregar Main.qml, voltando pra interface antiga";
+            return false;
+        }
+        m_window = qobject_cast<QQuickWindow*>(m_engine->rootObjects().first());
+        if (m_window) {
+            m_window->setIcon(APPLICATION->logo());
+            connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
+                if (visible)
+                    emit opened();
+                else
+                    emit closed();
+            });
+        }
+    }
+    if (!m_window)
+        return false;
+    m_window->show();
+    m_window->raise();
+    m_window->requestActivate();
+    return true;
+}

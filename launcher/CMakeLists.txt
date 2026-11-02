@@ -1324,7 +1324,24 @@ endif()
 ####### Targets ########
 
 # Add executable
+# [prism-fork] interface nova em QML (tudo em qmlui/)
+if(Launcher_ENABLE_QML_UI)
+    set(QMLUI_SOURCES
+        qmlui/QmlUi.h
+        qmlui/QmlUi.cpp
+        qmlui/LibraryModel.h
+        qmlui/LibraryModel.cpp
+    )
+    qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
+    list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})
+    list(APPEND LAUNCHER_RESOURCES ${QMLUI_RESOURCES})
+endif()
+
 add_library(Launcher_logic STATIC ${LOGIC_SOURCES} ${LAUNCHER_SOURCES} ${LAUNCHER_UI} ${LAUNCHER_RESOURCES})
+if(Launcher_ENABLE_QML_UI)
+    target_link_libraries(Launcher_logic Qt${QT_VERSION_MAJOR}::Quick Qt${QT_VERSION_MAJOR}::Qml)
+    target_compile_definitions(Launcher_logic PRIVATE LAUNCHER_QML_UI QMLUI_APP_NAME="${Launcher_QmlUI_AppName}")
+endif()
 target_include_directories(Launcher_logic PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(Launcher_logic PUBLIC LAUNCHER_APPLICATION)
 

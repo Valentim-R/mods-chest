@@ -189,6 +189,8 @@ class Application : public QApplication {
 
     InstanceWindow* showInstanceWindow(BaseInstance* instance, QString page = QString());
     MainWindow* showMainWindow(bool minimized = false);
+    // [prism-fork] abre a interface nova (QML) ou, se desligada/falhar, a antiga
+    void showLauncherWindow(bool minimized = false);
     ViewLogWindow* showLogWindow();
 
     void updateIsRunning(bool running);
@@ -288,6 +290,7 @@ class Application : public QApplication {
 
     // main state variables
     size_t m_openWindows = 0;
+    class QmlUi* m_qmlUi = nullptr;  // [prism-fork] interface nova
     size_t m_runningInstances = 0;
     bool m_updateRunning = false;
 
