@@ -12,6 +12,7 @@
 #include <QQuickImageProvider>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QTimer>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -239,6 +240,12 @@ void QmlBridge::openAccounts()
 
 // ---------------------------------------------------------------- janela
 
+// o qrc está dentro da biblioteca estática Launcher_logic, então precisa ser iniciado na mão (igual ao main.cpp faz com os outros)
+static void initQmlUiResources()
+{
+    Q_INIT_RESOURCE(qmlui);
+}
+
 QmlUi::QmlUi(QObject* parent) : QObject(parent) {}
 
 QmlUi::~QmlUi()
@@ -259,11 +266,13 @@ bool QmlUi::isVisible() const
 bool QmlUi::show()
 {
     if (!m_engine) {
+        initQmlUiResources();
         m_engine = new QQmlApplicationEngine(this);
         m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
         auto ctx = m_engine->rootContext();
         ctx->setContextProperty("Theme", new QmlTheme(this));
-        ctx->setContextProperty("Launcher", new QmlBridge(this));
+        auto bridge = new QmlBridge(this);
+        ctx->setContextProperty("Launcher", bridge);
         ctx->setContextProperty("Library", new LibraryModel(this));
         m_engine->load(QUrl("qrc:/qmlui/Main.qml"));
         if (m_engine->rootObjects().isEmpty()) {
@@ -271,6 +280,18 @@ bool QmlUi::show()
             return false;
         }
         m_window = qobject_cast<QQuickWindow*>(m_engine->rootObjects().first());
+        // Ganchos de teste (só agem se a variável existir):
+        //   PRISMFORK_SNAPSHOT=/tmp/x.png  -> salva um print da janela após 3 s
+        //   PRISMFORK_TEST_PLAY=<id>        -> aperta "Jogar" nessa instância após 2 s
+        if (auto shot = qEnvironmentVariable("PRISMFORK_SNAPSHOT"); !shot.isEmpty()) {
+            QTimer::singleShot(3000, this, [this, shot] {
+                if (m_window)
+                    m_window->grabWindow().save(shot);
+            });
+        }
+        if (auto id = qEnvironmentVariable("PRISMFORK_TEST_PLAY"); !id.isEmpty()) {
+            QTimer::singleShot(2000, bridge, [bridge, id] { qDebug() << "QML UI test play" << id << bridge->play(id); });
+        }
         if (m_window) {
             m_window->setIcon(APPLICATION->logo());
             connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {

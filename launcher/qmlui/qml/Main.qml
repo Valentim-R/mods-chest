@@ -369,7 +369,7 @@ Window {
             T { text: "Novidades"; font.pixelSize: 11; font.bold: true }
             Row {
                 spacing: 6
-                Tag { text: "Etapa 1"; color: Theme.c.tertiaryContainer; fg: Theme.c.tertiary; anchors.verticalCenter: parent.verticalCenter }
+                Tag { text: "Etapa 1"; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
                 T { text: "Interface nova no ar"; font.pixelSize: 11 }
             }
             T { text: "Jogar já usa o motor do Prism"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
