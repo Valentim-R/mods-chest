@@ -8,10 +8,13 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQmlApplicationEngine>
+#include <QDialog>
 #include <QQmlContext>
+#include <QQmlEngine>
 #include <QQuickImageProvider>
 #include <QQuickWindow>
 #include <QStandardPaths>
+#include <QSurfaceFormat>
 #include <QTimer>
 
 #include "Application.h"
@@ -19,6 +22,7 @@
 #include "DesktopServices.h"
 #include "InstanceList.h"
 #include "LibraryModel.h"
+#include "SmoothGradient.h"
 #include "MMCTime.h"
 #include "icons/IconList.h"
 #include "minecraft/auth/AccountList.h"
@@ -248,6 +252,34 @@ void QmlBridge::openAccounts()
     APPLICATION->ShowGlobalSettings(nullptr, "accounts");
 }
 
+// ---------------------------------------------------------------- diálogos antigos (Widgets)
+
+// Os diálogos do Prism (Aguarde..., download, login, configurações) são criados sem pai quando a janela
+// principal é QML. Sem pai, o Hyprland/Windows tratam como janela normal (lado a lado). Aqui, antes de
+// cada diálogo aparecer, ligamos ele à janela QML como "filho" (transient) e modal: aí flutua e centraliza.
+class DialogParenter : public QObject {
+   public:
+    DialogParenter(QQuickWindow* main, QObject* parent) : QObject(parent), m_main(main) {}
+    bool eventFilter(QObject* obj, QEvent* ev) override
+    {
+        if (ev->type() == QEvent::Show && m_main && m_main->isVisible()) {
+            auto w = qobject_cast<QWidget*>(obj);
+            if (w && w->isWindow() && !w->parentWidget() && (qobject_cast<QDialog*>(w) || w->windowType() == Qt::Dialog)) {
+                if (auto handle = w->windowHandle()) {
+                    if (!handle->transientParent())
+                        handle->setTransientParent(m_main);
+                    if (handle->modality() == Qt::NonModal)
+                        handle->setModality(Qt::WindowModal);
+                }
+            }
+        }
+        return QObject::eventFilter(obj, ev);
+    }
+
+   private:
+    QPointer<QQuickWindow> m_main;
+};
+
 // ---------------------------------------------------------------- janela
 
 // o qrc está dentro da biblioteca estática Launcher_logic, então precisa ser iniciado na mão (igual ao main.cpp faz com os outros)
@@ -277,6 +309,7 @@ bool QmlUi::show()
 {
     if (!m_engine) {
         initQmlUiResources();
+        qmlRegisterType<SmoothGradient>("PrismFork", 1, 0, "SmoothGradient");
         m_engine = new QQmlApplicationEngine(this);
         m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
         auto ctx = m_engine->rootContext();
@@ -299,11 +332,23 @@ bool QmlUi::show()
                     m_window->grabWindow().save(shot);
             });
         }
+        //   PRISMFORK_TEST_DIALOG=1          -> abre as configurações (diálogo antigo) após 4 s
+        if (qEnvironmentVariable("PRISMFORK_TEST_DIALOG") == "1") {
+            QTimer::singleShot(4000, bridge, [bridge] { bridge->openSettings(); });
+        }
         if (auto id = qEnvironmentVariable("PRISMFORK_TEST_PLAY"); !id.isEmpty()) {
             QTimer::singleShot(2000, bridge, [bridge, id] { qDebug() << "QML UI test play" << id << bridge->play(id); });
         }
         if (m_window) {
+            // 8 bits por cor: sem isso o driver pode escolher 16 bits (RGB565) e todo degradê vira faixa
+            QSurfaceFormat fmt = m_window->requestedFormat();
+            fmt.setRedBufferSize(8);
+            fmt.setGreenBufferSize(8);
+            fmt.setBlueBufferSize(8);
+            fmt.setAlphaBufferSize(8);
+            m_window->setFormat(fmt);
             m_window->setIcon(APPLICATION->logo());
+            qApp->installEventFilter(new DialogParenter(m_window, this));
             connect(m_window, &QWindow::visibleChanged, this, [this](bool visible) {
                 if (visible)
                     emit opened();

@@ -1,6 +1,7 @@
 // Interface nova - tela "Biblioteca" (Opção C, variação B: novidades embaixo, capas grandes)
 import QtQuick
 import QtQuick.Window
+import PrismFork
 
 Window {
     id: win
@@ -44,6 +45,7 @@ Window {
         cur = r;
         sel = Library.get(r);
         if (shelf.currentIndex !== r) shelf.currentIndex = r;
+        shelf.positionViewAtIndex(r, ListView.Contain);
     }
     function pick(row) {
         var d = Library.get(row);
@@ -61,58 +63,80 @@ Window {
         target: Launcher
         function onSelectedIdChanged() { win.refresh() }
     }
-    Component.onCompleted: refresh()
+    property bool ready: false
+    Component.onCompleted: { refresh(); ready = true; }
 
     readonly property var heroPal: sel.name ? paletteFor(sel.name) : palettes[0]
 
     // ------------------------------------------------------------ fundo do destaque
-    // com arte do modpack: a imagem grande com escurecimento suave; sem arte: degradê liso do Caelestia
+    // Fundo: degradê liso (com dither) nas cores do Caelestia.
+    // Com arte do modpack: a imagem fica no tamanho real (no máximo 1:1, sem ampliar), à direita,
+    // e só as bordas se misturam com o fundo (esquerda, embaixo e um pouco no topo).
+    readonly property color bgc: Theme.c.background
+    function bga(a) { return Qt.rgba(bgc.r, bgc.g, bgc.b, a) }
+
     Item {
         id: bg
         anchors.fill: parent
 
-        Rectangle {
+        // sem arte: degradê com a cor da instância; com arte: fundo liso (as bordas da imagem se misturam nele)
+        SmoothGradient {
             anchors.fill: parent
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.75)) }
-                GradientStop { position: 0.45; color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.30)) }
-                GradientStop { position: 0.72; color: Theme.c.background }
-            }
-        }
-        Image {
-            id: heroImg
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: parent.height * 0.72
-            source: sel.heroArt || ""
-            fillMode: Image.PreserveAspectCrop
-            verticalAlignment: Image.AlignTop
-            smooth: true
-            mipmap: true
-            asynchronous: true
-            opacity: status === Image.Ready ? 1 : 0
+            opacity: heroBox.opacity > 0 ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 400 } }
+            stops: [
+                [0.0, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.70))],
+                [0.40, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.28))],
+                [0.72, win.bgc],
+                [1.0, win.bgc]
+            ]
         }
-        // escurece embaixo (pro texto e pra emendar com a prateleira) e um pouco à esquerda
-        Rectangle {
-            anchors.fill: heroImg
-            visible: heroImg.opacity > 0
-            opacity: heroImg.opacity
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.55) }
-                GradientStop { position: 0.2; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.35) }
-                GradientStop { position: 0.6; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.70) }
-                GradientStop { position: 1.0; color: Theme.c.background }
+
+        Item {
+            id: heroBox
+            readonly property real maxH: parent.height * 0.72
+            readonly property real nat: heroImg.implicitHeight > 0 ? heroImg.implicitHeight : 1
+            readonly property real s: Math.min(1.0, maxH / nat)   // nunca amplia
+            anchors { right: parent.right; top: parent.top }
+            width: heroImg.implicitWidth * s
+            height: heroImg.implicitHeight * s
+            opacity: heroImg.status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 400 } }
+
+            Image {
+                id: heroImg
+                anchors.fill: parent
+                source: sel.heroArt || ""
+                fillMode: Image.Stretch
+                smooth: true
+                mipmap: false
+                asynchronous: true
+            }
+            // emenda com o fundo: esquerda
+            SmoothGradient {
+                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
+                width: parent.width * 0.45
+                horizontal: true
+                stops: [[0.0, win.bga(1.0)], [1.0, win.bga(0.0)]]
+            }
+            // embaixo (onde fica o texto)
+            SmoothGradient {
+                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                height: parent.height * 0.45
+                stops: [[0.0, win.bga(0.0)], [1.0, win.bga(1.0)]]
+            }
+            // topo (leve, pela barra)
+            SmoothGradient {
+                anchors { left: parent.left; right: parent.right; top: parent.top }
+                height: 120
+                stops: [[0.0, win.bga(0.62)], [1.0, win.bga(0.0)]]
             }
         }
-        Rectangle {
-            anchors.fill: heroImg
-            visible: heroImg.opacity > 0
-            opacity: heroImg.opacity
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.80) }
-                GradientStop { position: 0.6; color: "transparent" }
-            }
+        // se a janela for mais estreita que a imagem, o texto fica por cima: escurece só a faixa do texto
+        SmoothGradient {
+            anchors { left: parent.left; right: parent.right; top: hero.top; topMargin: -40; bottom: newsbar.bottom }
+            visible: heroBox.opacity > 0 && heroBox.width > win.width * 0.6
+            stops: [[0.0, win.bga(0.0)], [0.5, win.bga(0.55)], [1.0, win.bga(0.85)]]
         }
     }
 
@@ -246,8 +270,9 @@ Window {
             boundsBehavior: Flickable.StopAtBounds
             highlightFollowsCurrentItem: false
             focus: true
-            keyNavigationEnabled: true
-            onCurrentIndexChanged: if (currentIndex >= 0 && currentIndex !== win.cur) win.pick(currentIndex)
+            keyNavigationEnabled: false
+            Keys.onLeftPressed: if (win.cur > 0) win.pick(win.cur - 1)
+            Keys.onRightPressed: if (win.cur < Library.count - 1) win.pick(win.cur + 1)
             Keys.onReturnPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
             Keys.onEnterPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
 

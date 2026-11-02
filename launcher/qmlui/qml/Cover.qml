@@ -1,8 +1,9 @@
 // Capa de instância: arte real do modpack ocupando tudo; senão degradê liso do tema + ícone nítido.
 import QtQuick
 import QtQuick.Effects
+import PrismFork
 
-Rectangle {
+Item {
     id: cover
     property color from: Theme.c.primaryContainer
     property color to: Theme.c.primary
@@ -10,10 +11,17 @@ Rectangle {
     property string art: ""
     property int iconSize: 96
     property bool ring: false          // contorno de "selecionada"
-    radius: 8
-    gradient: Gradient {
-        GradientStop { position: 0.0; color: Qt.tint(cover.from, Qt.rgba(cover.to.r, cover.to.g, cover.to.b, 0.28)) }
-        GradientStop { position: 1.0; color: Qt.tint(Theme.c.surfaceContainerLow, Qt.rgba(cover.from.r, cover.from.g, cover.from.b, 0.55)) }
+    property real radius: 8
+
+    // degradê liso, calculado na resolução da tela com dither (sem faixas)
+    SmoothGradient {
+        anchors.fill: parent
+        visible: !artImg.ok
+        radius: cover.radius
+        stops: [
+            [0.0, Qt.tint(cover.from, Qt.rgba(cover.to.r, cover.to.g, cover.to.b, 0.22))],
+            [1.0, Qt.tint(Theme.c.surfaceContainerLow, Qt.rgba(cover.from.r, cover.from.g, cover.from.b, 0.50))]
+        ]
     }
 
     // arte do modpack, com cantos arredondados (camada + máscara)

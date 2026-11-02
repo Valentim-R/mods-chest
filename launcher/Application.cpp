@@ -302,7 +302,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     setApplicationName(BuildConfig.LAUNCHER_NAME);
     setApplicationDisplayName(QString("%1 %2").arg(BuildConfig.LAUNCHER_DISPLAYNAME, BuildConfig.printableVersionString()));
     setApplicationVersion(BuildConfig.printableVersionString() + "\n" + BuildConfig.GIT_COMMIT);
-    setDesktopFileName(BuildConfig.LAUNCHER_APPID);
+    // [prism-fork] app-id/classe de janela própria (= nome do binário), pra não se misturar com o Prism oficial
+    setDesktopFileName(BuildConfig.LAUNCHER_APP_BINARY_NAME);
     m_startTime = QDateTime::currentDateTime();
 
     // Don't quit on hiding the last window
