@@ -4,6 +4,9 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QImageReader>
+#include <QBuffer>
+#include <memory>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,7 +23,7 @@ ArtCache::ArtCache(QObject* parent) : QObject(parent)
     m_dir = QDir(APPLICATION->dataRoot()).filePath("cache/qmlui-art");
     QDir().mkpath(m_dir);
     // índice salvo: o que já foi baixado em outras aberturas
-    QFile f(QDir(m_dir).filePath("index.json"));
+    QFile f(QDir(m_dir).filePath("index-v2.json"));
     if (f.open(QIODevice::ReadOnly)) {
         auto obj = QJsonDocument::fromJson(f.readAll()).object();
         for (auto it = obj.begin(); it != obj.end(); ++it) {
@@ -83,29 +86,25 @@ void ArtCache::fetchMeta(const QString& key, const QString& type, const QString&
             return;
         }
         auto root = QJsonDocument::fromJson(reply->readAll()).object();
-        QString cover, hero;
+        QString cover;
+        QStringList heroes;  // todas as imagens da galeria; fica a de maior resolução
         if (type == "flame") {
             auto d = root.value("data").toObject();
             cover = d.value("logo").toObject().value("url").toString();
-            auto shots = d.value("screenshots").toArray();
-            if (!shots.isEmpty())
-                hero = shots.first().toObject().value("url").toString();
+            for (const auto& sh : d.value("screenshots").toArray())
+                heroes << sh.toObject().value("url").toString();
         } else {
             cover = root.value("icon_url").toString();
-            auto gallery = root.value("gallery").toArray();
-            for (const auto& g : gallery) {  // a imagem "featured" primeiro
+            for (const auto& g : root.value("gallery").toArray()) {
                 auto o = g.toObject();
-                auto url = o.value("raw_url").toString(o.value("url").toString());
-                if (hero.isEmpty() || o.value("featured").toBool())
-                    hero = url;
-                if (o.value("featured").toBool())
-                    break;
+                heroes << o.value("raw_url").toString(o.value("url").toString());
             }
         }
+        heroes.removeAll(QString());
         if (!cover.isEmpty())
             fetchImage(key, "cover", cover);
-        if (!hero.isEmpty())
-            fetchImage(key, "hero", hero);
+        if (!heroes.isEmpty())
+            fetchBestHero(key, heroes.mid(0, 8));
     });
 }
 
@@ -118,6 +117,13 @@ void ArtCache::fetchImage(const QString& key, const QString& which, const QStrin
         reply->deleteLater();
         if (reply->error() != QNetworkReply::NoError)
             return;
+        storeImage(key, which, url, reply->readAll());
+    });
+}
+
+void ArtCache::storeImage(const QString& key, const QString& which, const QString& url, const QByteArray& data)
+{
+    {
         auto ext = QFileInfo(QUrl(url).path()).suffix().toLower();
         if (ext.isEmpty() || ext.size() > 5)
             ext = "img";
@@ -126,13 +132,49 @@ void ArtCache::fetchImage(const QString& key, const QString& which, const QStrin
         QFile f(path);
         if (!f.open(QIODevice::WriteOnly))
             return;
-        f.write(reply->readAll());
+        f.write(data);
         f.close();
         auto& a = m_art[key];
         (which == "cover" ? a.cover : a.hero) = QUrl::fromLocalFile(path).toString();
         saveIndex();
         emit artReady(key);
-    });
+    }
+}
+
+void ArtCache::fetchBestHero(const QString& key, const QStringList& urls)
+{
+    // baixa as candidatas e guarda a maior (em pixels), ignorando faixas muito compridas (banners)
+    struct Pick {
+        int pending = 0;
+        qint64 bestArea = -1;
+        QString bestUrl;
+        QByteArray bestData;
+    };
+    auto pick = std::make_shared<Pick>();
+    pick->pending = int(urls.size());
+    for (const auto& url : urls) {
+        QNetworkRequest req{ QUrl(url) };
+        req.setRawHeader("User-Agent", APPLICATION->getUserAgent().toUtf8());
+        auto reply = APPLICATION->network()->get(req);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, key, url, pick] {
+            reply->deleteLater();
+            if (reply->error() == QNetworkReply::NoError) {
+                auto data = reply->readAll();
+                QBuffer buf(&data);
+                QImageReader reader(&buf);
+                auto sz = reader.size();
+                double aspect = sz.height() > 0 ? double(sz.width()) / sz.height() : 0;
+                qint64 area = qint64(sz.width()) * sz.height();
+                if (aspect > 0.9 && aspect < 2.6 && area > pick->bestArea) {
+                    pick->bestArea = area;
+                    pick->bestUrl = url;
+                    pick->bestData = data;
+                }
+            }
+            if (--pick->pending == 0 && !pick->bestData.isEmpty())
+                storeImage(key, "hero", pick->bestUrl, pick->bestData);
+        });
+    }
 }
 
 void ArtCache::saveIndex()
@@ -143,7 +185,7 @@ void ArtCache::saveIndex()
             continue;
         obj.insert(it.key(), QJsonObject{ { "cover", it->cover }, { "hero", it->hero } });
     }
-    QFile f(QDir(m_dir).filePath("index.json"));
+    QFile f(QDir(m_dir).filePath("index-v2.json"));
     if (f.open(QIODevice::WriteOnly))
         f.write(QJsonDocument(obj).toJson());
 }

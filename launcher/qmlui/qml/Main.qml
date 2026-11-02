@@ -92,14 +92,11 @@ Window {
             ]
         }
 
+        // arte do modpack ocupando o destaque inteiro, de ponta a ponta
         Item {
             id: heroBox
-            readonly property real maxH: parent.height * 0.72
-            readonly property real nat: heroImg.implicitHeight > 0 ? heroImg.implicitHeight : 1
-            readonly property real s: Math.min(1.0, maxH / nat)   // nunca amplia
-            anchors { right: parent.right; top: parent.top }
-            width: heroImg.implicitWidth * s
-            height: heroImg.implicitHeight * s
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: parent.height * 0.74
             opacity: heroImg.status === Image.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 400 } }
 
@@ -107,36 +104,24 @@ Window {
                 id: heroImg
                 anchors.fill: parent
                 source: sel.heroArt || ""
-                fillMode: Image.Stretch
+                fillMode: Image.PreserveAspectCrop
+                verticalAlignment: Image.AlignTop
                 smooth: true
-                mipmap: false
+                mipmap: true
                 asynchronous: true
             }
-            // emenda com o fundo: esquerda
-            SmoothGradient {
-                anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-                width: parent.width * 0.45
-                horizontal: true
-                stops: [[0.0, win.bga(1.0)], [1.0, win.bga(0.0)]]
-            }
-            // embaixo (onde fica o texto)
+            // escurecimento liso só atrás do título/botões (de baixo pra cima), emendando com a prateleira
             SmoothGradient {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: parent.height * 0.45
-                stops: [[0.0, win.bga(0.0)], [1.0, win.bga(1.0)]]
+                height: parent.height * 0.62
+                stops: [[0.0, win.bga(0.0)], [0.30, win.bga(0.50)], [0.60, win.bga(0.82)], [1.0, win.bga(1.0)]]
             }
-            // topo (leve, pela barra)
+            // bem leve no topo, pela barra
             SmoothGradient {
                 anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: 120
+                height: 130
                 stops: [[0.0, win.bga(0.62)], [1.0, win.bga(0.0)]]
             }
-        }
-        // se a janela for mais estreita que a imagem, o texto fica por cima: escurece só a faixa do texto
-        SmoothGradient {
-            anchors { left: parent.left; right: parent.right; top: hero.top; topMargin: -40; bottom: newsbar.bottom }
-            visible: heroBox.opacity > 0 && heroBox.width > win.width * 0.6
-            stops: [[0.0, win.bga(0.0)], [0.5, win.bga(0.55)], [1.0, win.bga(0.85)]]
         }
     }
 

@@ -29,6 +29,8 @@ class ArtCache : public QObject {
     QString keyFor(BaseInstance* inst) const;
     void fetchMeta(const QString& key, const QString& type, const QString& id);
     void fetchImage(const QString& key, const QString& which, const QString& url);
+    void fetchBestHero(const QString& key, const QStringList& urls);
+    void storeImage(const QString& key, const QString& which, const QString& url, const QByteArray& data);
     void saveIndex();
     QString m_dir;
     QHash<QString, Art> m_art;  // chave "flame-1298402"
