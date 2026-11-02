@@ -137,8 +137,18 @@ class InstanceIconProvider : public QQuickImageProvider {
     InstanceIconProvider() : QQuickImageProvider(QQuickImageProvider::Pixmap) {}
     QPixmap requestPixmap(const QString& id, QSize* size, const QSize& requested) override
     {
-        int side = requested.width() > 0 ? requested.width() : 128;
-        auto pix = APPLICATION->icons()->getIcon(id).pixmap(side, side);
+        // devolve o tamanho nativo do ícone; quem amplia é o QML (com smooth:false, pixel art fica nítida)
+        Q_UNUSED(requested);
+        auto icon = APPLICATION->icons()->getIcon(id);
+        QSize best(128, 128);
+        const auto sizes = icon.availableSizes();
+        if (!sizes.isEmpty()) {
+            best = sizes.first();
+            for (const auto& sz : sizes)
+                if (sz.width() > best.width())
+                    best = sz;
+        }
+        auto pix = icon.pixmap(best);
         if (size)
             *size = pix.size();
         return pix;

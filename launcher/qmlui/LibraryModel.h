@@ -8,6 +8,7 @@
 #include <QSortFilterProxyModel>
 
 class BaseInstance;
+class ArtCache;
 
 class LibraryModel : public QSortFilterProxyModel {
     Q_OBJECT
@@ -28,6 +29,9 @@ class LibraryModel : public QSortFilterProxyModel {
         RunningRole,
         CrashedRole,
         GroupRole,
+        DisplayNameRole,
+        CoverArtRole,
+        HeroArtRole,
     };
 
     explicit LibraryModel(QObject* parent = nullptr);
@@ -40,6 +44,7 @@ class LibraryModel : public QSortFilterProxyModel {
     Q_INVOKABLE int indexOfId(const QString& id) const;
 
     static QString relativeTime(qint64 msecs);
+    static QString cleanName(const QString& name);
 
    signals:
     void countChanged();
@@ -51,4 +56,5 @@ class LibraryModel : public QSortFilterProxyModel {
     void hookInstances();
     BaseInstance* instanceAt(const QModelIndex& sourceIndex) const;
     QHash<BaseInstance*, bool> m_hooked;
+    ArtCache* m_art = nullptr;
 };

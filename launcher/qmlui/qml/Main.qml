@@ -1,7 +1,6 @@
 // Interface nova - tela "Biblioteca" (Opção C, variação B: novidades embaixo, capas grandes)
 import QtQuick
 import QtQuick.Window
-import QtQuick.Effects
 
 Window {
     id: win
@@ -67,49 +66,53 @@ Window {
     readonly property var heroPal: sel.name ? paletteFor(sel.name) : palettes[0]
 
     // ------------------------------------------------------------ fundo do destaque
+    // com arte do modpack: a imagem grande com escurecimento suave; sem arte: degradê liso do Caelestia
     Item {
         id: bg
         anchors.fill: parent
+
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.85)) }
-                GradientStop { position: 0.70; color: Theme.c.background }
+                GradientStop { position: 0.0; color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.75)) }
+                GradientStop { position: 0.45; color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.30)) }
+                GradientStop { position: 0.72; color: Theme.c.background }
+            }
+        }
+        Image {
+            id: heroImg
+            anchors { left: parent.left; right: parent.right; top: parent.top }
+            height: parent.height * 0.72
+            source: sel.heroArt || ""
+            fillMode: Image.PreserveAspectCrop
+            verticalAlignment: Image.AlignTop
+            smooth: true
+            mipmap: true
+            asynchronous: true
+            opacity: status === Image.Ready ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 400 } }
+        }
+        // escurece embaixo (pro texto e pra emendar com a prateleira) e um pouco à esquerda
+        Rectangle {
+            anchors.fill: heroImg
+            visible: heroImg.opacity > 0
+            opacity: heroImg.opacity
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.55) }
+                GradientStop { position: 0.2; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.35) }
+                GradientStop { position: 0.6; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.70) }
+                GradientStop { position: 1.0; color: Theme.c.background }
             }
         }
         Rectangle {
-            anchors.fill: parent
+            anchors.fill: heroImg
+            visible: heroImg.opacity > 0
+            opacity: heroImg.opacity
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.55) }
+                GradientStop { position: 0.0; color: Qt.rgba(Theme.c.background.r, Theme.c.background.g, Theme.c.background.b, 0.80) }
                 GradientStop { position: 0.6; color: "transparent" }
             }
-        }
-        Behavior on opacity { NumberAnimation { duration: 300 } }
-    }
-
-    // brilho que pulsa atrás do título
-    Rectangle {
-        id: glow
-        x: parent.width - width - 60
-        y: 90
-        width: 340; height: 200; radius: 100
-        color: Theme.c.primary
-        opacity: 0.10
-        visible: false
-    }
-    MultiEffect {
-        source: glow
-        anchors.fill: glow
-        blurEnabled: true
-        blurMax: 64
-        blur: 1.0
-        autoPaddingEnabled: true
-        opacity: 0.9
-        SequentialAnimation on scale {
-            loops: Animation.Infinite
-            NumberAnimation { to: 1.15; duration: 2500; easing.type: Easing.InOutSine }
-            NumberAnimation { to: 1.0; duration: 2500; easing.type: Easing.InOutSine }
         }
     }
 
@@ -200,7 +203,7 @@ Window {
 
     // ------------------------------------------------------------ barra de status
     Rectangle {
-        id: status
+        id: statusBar
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
         height: 26
         color: Theme.c.surfaceContainerLow
@@ -209,7 +212,7 @@ Window {
             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
             font.pixelSize: 11
             color: Theme.c.onSurfaceVariant
-            text: sel.running ? "Jogando " + sel.name
+            text: sel.running ? "Jogando " + sel.displayName
                  : Library.count + (Library.count === 1 ? " instância" : " instâncias")
                    + (Theme.fromCaelestia ? "  ·  cores do Caelestia" : "")
         }
@@ -224,7 +227,7 @@ Window {
     // ------------------------------------------------------------ prateleira (capas grandes)
     Item {
         id: shelfBox
-        anchors { left: parent.left; right: parent.right; bottom: status.top; leftMargin: 24; rightMargin: 24; bottomMargin: 16 }
+        anchors { left: parent.left; right: parent.right; bottom: statusBar.top; leftMargin: 24; rightMargin: 24; bottomMargin: 16 }
         height: 22 + 215 + 30 + 10
         T {
             id: shelfLab
@@ -260,6 +263,8 @@ Window {
                 required property string instanceId
                 required property string name
                 required property string iconKey
+                required property string displayName
+                required property string coverArt
                 required property bool running
                 readonly property bool selected: index === win.cur
                 readonly property bool hot: selected || tileMa.containsMouse
@@ -272,10 +277,10 @@ Window {
                     y: tile.hot ? -6 : 0
                     scale: tile.hot ? 1.04 : 1
                     iconKey: tile.iconKey
+                    art: tile.coverArt
                     from: win.paletteFor(tile.name)[0]
                     to: win.paletteFor(tile.name)[1]
-                    border.width: 2
-                    border.color: tile.hot ? Theme.c.primary : "transparent"
+                    ring: tile.hot
                     Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
@@ -288,20 +293,9 @@ Window {
                         fg: Theme.c.success
                     }
                 }
-                MultiEffect {
-                    source: tileCover
-                    anchors.fill: tileCover
-                    scale: tileCover.scale
-                    shadowEnabled: tile.hot
-                    shadowColor: "#000000"
-                    shadowOpacity: 0.65
-                    shadowBlur: 1.0
-                    shadowVerticalOffset: 12
-                    z: -1
-                }
                 T {
                     anchors { left: parent.left; right: parent.right; top: tileCover.bottom; topMargin: 6 + (tile.hot ? 6 : 0) }
-                    text: tile.name
+                    text: tile.displayName
                     font.pixelSize: 11
                 }
                 MouseArea {
@@ -362,6 +356,7 @@ Window {
         anchors { left: parent.left; right: parent.right; bottom: shelfBox.top; leftMargin: 24; rightMargin: 24; bottomMargin: 14 }
         height: 34
         radius: 10
+        clip: true
         color: Qt.rgba(Theme.c.surfaceContainer.r, Theme.c.surfaceContainer.g, Theme.c.surfaceContainer.b, 0.8)
         Row {
             anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
@@ -405,7 +400,7 @@ Window {
         }
         T {
             width: parent.width
-            text: sel.name || "Nenhuma instância ainda"
+            text: sel.displayName || "Nenhuma instância ainda"
             font.pixelSize: 38
             font.bold: true
         }

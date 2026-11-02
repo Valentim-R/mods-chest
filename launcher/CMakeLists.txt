@@ -1331,6 +1331,8 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/QmlUi.cpp
         qmlui/LibraryModel.h
         qmlui/LibraryModel.cpp
+        qmlui/ArtCache.h
+        qmlui/ArtCache.cpp
     )
     qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
     list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})

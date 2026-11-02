@@ -3,6 +3,9 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QRegularExpression>
+
+#include "ArtCache.h"
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -35,6 +38,22 @@ LibraryModel::LibraryModel(QObject* parent) : QSortFilterProxyModel(parent)
     connect(list, &QAbstractItemModel::rowsInserted, this, &LibraryModel::hookInstances);
     connect(list, &QAbstractItemModel::modelReset, this, &LibraryModel::hookInstances);
     hookInstances();
+
+    m_art = new ArtCache(this);
+    connect(m_art, &ArtCache::artReady, this, [this](const QString&) {
+        if (rowCount() > 0)
+            emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { CoverArtRole, HeroArtRole });
+    });
+}
+
+QString LibraryModel::cleanName(const QString& name)
+{
+    // "All the Mods 10: To the Sky   ATM10SKY" -> "All the Mods 10: To the Sky"
+    static const QRegularExpression bigGap("\\s{2,}");
+    auto parts = name.trimmed().split(bigGap, Qt::SkipEmptyParts);
+    if (parts.size() > 1 && !parts.last().contains(' '))
+        parts.removeLast();
+    return parts.join(' ').simplified();
 }
 
 void LibraryModel::hookInstances()
@@ -126,6 +145,12 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
             return inst->isRunning();
         case CrashedRole:
             return inst->hasCrashed();
+        case DisplayNameRole:
+            return cleanName(inst->name());
+        case CoverArtRole:
+            return m_art->artFor(inst).cover;
+        case HeroArtRole:
+            return m_art->artFor(inst).hero;
         case GroupRole:
             return sourceModel()->data(mapToSource(index), InstanceList::GroupRole);
         case ModsRole: {
@@ -165,7 +190,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         { IdRole, "instanceId" },     { NameRole, "name" },         { IconRole, "iconKey" },         { McVersionRole, "mcVersion" },
         { LoaderRole, "loader" },     { LoaderVersionRole, "loaderVersion" }, { ModsRole, "mods" }, { PlayedRole, "played" },
         { PlayedSecsRole, "playedSecs" }, { LastPlayedRole, "lastPlayed" }, { LastLaunchRole, "lastLaunch" }, { RunningRole, "running" },
-        { CrashedRole, "crashed" },   { GroupRole, "group" },
+        { CrashedRole, "crashed" },   { DisplayNameRole, "displayName" }, { CoverArtRole, "coverArt" }, { HeroArtRole, "heroArt" },   { GroupRole, "group" },
     };
 }
 

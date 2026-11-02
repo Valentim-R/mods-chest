@@ -1,39 +1,67 @@
-// "Capa" de instância: degradê da cor do tema + grade sutil + ícone do Prism no meio.
+// Capa de instância: arte real do modpack ocupando tudo; senão degradê liso do tema + ícone nítido.
 import QtQuick
+import QtQuick.Effects
 
 Rectangle {
     id: cover
     property color from: Theme.c.primaryContainer
     property color to: Theme.c.primary
     property string iconKey: ""
-    property int iconSize: 64
+    property string art: ""
+    property int iconSize: 96
+    property bool ring: false          // contorno de "selecionada"
     radius: 8
-    clip: true
     gradient: Gradient {
-        orientation: Gradient.Horizontal
-        GradientStop { position: 0.0; color: cover.from }
-        GradientStop { position: 1.0; color: Qt.tint(cover.from, Qt.rgba(cover.to.r, cover.to.g, cover.to.b, 0.62)) }
+        GradientStop { position: 0.0; color: Qt.tint(cover.from, Qt.rgba(cover.to.r, cover.to.g, cover.to.b, 0.28)) }
+        GradientStop { position: 1.0; color: Qt.tint(Theme.c.surfaceContainerLow, Qt.rgba(cover.from.r, cover.from.g, cover.from.b, 0.55)) }
     }
-    // grade quadriculada do protótipo
-    Canvas {
+
+    // arte do modpack, com cantos arredondados (camada + máscara)
+    Item {
+        id: artBox
         anchors.fill: parent
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            ctx.fillStyle = "rgba(0,0,0,0.13)";
-            for (var y = 0; y < height; y += 16) ctx.fillRect(0, y, width, 8);
-            for (var x = 0; x < width; x += 16) ctx.fillRect(x, 0, 8, height);
+        visible: artImg.ok
+        // no renderizador por software (PC/VM sem placa de vídeo) não tem efeito: fica com canto reto
+        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: roundMask
+            maskThresholdMin: 0.5
+            maskSpreadAtMin: 1.0
         }
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+        Image {
+            id: artImg
+            readonly property bool ok: cover.art !== "" && status === Image.Ready
+            anchors.fill: parent
+            source: cover.art
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            mipmap: true
+            asynchronous: true
+        }
+    }
+    Item {
+        id: roundMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        Rectangle { anchors.fill: parent; radius: cover.radius; color: "black" }
     }
     Image {
-        visible: cover.iconKey !== ""
+        visible: !artImg.ok && cover.iconKey !== ""
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -8
         width: cover.iconSize; height: cover.iconSize
-        sourceSize: Qt.size(cover.iconSize * 2, cover.iconSize * 2)
         source: cover.iconKey !== "" ? "image://instanceicon/" + cover.iconKey : ""
-        smooth: false
+        smooth: false        // pixel art amplia sem borrar
+        mipmap: false
         fillMode: Image.PreserveAspectFit
+    }
+    Rectangle {
+        anchors.fill: parent
+        radius: cover.radius
+        color: "transparent"
+        border.width: 2
+        border.color: cover.ring ? Theme.c.primary : "transparent"
     }
 }
