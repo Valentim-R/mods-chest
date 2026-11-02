@@ -1600,7 +1600,12 @@ endif()
 # NOTE: it seems that this absolutely has to be here, and nowhere else.
 if(WIN32 OR (UNIX AND APPLE))
     if(WIN32)
-        set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation")
+        if(Launcher_ENABLE_QML_UI)
+            # [prism-fork] a interface nova precisa dos módulos QML (QtQuick, QtQuick.Effects...) no pacote
+            set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --qmldir ${CMAKE_CURRENT_SOURCE_DIR}/qmlui/qml --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation")
+        else()
+            set(QT_DEPLOY_TOOL_OPTIONS "--no-opengl-sw --no-quick-import --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types generic,networkinformation")
+        endif()
     endif()
 
     qt_generate_deploy_script(
