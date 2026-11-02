@@ -348,7 +348,12 @@ include(ECMQtDeclareLoggingCategory)
 
 ####################################### Program Info #######################################
 
-set(Launcher_APP_BINARY_NAME "prismlauncher" CACHE STRING "Name of the Launcher binary")
+# [prism-fork] nome do binário próprio (provisório). Também vira o esquema de link (prismfork://),
+# o nome do .cfg e dos auxiliares (_filelink/_updater). Assim não briga com o prismlauncher:// do Prism oficial.
+set(Launcher_APP_BINARY_NAME "prismfork" CACHE STRING "Name of the Launcher binary")
+# [prism-fork] login Microsoft pelo esquema de link só funciona se o client ID tiver <binário>://oauth/microsoft
+# registrado no Azure. Com o client ID do Prism isso não vale, então o padrão é OFF (usa http://127.0.0.1, que a Microsoft aceita).
+option(Launcher_MSA_USE_URL_SCHEME "Use <binary>://oauth/microsoft as MSA redirect (needs own Azure app)" OFF)
 add_subdirectory(program_info)
 
 ####################################### Install layout #######################################

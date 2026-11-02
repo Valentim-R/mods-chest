@@ -71,6 +71,7 @@ class Config {
 
     bool UPDATER_ENABLED = false;
     bool JAVA_DOWNLOADER_ENABLED = false;
+    bool MSA_USE_URL_SCHEME = false;  // [prism-fork]
 
     /// A short string identifying this build's platform or distribution.
     QString BUILD_PLATFORM;
