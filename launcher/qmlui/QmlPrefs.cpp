@@ -140,10 +140,13 @@ QString QmlPrefs::save(const QVariantMap& v)
     for (const auto& k : changedKeys) {
         if (k == "Language")
             continue;
-        if (k.endsWith("Dir"))
-            s->setPathWithBookmark(k, v.value(k).toString());  // macOS precisa do bookmark; nos outros é um set normal
-        else
-            s->set(k, v.value(k));
+#ifdef Q_OS_MACOS
+        if (k.endsWith("Dir")) {
+            s->setPathWithBookmark(k, v.value(k).toString());  // macOS precisa do bookmark
+            continue;
+        }
+#endif
+        s->set(k, v.value(k));
     }
     if (changedKeys.contains("JavaPath")) {
         // trocar o Java na mão = desliga a troca automática (igual ao JavaSettingsWidget)

@@ -17,6 +17,20 @@ Window {
     property var sel: ({})                // dados da instância selecionada
     property bool menuOpen: false
     property bool pageOpen: false         // página da instância aberta
+    property string screen: ""            // tela inteira aberta por cima: "accounts", "new", "prefs" ("" = biblioteca)
+    function openScreen(name) {
+        menuOpen = false;
+        pageOpen = false;
+        screen = name;
+        if (name === "new") newPage.reset();
+    }
+    function closeScreen() {
+        screen = "";
+        shelf.forceActiveFocus();
+    }
+    // tamanho das capas (Configurações > Aparência)
+    readonly property int coverW: Prefs.coverSize === "small" ? 132 : Prefs.coverSize === "large" ? 200 : 168
+    readonly property int coverH: Prefs.coverSize === "small" ? 170 : Prefs.coverSize === "large" ? 256 : 215
     function openPage(id, tab) {
         if (!id) return;
         Launcher.selectedId = id;
@@ -79,7 +93,7 @@ Window {
     property bool ready: false
     Component.onCompleted: { refresh(); ready = true; }
 
-    readonly property var heroPal: sel.name ? paletteFor(sel.name) : palettes[0]
+    readonly property var heroPal: sel.name && Prefs.heroTint ? paletteFor(sel.name) : palettes[0]
 
     // ------------------------------------------------------------ fundo do destaque
     // Fundo: degradê liso (com dither) nas cores do Caelestia.
@@ -93,7 +107,7 @@ Window {
         id: libraryView
         anchors.fill: parent
         visible: opacity > 0
-        opacity: win.pageOpen ? 0 : 1
+        opacity: win.pageOpen || win.screen !== "" ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 180 } }
 
         Item {
@@ -191,9 +205,9 @@ Window {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (index === 1) toast.show("Descobrir modpacks: em breve. Por enquanto use \"+ Nova\" (abre a tela antiga).");
-                            else if (index === 2) Launcher.openAccounts();
-                            else if (index === 3) Launcher.openSettings();
+                            if (index === 1) toast.show("Descobrir modpacks: em breve. Pra importar um modpack use \"+ Nova\".");
+                            else if (index === 2) win.openScreen("accounts");
+                            else if (index === 3) win.openScreen("prefs");
                         }
                     }
                 }
@@ -203,7 +217,7 @@ Window {
         Item {
             id: shelfBox
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; bottomMargin: 26 + 16 }
-            height: 22 + 215 + 30 + 10
+            height: 22 + win.coverH + 30 + 10
             T {
                 id: shelfLab
                 text: "SUAS INSTÂNCIAS  ·  clique pra escolher, duplo clique pra abrir"
@@ -244,12 +258,13 @@ Window {
                     required property bool running
                     readonly property bool selected: index === win.cur
                     readonly property bool hot: selected || tileMa.containsMouse
-                    width: 168
-                    height: 215 + 30
+                    width: win.coverW
+                    height: win.coverH + 30
 
                     Cover {
                         id: tileCover
-                        width: 168; height: 215
+                        width: win.coverW; height: win.coverH
+                        iconSize: Prefs.coverSize === "small" ? 72 : Prefs.coverSize === "large" ? 112 : 96
                         y: tile.hot ? -6 : 0
                         scale: tile.hot ? 1.04 : 1
                         iconKey: tile.iconKey
@@ -303,34 +318,40 @@ Window {
                 }
 
                 footer: Item {
-                    width: 168 + 12
-                    height: 215 + 30
+                    width: win.coverW + 12
+                    height: win.coverH + 30
                     Rectangle {
                         x: 12
-                        width: 168; height: 215
+                        width: win.coverW; height: win.coverH
                         radius: 8
                         color: newMa.containsMouse ? Theme.c.surfaceContainer : "transparent"
                         border.width: 2
                         border.color: Theme.c.outlineVariant
                         T { anchors.centerIn: parent; text: "+"; font.pixelSize: 26; color: Theme.c.onSurfaceVariant }
                     }
-                    T { x: 12; y: 215 + 6; text: "Nova"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+                    T { x: 12; y: win.coverH + 6; text: "Nova"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
                     MouseArea {
                         id: newMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: { Launcher.openClassic(); toast.show("Criar instância ainda usa a tela antiga (botão \"Add Instance\")."); }
+                        onClicked: win.openScreen("new")
                     }
                 }
             }
         }
 
-        // ------------------------------------------------------------ faixa de novidades
+        // ------------------------------------------------------------ novidades (embaixo, no canto ou nunca: Configurações > Aparência)
+        readonly property var newsItems: [
+            { tag: "Novo", text: "Contas e skins na tela nova" },
+            { tag: "", text: "Nova instância com Fabric, Quilt, NeoForge e Forge" },
+            { tag: "", text: "Menu ⋯: copiar, renomear, capa, grupo, exportar" }
+        ]
         Rectangle {
             id: newsbar
-            anchors { left: parent.left; right: parent.right; bottom: shelfBox.top; leftMargin: 24; rightMargin: 24; bottomMargin: 14 }
-            height: 34
+            visible: Prefs.newsPosition === "bottom"
+            anchors { left: parent.left; right: parent.right; bottom: shelfBox.top; leftMargin: 24; rightMargin: 24; bottomMargin: visible ? 14 : 0 }
+            height: visible ? 34 : 0
             radius: 10
             clip: true
             color: Qt.rgba(Theme.c.surfaceContainer.r, Theme.c.surfaceContainer.g, Theme.c.surfaceContainer.b, 0.8)
@@ -338,13 +359,41 @@ Window {
                 anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                 spacing: 22
                 T { text: "Novidades"; font.pixelSize: 11; font.bold: true }
-                Row {
-                    spacing: 6
-                    Tag { text: "Etapa 2"; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                    T { text: "Página da instância nova"; font.pixelSize: 11 }
+                Repeater {
+                    model: libraryView.newsItems
+                    delegate: Row {
+                        required property var modelData
+                        spacing: 6
+                        Tag { visible: !!modelData.tag; text: modelData.tag; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                        T { text: modelData.text; font.pixelSize: 11; color: modelData.tag ? Theme.c.onSurface : Theme.c.onSurfaceVariant }
+                    }
                 }
-                T { text: "Jogar já usa o motor do Prism"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
-                T { text: "Contas, nova instância e config geral ainda abrem a tela antiga"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+            }
+        }
+        Rectangle {
+            id: newsCorner
+            visible: Prefs.newsPosition === "corner"
+            z: 2
+            anchors { right: parent.right; top: parent.top; rightMargin: 24; topMargin: 70 }
+            width: 250
+            height: newsCol.implicitHeight + 24
+            radius: 12
+            color: Qt.rgba(Theme.c.surfaceContainer.r, Theme.c.surfaceContainer.g, Theme.c.surfaceContainer.b, 0.9)
+            Column {
+                id: newsCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                spacing: 9
+                T { text: "Novidades"; font.pixelSize: 11; font.bold: true }
+                Repeater {
+                    model: libraryView.newsItems
+                    delegate: Column {
+                        required property var modelData
+                        width: newsCol.width
+                        spacing: 4
+                        Tag { visible: !!modelData.tag; text: modelData.tag; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer }
+                        T { width: parent.width; text: modelData.text; font.pixelSize: 11; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: modelData.tag ? Theme.c.onSurface : Theme.c.onSurfaceVariant }
+                    }
+                }
             }
         }
 
@@ -433,9 +482,15 @@ Window {
                 anchors { fill: parent; margins: 6 }
                 Repeater {
                     model: [
+                        { label: "Renomear", act: "rename", need: true },
+                        { label: "Trocar ícone", act: "icon", need: true },
+                        { label: "Trocar capa", act: "cover", need: true },
+                        { label: "Mudar grupo", act: "group", need: true },
+                        { label: "Copiar instância", act: "copy", need: true },
+                        { label: "Exportar", act: "export", need: true },
                         { label: "Abrir pasta da instância", act: "folder", need: true },
-                        { label: "Mods", act: "mods", need: true },
                         { label: "Configurações da instância", act: "settings", need: true },
+                        { label: "Apagar", act: "delete", need: true, danger: true },
                         { label: "Interface antiga do Prism", act: "classic", need: false }
                     ]
                     delegate: Rectangle {
@@ -445,7 +500,7 @@ Window {
                         radius: 6
                         visible: !modelData.need || !!sel.instanceId
                         color: itemMa.containsMouse ? Theme.c.surfaceContainerHighest : "transparent"
-                        T { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: modelData.label; font.pixelSize: 12 }
+                        T { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: modelData.label; font.pixelSize: 12; color: modelData.danger ? Theme.c.error : Theme.c.onSurface }
                         MouseArea {
                             id: itemMa
                             anchors.fill: parent
@@ -454,9 +509,9 @@ Window {
                             onClicked: {
                                 win.menuOpen = false;
                                 if (modelData.act === "folder") Launcher.openFolder(sel.instanceId);
-                                else if (modelData.act === "mods") win.openPage(sel.instanceId, "mods");
                                 else if (modelData.act === "settings") win.openPage(sel.instanceId, "settings");
-                                else Launcher.openClassic();
+                                else if (modelData.act === "classic") Launcher.openClassic();
+                                else instMenu.run(modelData.act, sel.instanceId);
                             }
                         }
                     }
@@ -468,7 +523,7 @@ Window {
     // conta
     Rectangle {
         id: acct
-        visible: !(win.pageOpen && instPage.viewing >= 0)
+        visible: !(win.pageOpen && instPage.viewing >= 0) && win.screen !== "accounts"
         z: 3
         anchors { right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
         height: 44
@@ -488,6 +543,15 @@ Window {
                     GradientStop { position: 1; color: Theme.c.primary }
                 }
                 opacity: Launcher.accountName ? 1 : 0.35
+                Pixel {
+                    anchors.fill: parent
+                    // rosto da skin da conta padrão (pixel art nítida); sem skin fica o degradê
+                    source: {
+                        Accounts.revision;
+                        var i = Accounts.indexOfId(Accounts.defaultId);
+                        return i >= 0 && Accounts.get(i).kind === "msa" ? Accounts.get(i).face : "";
+                    }
+                }
             }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
@@ -495,7 +559,7 @@ Window {
                 T { text: Launcher.accountKind; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
             }
         }
-        MouseArea { id: acctMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Launcher.openAccounts() }
+        MouseArea { id: acctMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: win.openScreen("accounts") }
     }
 
     // ------------------------------------------------------------ barra de status
@@ -535,6 +599,56 @@ Window {
         pal: win.heroPal
         onBack: win.closePage()
         onToast: (m) => toast.show(m)
+    }
+
+    // ------------------------------------------------------------ telas inteiras (contas, nova instância, configurações)
+    AccountsPage {
+        id: accountsPage
+        objectName: "accountsPage"
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.screen === "accounts" ? 1 : 0
+        enabled: win.screen === "accounts"
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        onBack: win.closeScreen()
+        onToast: (m) => toast.show(m)
+    }
+    NewInstancePage {
+        id: newPage
+        objectName: "newPage"
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.screen === "new" ? 1 : 0
+        enabled: win.screen === "new"
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        onBack: win.closeScreen()
+        onToast: (m) => toast.show(m)
+    }
+    PrefsPage {
+        id: prefsPage
+        objectName: "prefsPage"
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.screen === "prefs" ? 1 : 0
+        enabled: win.screen === "prefs"
+        Behavior on opacity { NumberAnimation { duration: 200 } }
+        onBack: win.closeScreen()
+        onToast: (m) => toast.show(m)
+    }
+
+    // ações do menu "⋯" (renomear, ícone, capa, grupo, copiar, exportar, apagar)
+    InstanceMenu {
+        id: instMenu
+        objectName: "instMenu"
+        anchors.fill: parent
+        onToast: (m) => toast.show(m)
+    }
+
+    // progresso das tarefas longas
+    TaskCard {
+        id: taskCard
+        z: 25
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 20; bottomMargin: 26 + 14 }
     }
 
     // avisos rápidos

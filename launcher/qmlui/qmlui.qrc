@@ -16,5 +16,16 @@
         <file alias="PackIcon.qml">qml/PackIcon.qml</file>
         <file alias="Segmented.qml">qml/Segmented.qml</file>
         <file alias="Scroll.qml">qml/Scroll.qml</file>
+        <file alias="SubNav.qml">qml/SubNav.qml</file>
+        <file alias="FormLine.qml">qml/FormLine.qml</file>
+        <file alias="Slide.qml">qml/Slide.qml</file>
+        <file alias="Pixel.qml">qml/Pixel.qml</file>
+        <file alias="TaskCard.qml">qml/TaskCard.qml</file>
+        <file alias="Modal.qml">qml/Modal.qml</file>
+        <file alias="IconPicker.qml">qml/IconPicker.qml</file>
+        <file alias="AccountsPage.qml">qml/AccountsPage.qml</file>
+        <file alias="NewInstancePage.qml">qml/NewInstancePage.qml</file>
+        <file alias="PrefsPage.qml">qml/PrefsPage.qml</file>
+        <file alias="InstanceMenu.qml">qml/InstanceMenu.qml</file>
     </qresource>
 </RCC>

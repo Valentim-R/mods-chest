@@ -170,7 +170,7 @@ MinecraftAccountPtr QmlAccounts::accountById(const QString& id) const
     for (int i = 0; i < list->count(); i++)
         if (list->at(i)->internalId() == id)
             return list->at(i);
-    return {};
+    return nullptr;
 }
 
 QString QmlAccounts::defaultId() const
@@ -586,7 +586,7 @@ MinecraftAccountPtr SkinsData::account() const
     for (int i = 0; i < list->count(); i++)
         if (list->at(i)->internalId() == m_accountId)
             return list->at(i);
-    return {};
+    return nullptr;
 }
 
 QString SkinsData::skinsDir() const
