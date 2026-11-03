@@ -1345,6 +1345,8 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/QmlNewInstance.cpp
         qmlui/QmlPrefs.h
         qmlui/QmlPrefs.cpp
+        qmlui/QmlInstanceExtras.h
+        qmlui/QmlInstanceExtras.cpp
     )
     qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
     list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})

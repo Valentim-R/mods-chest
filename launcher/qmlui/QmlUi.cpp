@@ -27,6 +27,7 @@
 #include "QmlAccounts.h"
 #include "QmlNewInstance.h"
 #include "QmlPrefs.h"
+#include "QmlInstanceExtras.h"
 #include "QmlTasks.h"
 #include "SmoothGradient.h"
 #include "MMCTime.h"
@@ -334,6 +335,7 @@ bool QmlUi::show()
         // [etapa contas/nova/config] contas e skins, tarefas com progresso, ações da instância, configurações gerais
         qmlRegisterType<SkinsData>("PrismFork", 1, 0, "SkinsData");
         qmlRegisterType<NewInstanceData>("PrismFork", 1, 0, "NewInstanceData");
+        qmlRegisterType<InstanceExtras>("PrismFork", 1, 0, "InstanceExtras");
         m_engine->addImageProvider("accountface", new AccountFaceProvider);
         m_engine->addImageProvider("skinview", new SkinViewProvider);
         m_engine->addImageProvider("cape", new CapeProvider);

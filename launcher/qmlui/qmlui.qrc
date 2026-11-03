@@ -27,5 +27,7 @@
         <file alias="NewInstancePage.qml">qml/NewInstancePage.qml</file>
         <file alias="PrefsPage.qml">qml/PrefsPage.qml</file>
         <file alias="InstanceMenu.qml">qml/InstanceMenu.qml</file>
+        <file alias="LogTab.qml">qml/LogTab.qml</file>
+        <file alias="NotesTab.qml">qml/NotesTab.qml</file>
     </qresource>
 </RCC>
