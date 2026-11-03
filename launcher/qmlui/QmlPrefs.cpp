@@ -194,7 +194,7 @@ void QmlPrefs::readJavas()
         if (!j)
             continue;
         QVariantMap m{ { "name", "Java " + j->id.toString() }, { "major", j->id.major() }, { "path", j->path }, { "arch", j->arch } };
-        bool managed = QFileInfo(j->path).absoluteFilePath().startsWith(managedRoot);
+        bool managed = QFileInfo(j->path).isAbsolute() && QFileInfo(j->path).absoluteFilePath().startsWith(managedRoot);
         m.insert("managed", managed);
         m_javas << m;
         if (managed)

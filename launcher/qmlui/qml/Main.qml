@@ -470,8 +470,9 @@ Window {
             id: menu
             visible: win.menuOpen
             z: 10
-            x: hero.x + moreBtn.parent.x + moreBtn.x
-            y: hero.y + moreBtn.parent.y - height - 8
+            // ao lado do botão "⋯", subindo a partir da linha dos botões, sem sair da janela
+            x: hero.x + moreBtn.parent.x + moreBtn.x + moreBtn.width + 8
+            y: Math.max(14, hero.y + moreBtn.parent.y + moreBtn.y + moreBtn.height - height)
             width: 260
             height: menuCol.implicitHeight + 12
             radius: 10
@@ -491,6 +492,7 @@ Window {
                         { label: "Abrir pasta da instância", act: "folder", need: true },
                         { label: "Configurações da instância", act: "settings", need: true },
                         { label: "Apagar", act: "delete", need: true, danger: true },
+                        { label: "Desfazer o último apagar", act: "undo", need: false },
                         { label: "Interface antiga do Prism", act: "classic", need: false }
                     ]
                     delegate: Rectangle {
@@ -498,7 +500,7 @@ Window {
                         width: menuCol.width
                         height: 32
                         radius: 6
-                        visible: !modelData.need || !!sel.instanceId
+                        visible: (!modelData.need || !!sel.instanceId) && (modelData.act !== "undo" || Actions.canUndoDelete)
                         color: itemMa.containsMouse ? Theme.c.surfaceContainerHighest : "transparent"
                         T { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: modelData.label; font.pixelSize: 12; color: modelData.danger ? Theme.c.error : Theme.c.onSurface }
                         MouseArea {
@@ -511,6 +513,7 @@ Window {
                                 if (modelData.act === "folder") Launcher.openFolder(sel.instanceId);
                                 else if (modelData.act === "settings") win.openPage(sel.instanceId, "settings");
                                 else if (modelData.act === "classic") Launcher.openClassic();
+                                else if (modelData.act === "undo") Actions.undoDelete();
                                 else instMenu.run(modelData.act, sel.instanceId);
                             }
                         }
