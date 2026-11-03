@@ -6,6 +6,7 @@ import PrismFork
 FocusScope {
     id: page
     property alias search: sm
+    property alias projectPage: projPage
     property var project: null          // ProjectInfo aberto (null = grade)
     signal back()
     signal openInstance(string id)

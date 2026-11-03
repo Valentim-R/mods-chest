@@ -412,7 +412,7 @@ QVariantList SearchModel::sortOptions() const
     // rótulos curtos em português; o índice é o da lista do motor
     QVariantList out;
     if (providerFrom(m_provider) == ModPlatform::ResourceProvider::FLAME) {
-        out << QVariantMap{ { "label", tr("Destaques") }, { "index", 1 } } << QVariantMap{ { "label", tr("Populares") }, { "index", 2 } }
+        out << QVariantMap{ { "label", tr("Populares") }, { "index", 2 } } << QVariantMap{ { "label", tr("Destaques") }, { "index", 1 } }
             << QVariantMap{ { "label", tr("Mais baixados") }, { "index", 6 } }
             << QVariantMap{ { "label", tr("Atualizados") }, { "index", 3 } } << QVariantMap{ { "label", tr("Nome") }, { "index", 4 } };
     } else {
@@ -967,9 +967,14 @@ void ProjectInfo::loadVersions(bool onlyCompatible)
                     ls << loaderLabel(ModPlatform::getModLoaderAsString(l));
             QStringList mcs;
             for (const auto& m : v.mcVersion)
-                if (!m.isEmpty() && m.at(0).isDigit())
+                if (!m.isEmpty() && m.at(0).isDigit() && !mcs.contains(m))
                     mcs << m;
             std::sort(mcs.begin(), mcs.end(), [](const QString& x, const QString& y) { return Version(x) > Version(y); });
+            // a versão da instância aparece primeiro (é a que importa pra quem está baixando)
+            if (!mc.isEmpty() && mcs.contains(mc)) {
+                mcs.removeAll(mc);
+                mcs.prepend(mc);
+            }
             QString type = v.version_type == ModPlatform::IndexedVersionType::Beta    ? "beta"
                            : v.version_type == ModPlatform::IndexedVersionType::Alpha ? "alpha"
                                                                                        : "release";

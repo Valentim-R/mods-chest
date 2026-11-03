@@ -225,9 +225,9 @@ Item {
                 text: "A instalação continua mesmo se você sair desta tela. Modpacks grandes podem levar alguns minutos."
             }
         }
-        // links e licença embaixo
+        // links e licença (logo abaixo do bloco de instalar)
         Column {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
+            anchors { left: parent.left; right: parent.right; top: sideCol.bottom; margins: 16; topMargin: 22 }
             spacing: 8
             visible: pp.project && pp.project.links.length > 0
             T { text: "LINKS"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
