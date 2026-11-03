@@ -562,3 +562,30 @@ opcionais (exemplo), nova instância Vanilla, Conta e skin, todas as seções da
   (atualizar pack Modrinth antigo), escolha de mods opcionais do ATLauncher, perguntas do `LaunchController` (escolher conta, Java faltando,
   memória), confirmação de copiar mundo com o jogo aberto.
 - Seletores de arquivo são os do sistema (portal no Linux) — isso fica.
+
+### Versão Windows — gerada (2026-11-03, cross-compile no Linux, sem instalar nada no sistema)
+Resultado: **`~/Projetos/prism-fork/PrismFork-windows.zip`** (51 MB; pasta portátil `PrismFork/`, com `portable.txt` = dados ficam
+dentro da pasta, não mistura com Prism instalado no PC do amigo). Testado no Wine (prefixo separado `~/.cache/prismfork-wine`, sem
+display, `-platform offscreen`): abre na interface nova, sem conta vai pra "Conta e skin", Nova instância lista versões, Descobrir busca
+no Modrinth, fonte JetBrains Mono embutida. NÃO testado em Windows de verdade (SmartScreen vai reclamar: exe sem assinatura).
+Como foi feito (tudo em `~/Projetos/prism-fork/windows/`, cópia dos scripts em `packaging/windows-cross/`):
+1. Compilador: `mingw-w64-gcc` do Arch (já instalado, UCRT). Qt 6.12 + libs pra Windows = pacotes prontos do **MSYS2 ucrt64** baixados
+   e extraídos em `windows/sysroot/` (`resolver.py` lê o índice `ucrt64.db` e resolve dependências; lista em `lista.txt`).
+   O Qt do MSYS2 é 6.12.0, igual ao do sistema, então moc/rcc/qmlcachegen do sistema servem (`QT_HOST_PATH=/usr`).
+2. `mingw-toolchain.cmake` + embrulhos `gxx.sh`/`gcc.sh` (acrescentam `-Wno-error` — o MinGW 16 dá avisos novos — e `include-fix/`
+   com `Shellapi.h` → `shellapi.h`, porque o Linux diferencia maiúsculas).
+3. `cd windows/build && nice ninja -j10` (configurado com `-DCMAKE_TOOLCHAIN_FILE=../scripts/mingw-toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+   -DLauncher_ENABLE_JAVA_DOWNLOADER=ON -DBUILD_TESTING=OFF -DLauncher_BUILD_PLATFORM=win-mingw-x64`). ~10 min do zero, segundos incremental.
+4. `windows/scripts/empacotar.sh`: instala (componentes Runtime + Unspecified; o "bundle" do Prism não funciona em cross), copia plugins
+   (platforms, imageformats, iconengines, tls, networkinformation, styles), módulos QML (QtQml, QtQuick + Window/Effects/Shapes/Layouts),
+   `qt.conf`, runtime do GCC do sistema e as DLLs do sysroot seguindo os imports (objdump). Gera o zip.
+- Pegadinhas: o Wine **não repassa `QT_QPA_PLATFORM`** → usar `wine prismfork.exe -platform offscreen`; caminhos dos ganchos de teste
+  no formato `Z:/tmp/...`; `WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml="` (sem atalhos vazando pro menu do Linux).
+- Caminho alternativo (oficial do Prism): CI do GitHub (`.github/workflows/build.yml`). Precisa do Ramon: subir o fork num repositório
+  público na conta dele (`gh repo create`), ligar Actions e rodar o workflow "Build". Gera instalador `.exe` e zip MSVC também.
+
+### Versão Linux
+- Atalho do usuário `~/.local/share/applications/prismfork.desktop` ("Prism Fork", ícone do Prism, classe `prismfork`) que roda
+  `~/Projetos/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real). Não registra esquemas/links.
+- O binário é o `build/prismfork` (usa o Qt do sistema). AppImage não foi feito: pra mandar pra outra pessoa no Linux, o caminho é
+  linuxdeploy + plugin Qt (baixar as ferramentas) ou o CI do Prism (já gera AppImage).
