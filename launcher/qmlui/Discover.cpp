@@ -11,6 +11,7 @@
 #include <QNetworkDiskCache>
 #include <QQmlEngine>
 #include <QRegularExpression>
+#include <QTimer>
 #include <QUrl>
 
 #include "Application.h"
@@ -461,6 +462,27 @@ void SearchModel::refreshInstalled()
                                { { "version", inst->getManagedPackVersionName() }, { "instanceId", inst->id() } });
         }
     } else if (auto* model = folderModel()) {
+        if (m_watchedModel != model) {
+            if (m_watchedModel)
+                disconnect(m_watchedModel, nullptr, this, nullptr);
+            m_watchedModel = model;
+            // a lista de arquivos carrega em segundo plano: quando chegar/mudar, recalcula "instalado"
+            auto later = [this] {
+                if (m_refreshPending)
+                    return;
+                m_refreshPending = true;
+                QTimer::singleShot(100, this, [this] {
+                    m_refreshPending = false;
+                    refreshInstalled();
+                });
+            };
+            connect(model, &QAbstractItemModel::modelReset, this, later);
+            connect(model, &QAbstractItemModel::rowsInserted, this, later);
+            connect(model, &QAbstractItemModel::rowsRemoved, this, later);
+            connect(model, &QAbstractItemModel::dataChanged, this, later);
+            if (model->size() == 0)
+                model->update();
+        }
         auto updates = ModUpdateStore::instance()->projectKeys(m_instanceId);
         for (auto* res : model->allResources()) {
             auto meta = res->metadata();
@@ -645,6 +667,9 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
             }
             extra["art"] = featured;
             static const QSet<QString> loaderIds = { "fabric", "forge", "neoforge", "quilt", "liteloader", "iris", "optifine", "canvas" };
+            static const QSet<QString> hiddenIds = { "babric", "bta-babric", "legacy-fabric", "ornithe", "rift", "modloader", "java",
+                                                     "minecraft", "datapack", "vanilla", "bukkit", "spigot", "paper", "purpur",
+                                                     "folia", "sponge", "velocity", "waterfall", "bungeecord", "nilloader" };
             for (auto c : obj["categories"].toArray()) {
                 auto id = c.toString();
                 if (loaderIds.contains(id))
@@ -652,7 +677,7 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
             }
             for (auto c : obj["display_categories"].toArray()) {
                 auto id = c.toString();
-                if (!loaderIds.contains(id))
+                if (!loaderIds.contains(id) && !hiddenIds.contains(id))
                     cats << categoryLabel(id);
             }
             auto vs = obj["versions"].toArray();

@@ -13,6 +13,7 @@ FocusScope {
     property bool downloading: false     // [descobrir] tela "Baixar mods" aberta
     function openDownload(kind) { downloading = true; dl.start(kind); }
     property alias instData: inst
+    property alias download: dl
     signal back()
     signal toast(string msg)
 

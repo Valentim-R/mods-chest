@@ -38,6 +38,7 @@
 #include "ui/dialogs/ResourceUpdateDialog.h"
 
 #include "ModUpdates.h"
+#include "Discover.h"
 
 namespace {
 // tira os códigos de cor do Minecraft (§a, §l...) das descrições
@@ -557,7 +558,7 @@ QString InstanceData::loaderName() const
     if (!m)
         return {};
     auto list = m->getPackProfile()->getModLoadersList();
-    return list.isEmpty() ? QString() : ModPlatform::getModLoaderAsString(list.first());
+    return list.isEmpty() ? QString() : QmlDiscover::loaderLabel(ModPlatform::getModLoaderAsString(list.first()));
 }
 
 bool InstanceData::hasModLoader() const

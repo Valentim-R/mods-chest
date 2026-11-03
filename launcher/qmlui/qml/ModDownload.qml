@@ -15,6 +15,8 @@ FocusScope {
     property int selRow: -1
     property int selVersion: -1
     property bool pendingAdd: false
+    property alias search: sm
+    property alias queue: queue
     signal close()
     signal toast(string msg)
 
@@ -241,18 +243,23 @@ FocusScope {
                 width: dflick.width
                 spacing: 12
                 // arte (só se tiver resolução boa)
-                ArtImage {
-                    id: dart
+                Item {
+                    id: dartBox
                     width: parent.width
-                    height: visible ? Math.round(width * 0.42) : 0
-                    visible: ready && !small
-                    source: md.sel ? (md.sel.gallery.length ? md.sel.gallery[0].url : (md.sel.basic.art || "")) : ""
+                    height: dart.ready && !dart.small ? dart.height : 0
+                    clip: true
+                    ArtImage {
+                        id: dart
+                        width: parent.width
+                        height: Math.round(width * 0.42)
+                        source: md.sel ? (md.sel.gallery.length ? md.sel.gallery[0].url : (md.sel.basic.art || "")) : ""
+                    }
                 }
                 Row {
                     x: 16
                     width: parent.width - 32
                     spacing: 12
-                    topPadding: dart.visible ? 0 : 16
+                    topPadding: dartBox.height > 0 ? 0 : 16
                     PackIcon { width: 56; height: 56; radius: 10; source: md.sel ? md.sel.basic.icon : ""; name: md.sel ? md.sel.basic.name : "" }
                     Column {
                         width: parent.width - 68
@@ -401,6 +408,7 @@ FocusScope {
     // ------------------------------------------------------------ revisão / dependências / download
     Rectangle {
         anchors.fill: parent
+        z: 50
         visible: queue.stage !== ""
         color: Theme.c.background
         MouseArea { anchors.fill: parent }

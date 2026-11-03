@@ -191,6 +191,8 @@ class SearchModel : public QAbstractListModel {
     // instalado: chave "provider:projectId" -> {version, fileName, update}
     QHash<QString, QVariantMap> m_installed;
     QSet<QString> m_queued;
+    QPointer<ResourceFolderModel> m_watchedModel;
+    bool m_refreshPending = false;
 };
 
 // Página de um projeto: descrição, galeria, versões; instalar modpack.
