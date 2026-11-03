@@ -24,6 +24,8 @@ Window {
         screen = name;
         if (name === "new") newPage.reset();
     }
+    // primeira abertura sem conta (o assistente antigo não aparece mais): leva direto pra "Conta e skin"
+    Timer { running: true; interval: 600; onTriggered: if (Accounts.count === 0 && win.screen === "") win.openScreen("accounts") }
     readonly property bool discoverOpen: screen === "discover"   // [descobrir] tela Descobrir aberta
     function openDiscover() { openScreen("discover"); discover.forceActiveFocus(); }
     function closeDiscover() { closeScreen(); }

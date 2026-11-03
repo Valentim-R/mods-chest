@@ -88,7 +88,7 @@ Item {
             spacing: 6
             T {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "⬇ " + (card.d.downloadsText || "0")
+                text: "↓ " + (card.d.downloadsText || "0")
                 font.pixelSize: 11
                 color: Theme.c.onSurface
             }

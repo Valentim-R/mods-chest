@@ -147,7 +147,7 @@ FocusScope {
                     }
                     T {
                         anchors { left: optCover.left; leftMargin: 10; verticalCenter: optCover.verticalCenter }
-                        text: opt.modelData.id === "import" ? "⇣" : (opt.modelData.id === "" ? "◆" : opt.modelData.title.charAt(0))
+                        text: opt.modelData.id === "import" ? "↓" : (opt.modelData.id === "" ? "◆" : opt.modelData.title.charAt(0))
                         font.pixelSize: 22; font.bold: true
                         color: Theme.c.onSurface
                     }

@@ -105,7 +105,7 @@ Item {
                 text: {
                     var p = [];
                     if (pp.b.author) p.push("por " + pp.b.author);
-                    p.push("⬇ " + (pp.b.downloadsText || "0") + " downloads");
+                    p.push("↓ " + (pp.b.downloadsText || "0") + " downloads");
                     if (pp.b.followers) p.push(pp.b.followers + " seguidores");
                     if (pp.b.updated) p.push("atualizado " + pp.b.updated);
                     p.push(pp.b.provider === "curseforge" ? "CurseForge" : "Modrinth");

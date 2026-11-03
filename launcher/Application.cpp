@@ -1226,6 +1226,29 @@ bool Application::createSetupWizard()
     bool validIcons = m_themeManager->isValidIconTheme(settings()->get("IconTheme").toString());
     bool login = !m_accounts->anyAccountIsValid() && capabilities() & Application::SupportsMSA;
     bool themeInterventionRequired = !validWidgets || !validIcons;
+#ifdef LAUNCHER_QML_UI
+    // [prism-fork] interface nova: sem o assistente antigo. Idioma = o do sistema, Java = baixar sozinho quando faltar,
+    // conta = a tela "Conta e skin" nova abre sozinha se não houver nenhuma (Main.qml). Tema/ícones antigos: valores padrão.
+    if (QmlUi::enabled() && settings()->get("PastebinURL").toString().isEmpty()) {
+        if (languageRequired)
+            settings()->set("Language", QLocale::system().name());
+        if (BuildConfig.JAVA_DOWNLOADER_ENABLED && (javaRequired || askjava)) {
+            settings()->set("AutomaticJavaDownload", true);
+            settings()->set("AutomaticJavaSwitch", true);
+            settings()->set("UserAskedAboutAutomaticJavaDownload", true);
+        }
+        if (!validIcons)
+            settings()->set("IconTheme", QString("pe_colored"));
+        if (!validWidgets)
+            settings()->set("ApplicationTheme", QString("system"));
+        if (languageRequired) {
+            const QString lang = settings()->get("Language").toString();
+            m_translations->selectLanguage(lang);
+            m_translations->updateLanguage(lang);
+        }
+        return false;
+    }
+#endif
     bool wizardRequired = javaRequired || languageRequired || pasteInterventionRequired || themeInterventionRequired || askjava || login;
     if (wizardRequired) {
         // set default theme after going into theme wizard

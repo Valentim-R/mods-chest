@@ -39,7 +39,7 @@ Rectangle {
             width: parent.width
             font.pixelSize: 11
             color: Theme.c.outline
-            text: ["⬇ " + (row.d.downloadsText || "0"), row.d.updated ? "atualizado " + row.d.updated : "", (row.d.categories || []).join(", ")].filter(function(x) { return x }).join("  ·  ")
+            text: ["↓ " + (row.d.downloadsText || "0"), row.d.updated ? "atualizado " + row.d.updated : "", (row.d.categories || []).join(", ")].filter(function(x) { return x }).join("  ·  ")
         }
     }
     Row {

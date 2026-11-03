@@ -270,7 +270,7 @@ FocusScope {
                             width: parent.width
                             font.pixelSize: 11
                             color: Theme.c.onSurfaceVariant
-                            text: md.sel ? ["por " + (md.sel.basic.author || "?"), "⬇ " + md.sel.basic.downloadsText, md.sel.basic.updated ? "atualizado " + md.sel.basic.updated : ""].filter(function(x) { return x }).join("  ·  ") : ""
+                            text: md.sel ? ["por " + (md.sel.basic.author || "?"), "↓ " + md.sel.basic.downloadsText, md.sel.basic.updated ? "atualizado " + md.sel.basic.updated : ""].filter(function(x) { return x }).join("  ·  ") : ""
                         }
                     }
                 }
