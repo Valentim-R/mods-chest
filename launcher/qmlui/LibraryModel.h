@@ -42,6 +42,7 @@ class LibraryModel : public QSortFilterProxyModel {
 
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE int indexOfId(const QString& id) const;
+    Q_INVOKABLE void refreshArt();  // capa trocada pelo usuário
 
     static QString relativeTime(qint64 msecs);
     static QString cleanName(const QString& name);

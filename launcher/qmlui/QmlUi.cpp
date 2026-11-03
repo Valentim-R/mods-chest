@@ -24,6 +24,10 @@
 #include "InstanceList.h"
 #include "InstanceData.h"
 #include "LibraryModel.h"
+#include "QmlAccounts.h"
+#include "QmlNewInstance.h"
+#include "QmlPrefs.h"
+#include "QmlTasks.h"
 #include "SmoothGradient.h"
 #include "MMCTime.h"
 #include "icons/IconList.h"
@@ -325,7 +329,23 @@ bool QmlUi::show()
         ctx->setContextProperty("Theme", new QmlTheme(this));
         auto bridge = new QmlBridge(this);
         ctx->setContextProperty("Launcher", bridge);
-        ctx->setContextProperty("Library", new LibraryModel(this));
+        auto library = new LibraryModel(this);
+        ctx->setContextProperty("Library", library);
+        // [etapa contas/nova/config] contas e skins, tarefas com progresso, ações da instância, configurações gerais
+        qmlRegisterType<SkinsData>("PrismFork", 1, 0, "SkinsData");
+        qmlRegisterType<NewInstanceData>("PrismFork", 1, 0, "NewInstanceData");
+        m_engine->addImageProvider("accountface", new AccountFaceProvider);
+        m_engine->addImageProvider("skinview", new SkinViewProvider);
+        m_engine->addImageProvider("cape", new CapeProvider);
+        m_engine->addImageProvider("qr", new QrProvider);
+        ctx->setContextProperty("Accounts", new QmlAccounts(this));
+        ctx->setContextProperty("Tasks", new QmlTasks(this));
+        auto actions = new QmlActions(this);
+        connect(actions, &QmlActions::coverChanged, library, &LibraryModel::refreshArt);
+        ctx->setContextProperty("Actions", actions);
+        ctx->setContextProperty("Prefs", new QmlPrefs(this));
+        // instância nova/copiada/importada: o motor pede pra selecionar; a biblioteca nova obedece
+        connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, bridge, [bridge](QString id) { bridge->setSelectedId(id); });
         m_engine->load(QUrl("qrc:/qmlui/Main.qml"));
         if (m_engine->rootObjects().isEmpty()) {
             qCritical() << "QML UI: falhou ao carregar Main.qml, voltando pra interface antiga";

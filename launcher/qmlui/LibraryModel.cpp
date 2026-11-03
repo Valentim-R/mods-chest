@@ -6,6 +6,10 @@
 #include <QRegularExpression>
 
 #include "ArtCache.h"
+#include "QmlNewInstance.h"
+
+#include <QFileInfo>
+#include <QUrl>
 
 #include "Application.h"
 #include "BaseInstance.h"
@@ -147,8 +151,13 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
             return inst->hasCrashed();
         case DisplayNameRole:
             return cleanName(inst->name());
-        case CoverArtRole:
+        case CoverArtRole: {
+            // capa escolhida pelo usuário (menu "⋯" > Trocar capa) vence a arte do modpack
+            QFileInfo custom(QmlActions::coverPath(inst->instanceRoot()));
+            if (custom.exists())
+                return QUrl::fromLocalFile(custom.absoluteFilePath()).toString() + "?v=" + QString::number(custom.lastModified().toSecsSinceEpoch());
             return m_art->artFor(inst).cover;
+        }
         case HeroArtRole:
             return m_art->artFor(inst).hero;
         case GroupRole:
@@ -192,6 +201,12 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         { PlayedSecsRole, "playedSecs" }, { LastPlayedRole, "lastPlayed" }, { LastLaunchRole, "lastLaunch" }, { RunningRole, "running" },
         { CrashedRole, "crashed" },   { DisplayNameRole, "displayName" }, { CoverArtRole, "coverArt" }, { HeroArtRole, "heroArt" },   { GroupRole, "group" },
     };
+}
+
+void LibraryModel::refreshArt()
+{
+    if (rowCount() > 0)
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { CoverArtRole, HeroArtRole });
 }
 
 QVariantMap LibraryModel::get(int row) const
