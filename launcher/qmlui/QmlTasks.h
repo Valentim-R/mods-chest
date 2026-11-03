@@ -51,6 +51,7 @@ class QmlTasks : public QObject {
     Task::Ptr m_task;
     std::function<void(bool)> m_onDone;
     bool m_visible = false;
+    class FriendlyStatus* m_friendly = nullptr;
     QString m_title, m_status, m_details, m_result, m_message, m_okMessage;
     double m_progress = -1;
 };

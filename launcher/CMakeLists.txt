@@ -1351,6 +1351,10 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/QmlPrefs.cpp
         qmlui/QmlInstanceExtras.h
         qmlui/QmlInstanceExtras.cpp
+        qmlui/FriendlyStatus.h
+        qmlui/FriendlyStatus.cpp
+        qmlui/QmlServers.h
+        qmlui/QmlServers.cpp
     )
     qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
     list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})

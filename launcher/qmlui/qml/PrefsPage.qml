@@ -5,6 +5,7 @@ import QtQuick
 FocusScope {
     id: page
     signal back()
+    signal goTab(int index)
     signal toast(string msg)
     property string section: "look"
     property var orig: ({})
@@ -43,7 +44,7 @@ FocusScope {
     Component.onCompleted: load()
     onSectionChanged: if (section === "java") Prefs.loadJavas()
 
-    SubNav { id: nav; anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 } title: "Configurações"; onBack: page.back() }
+    TopNav { id: nav; anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 } current: 3; onLogoClicked: page.back(); onGoTab: (i) => page.goTab(i) }
 
     Item {
         id: body
@@ -227,7 +228,7 @@ FocusScope {
                                 text: page.v.JvmArgs || ""
                                 onTextChanged: if (activeFocus) page.setv("JvmArgs", text)
                             }
-                            T { anchors { left: parent.left; top: parent.top; margins: 10 } visible: argsEdit.text === "" && !argsEdit.activeFocus; text: "ex.: -XX:+UseG1GC"; color: Theme.c.outline; font.pixelSize: 12 }
+                            T { anchors { left: parent.left; top: parent.top; margins: 10 } visible: argsEdit.text === "" && argsEdit.preeditText === ""; text: "ex.: -XX:+UseG1GC"; color: Theme.c.outline; font.pixelSize: 12 }
                         }
                     }
                 }

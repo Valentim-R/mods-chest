@@ -72,6 +72,7 @@ class TaskWatcher : public QObject {
 
    private:
     Task::Ptr m_task;
+    class FriendlyStatus* m_friendly = nullptr;
     QString m_title, m_icon, m_status, m_details, m_error, m_resultId;
     bool m_running = false, m_done = false, m_ok = false;
     double m_progress = -1;

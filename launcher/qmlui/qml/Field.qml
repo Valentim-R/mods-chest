@@ -37,7 +37,7 @@ Rectangle {
         anchors { fill: input }
         verticalAlignment: Text.AlignVCenter
         horizontalAlignment: input.horizontalAlignment
-        visible: input.text === "" && !input.activeFocus
+        visible: input.text === "" && input.preeditText === ""
         text: f.placeholder
         color: Theme.c.outline
     }

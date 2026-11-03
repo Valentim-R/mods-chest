@@ -10,6 +10,9 @@ Item {
     property string emptyHint: ""
     property bool showIcons: true
     property var idata: null             // [descobrir] InstanceData (só na aba mods: atualizações)
+    property var targets: []             // data packs: onde ficam (mundos / pasta global) [{label, dir}]
+    property int target: -1
+    signal pickTarget(int index)
     readonly property var upW: idata ? idata.updateWatcher : null
     readonly property var apW: idata ? idata.applyWatcher : null
     readonly property int updates: idata ? idata.updateCount : 0
@@ -30,6 +33,14 @@ Item {
             placeholder: "Buscar nos " + tab.nounPlural + "..."
             onTextChanged: { tab.confirmRow = -1; if (tab.list) tab.list.filter = text }
             Keys.onEscapePressed: text = ""
+        }
+        Dropdown {
+            visible: tab.targets.length > 0
+            width: 250
+            label: "Mundo"
+            value: tab.target
+            options: tab.targets.map(function(w, i) { return { label: w.label, value: i } })
+            onPicked: (v) => tab.pickTarget(v)
         }
         Btn { text: "+ Baixar " + tab.nounPlural; onClicked: tab.download() }
         Btn { visible: tab.kind === "mods" && !tab.upW && !tab.apW; text: "Procurar atualizações"; onClicked: tab.checkUpdates() }

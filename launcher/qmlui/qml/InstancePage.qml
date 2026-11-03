@@ -34,6 +34,8 @@ FocusScope {
         { id: "shaders", label: "Shaders", n: inst.shaders.total },
         { id: "resourcepacks", label: "Resource packs", n: inst.resourcePacks.total },
         { id: "worlds", label: "Mundos", n: inst.worlds.count },
+        { id: "datapacks", label: "Data packs", n: inst.dataPacks.total },
+        { id: "servers", label: "Servidores", n: inst.servers.count },
         { id: "shots", label: "Prints", n: inst.screenshots.count },
         { id: "log", label: "Log", n: -1 },
         { id: "notes", label: "Notas", n: -1 },
@@ -332,10 +334,31 @@ FocusScope {
                 onOpenFolder: inst.openFolder("resourcepacks")
                 onDownload: page.openDownload("resourcepack")
             }
+            ResourceTab {
+                anchors.fill: parent
+                visible: page.tabId === "datapacks"
+                list: inst.dataPacks
+                kind: "datapacks"
+                noun: "data pack"; nounPlural: "data packs"
+                emptyHint: inst.dataPackTargets.length === 0 ? "Data packs ficam dentro de um mundo: crie um mundo no jogo primeiro."
+                                                             : "Use \"+ Baixar data packs\" ou jogue arquivos .zip na pasta."
+                targets: inst.dataPackTargets
+                target: inst.dataPackTarget
+                onPickTarget: (i) => inst.dataPackTarget = i
+                onOpenFolder: inst.openFolder("datapacks")
+                onDownload: page.openDownload("datapack")
+            }
+            ServersTab {
+                anchors.fill: parent
+                visible: page.tabId === "servers"
+                idata: inst
+                onToast: (m) => page.toast(m)
+            }
             WorldsTab {
                 anchors.fill: parent
                 visible: page.tabId === "worlds"
                 idata: inst
+                onOpenDataPacks: page.tabId = "datapacks"
                 onToast: (m) => page.toast(m)
             }
             ShotsTab {

@@ -6,6 +6,7 @@ import PrismFork
 FocusScope {
     id: page
     signal back()
+    signal goTab(int index)
     signal toast(string msg)
     property string selKey: ""
     property string removeId: ""
@@ -43,7 +44,7 @@ FocusScope {
         }
     }
 
-    SubNav { id: nav; anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 } title: "Conta e skin"; onBack: page.back() }
+    TopNav { id: nav; anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 } current: 2; onLogoClicked: page.back(); onGoTab: (i) => page.goTab(i) }
 
     Item {
         id: body

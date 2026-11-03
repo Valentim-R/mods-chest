@@ -1,4 +1,4 @@
-// Aba Mundos: saves com ícone, modo, última vez jogado e tamanho; fazer cópia; abrir pasta.
+// Aba Mundos: saves com ícone, modo, última vez jogado e tamanho; fazer cópia, renomear, apagar (lixeira); abrir pasta.
 import QtQuick
 
 Item {
@@ -6,13 +6,16 @@ Item {
     property var idata                   // InstanceData
     property var worlds: idata ? idata.worlds : null
     signal toast(string msg)
+    property int confirmRow: -1
+    property int renameRow: -1
+    signal openDataPacks()
 
     Row {
         id: bar
         anchors { left: parent.left; top: parent.top }
         spacing: 8
         Btn { text: "Abrir pasta dos mundos"; onClicked: tab.idata.openFolder("saves") }
-        Btn { text: "Mais opções (tela antiga)"; onClicked: tab.idata.openOldPage("worlds") }
+        Btn { text: "Data packs"; onClicked: tab.openDataPacks() }
     }
     T {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
@@ -39,12 +42,13 @@ Item {
             required property string size
             required property string icon
             required property string folder
+            readonly property bool asking: tab.confirmRow === index
             width: grid.cellWidth
             height: grid.cellHeight
             Rectangle {
                 anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
                 radius: 8
-                color: ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
+                color: row.asking ? Theme.c.errorContainer : (ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true }
 
                 // ícone do mundo (64x64 do jogo): mostrado em tamanho real, nítido
@@ -73,9 +77,9 @@ Item {
                     }
                 }
                 Column {
-                    anchors { left: iconBox.right; leftMargin: 14; right: copyBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { left: iconBox.right; leftMargin: 14; right: copyBtn.hot || row.asking ? copyBtn.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 3
-                    T { width: parent.width; text: row.name || row.folder; font.bold: true }
+                    T { width: parent.width; text: row.asking ? "Apagar \"" + (row.name || row.folder) + "\"? Vai pra lixeira." : (row.name || row.folder); font.bold: true; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
                     T {
                         width: parent.width
                         font.pixelSize: 11
@@ -90,14 +94,47 @@ Item {
                         text: "pasta: " + row.folder
                     }
                 }
-                Btn {
+                Row {
                     id: copyBtn
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    text: "Fazer cópia"
-                    opacity: ma.containsMouse || hovered ? 1 : 0
-                    onClicked: {
-                        var n = tab.idata.copyWorld(row.index);
-                        tab.toast(n ? "Cópia criada: " + n : "Não deu pra copiar o mundo.");
+                    spacing: 6
+                    readonly property bool hot: ma.containsMouse || b1.hovered || b2.hovered || b3.hovered
+                    Btn {
+                        id: b1
+                        visible: !row.asking
+                        text: "Renomear"
+                        opacity: copyBtn.hot ? 1 : 0
+                        onClicked: { tab.renameRow = row.index; renField.text = row.name; renModal.show(); renField.input.selectAll(); renField.input.forceActiveFocus(); }
+                    }
+                    Btn {
+                        id: b2
+                        visible: !row.asking
+                        text: "Fazer cópia"
+                        opacity: copyBtn.hot ? 1 : 0
+                        onClicked: {
+                            var n = tab.idata.copyWorld(row.index);
+                            tab.toast(n ? "Cópia criada: " + n : "Não deu pra copiar o mundo.");
+                        }
+                    }
+                    Btn {
+                        id: b3
+                        visible: !row.asking
+                        text: "Apagar"
+                        opacity: copyBtn.hot ? 1 : 0
+                        onClicked: tab.confirmRow = row.index
+                    }
+                    Btn { visible: row.asking; text: "Cancelar"; onClicked: tab.confirmRow = -1 }
+                    Rectangle {
+                        visible: row.asking
+                        width: delT.implicitWidth + 28; height: 32; radius: 8
+                        color: delMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
+                        T { id: delT; anchors.centerIn: parent; text: "Apagar"; font.pixelSize: 12; font.bold: true; color: Theme.c.onError }
+                        MouseArea { id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                tab.confirmRow = -1;
+                                var err = tab.idata.trashWorld(row.index);
+                                tab.toast(err === "" ? "Mundo foi pra lixeira." : err);
+                            } }
                     }
                 }
             }
@@ -111,5 +148,25 @@ Item {
         spacing: 8
         T { anchors.horizontalCenter: parent.horizontalCenter; text: "Nenhum mundo ainda"; font.pixelSize: 15 }
         T { anchors.horizontalCenter: parent.horizontalCenter; text: "Os mundos aparecem aqui depois que você cria um no jogo."; color: Theme.c.onSurfaceVariant; font.pixelSize: 12 }
+    }
+
+    Modal {
+        id: renModal
+        title: "Renomear mundo"
+        text: "Muda o nome que aparece no jogo. A pasta continua a mesma."
+        Field { id: renField; width: parent.width; placeholder: "nome do mundo"; onAccepted: renOk.clicked() }
+        buttons: [
+            Btn { text: "Cancelar"; onClicked: renModal.hide() },
+            Btn {
+                id: renOk
+                primary: true
+                text: "Salvar"
+                onClicked: {
+                    var err = tab.idata.renameWorld(tab.renameRow, renField.text);
+                    renModal.hide();
+                    tab.toast(err === "" ? "Mundo renomeado." : err);
+                }
+            }
+        ]
     }
 }

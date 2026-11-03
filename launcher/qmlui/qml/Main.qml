@@ -27,6 +27,13 @@ Window {
     readonly property bool discoverOpen: screen === "discover"   // [descobrir] tela Descobrir aberta
     function openDiscover() { openScreen("discover"); discover.forceActiveFocus(); }
     function closeDiscover() { closeScreen(); }
+    // abas do topo (TopNav): 0 Biblioteca, 1 Descobrir, 2 Skins, 3 Configurações
+    function goTab(i) {
+        if (i === 0) { pageOpen = false; closeScreen(); }
+        else if (i === 1) openDiscover();
+        else if (i === 2) openScreen("accounts");
+        else if (i === 3) openScreen("prefs");
+    }
     function closeScreen() {
         screen = "";
         shelf.forceActiveFocus();
@@ -172,49 +179,9 @@ Window {
             height: 40
             z: 3
 
-            T {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Launcher.appName.toUpperCase()
-                color: Theme.c.primary
-                font.bold: true
-                font.weight: Font.ExtraBold
-            }
-            Repeater {
-                model: [
-                    { label: "Biblioteca", on: true },
-                    { label: "Descobrir", on: false },
-                    { label: "Skins", on: false },
-                    { label: "Configurações", on: false }
-                ]
-                delegate: Item {
-                    required property var modelData
-                    required property int index
-                    width: navText.implicitWidth
-                    height: 40
-                    T {
-                        id: navText
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.label
-                        color: modelData.on || navMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
-                    }
-                    Rectangle {
-                        visible: modelData.on
-                        anchors { left: navText.left; right: navText.right; top: navText.bottom; topMargin: 3 }
-                        height: 2
-                        color: Theme.c.primary
-                    }
-                    MouseArea {
-                        id: navMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (index === 1) win.openDiscover();
-                            else if (index === 2) win.openScreen("accounts");
-                            else if (index === 3) win.openScreen("prefs");
-                        }
-                    }
-                }
+            TopNav {
+                current: 0
+                onGoTab: (i) => win.goTab(i)
             }
         }
         // ------------------------------------------------------------ prateleira (capas grandes)
@@ -619,7 +586,7 @@ Window {
         transform: Translate { y: win.discoverOpen ? 0 : 6; Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
         Behavior on opacity { NumberAnimation { duration: 220 } }
         onBack: win.closeDiscover()
-        onGoTab: (i) => { if (i === 0) win.closeDiscover(); else if (i === 2) win.openScreen("accounts"); else if (i === 3) win.openScreen("prefs"); }
+        onGoTab: (i) => win.goTab(i)
         onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); }
         onToast: (m) => toast.show(m)
     }
@@ -637,6 +604,7 @@ Window {
     AccountsPage {
         id: accountsPage
         objectName: "accountsPage"
+        onGoTab: (i) => win.goTab(i)
         anchors.fill: parent
         visible: opacity > 0
         opacity: win.screen === "accounts" ? 1 : 0
@@ -659,6 +627,7 @@ Window {
     PrefsPage {
         id: prefsPage
         objectName: "prefsPage"
+        onGoTab: (i) => win.goTab(i)
         anchors.fill: parent
         visible: opacity > 0
         opacity: win.screen === "prefs" ? 1 : 0

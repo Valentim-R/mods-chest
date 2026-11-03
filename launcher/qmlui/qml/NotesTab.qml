@@ -37,7 +37,7 @@ Item {
         Scroll { target: fl }
         T {
             anchors { left: parent.left; top: parent.top; margins: 12 }
-            visible: edit.text === "" && !edit.activeFocus
+            visible: edit.text === "" && edit.preeditText === ""
             text: "Anote o que quiser: seeds, IP de servidor, mods pra testar..."
             color: Theme.c.outline
         }

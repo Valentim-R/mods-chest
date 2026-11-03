@@ -393,6 +393,35 @@ bool QmlUi::show()
                 qDebug() << "QML UI test js:" << js << "->" << result << (expr.hasError() ? expr.error().toString() : QString());
             });
         }
+        //   PRISMFORK_TEST_STEPS=<arquivo>     -> roteiro: cada linha "<ms>|<expressão JS>" ou "<ms>|SNAP <png>"
+        //                                         (ms contados desde a abertura; "#" = comentário). Vários prints numa abertura só.
+        if (auto steps = qEnvironmentVariable("PRISMFORK_TEST_STEPS"); !steps.isEmpty()) {
+            QFile f(steps);
+            if (f.open(QIODevice::ReadOnly | QIODevice::Text)) {
+                const auto lines = QString::fromUtf8(f.readAll()).split('\n');
+                for (const auto& line : lines) {
+                    if (line.trimmed().isEmpty() || line.trimmed().startsWith('#'))
+                        continue;
+                    int bar = line.indexOf('|');
+                    if (bar < 0)
+                        continue;
+                    int ms = line.left(bar).trimmed().toInt();
+                    QString what = line.mid(bar + 1).trimmed();
+                    QTimer::singleShot(ms, this, [this, what] {
+                        if (!m_window)
+                            return;
+                        if (what.startsWith("SNAP ")) {
+                            m_window->grabWindow().save(what.mid(5).trimmed());
+                            qDebug() << "QML UI test snap" << what.mid(5);
+                            return;
+                        }
+                        QQmlExpression expr(qmlContext(m_window), m_window, what);
+                        auto result = expr.evaluate();
+                        qDebug() << "QML UI test step:" << what << "->" << result << (expr.hasError() ? expr.error().toString() : QString());
+                    });
+                }
+            }
+        }
         if (auto shot = qEnvironmentVariable("PRISMFORK_SNAPSHOT"); !shot.isEmpty()) {
             bool okDelay = false;
             int delay = qEnvironmentVariableIntValue("PRISMFORK_SNAPSHOT_DELAY", &okDelay);

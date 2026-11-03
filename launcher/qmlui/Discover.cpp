@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "Discover.h"
+#include "FriendlyStatus.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -203,10 +204,15 @@ void TaskWatcher::watch(Task::Ptr task, const QString& title, const QString& ico
     m_error.clear();
     m_progress = -1;
     auto* t = task.get();
-    connect(t, &Task::status, this, [this](QString s) {
-        m_status = s.simplified();
-        emit changed();
-    });
+    // [prism-fork] frase clara em vez de "Executando tarefa 5 de 5"
+    if (!m_friendly) {
+        m_friendly = new FriendlyStatus(this);
+        connect(m_friendly, &FriendlyStatus::changed, this, [this](const QString& s) {
+            m_status = s;
+            emit changed();
+        });
+    }
+    m_friendly->watch(t);
     connect(t, &Task::details, this, [this](QString d) {
         m_details = d.simplified();
         emit changed();

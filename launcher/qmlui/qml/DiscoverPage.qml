@@ -50,46 +50,12 @@ FocusScope {
     }
 
     // ------------------------------------------------------------ topo (mesmo da Biblioteca)
-    Row {
+    TopNav {
         id: nav
         anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 }
-        spacing: 20
-        height: 40
-        T {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Launcher.appName.toUpperCase()
-            color: Theme.c.primary
-            font.weight: Font.ExtraBold
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.back() }
-        }
-        Repeater {
-            model: ["Biblioteca", "Descobrir", "Skins", "Configurações"]
-            delegate: Item {
-                required property var modelData
-                required property int index
-                width: navT.implicitWidth
-                height: 40
-                T {
-                    id: navT
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData
-                    color: index === 1 || navMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
-                }
-                Rectangle {
-                    visible: index === 1
-                    anchors { left: navT.left; right: navT.right; top: navT.bottom; topMargin: 3 }
-                    height: 2
-                    color: Theme.c.primary
-                }
-                MouseArea {
-                    id: navMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: index === 1 ? page.closeProject() : page.goTab(index)
-                }
-            }
-        }
+        current: 1
+        onLogoClicked: page.back()
+        onGoTab: (i) => i === 1 ? page.closeProject() : page.goTab(i)
     }
 
     // ------------------------------------------------------------ grade de modpacks

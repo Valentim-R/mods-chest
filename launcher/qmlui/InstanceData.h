@@ -12,6 +12,7 @@
 #include <QSet>
 #include <QSortFilterProxyModel>
 #include <QVariantList>
+#include <memory>
 
 class BaseInstance;
 class MinecraftInstance;
@@ -130,6 +131,12 @@ class InstanceData : public QObject {
     Q_PROPERTY(QObject* shaders READ shaders CONSTANT)
     Q_PROPERTY(QObject* resourcePacks READ resourcePacks CONSTANT)
     Q_PROPERTY(QObject* worlds READ worlds CONSTANT)
+    // data packs: ficam dentro de cada mundo (ou na pasta global, se ligada); escolhe-se o mundo
+    Q_PROPERTY(QObject* dataPacks READ dataPacks CONSTANT)
+    Q_PROPERTY(QVariantList dataPackTargets READ dataPackTargets NOTIFY dataPackTargetsChanged)
+    Q_PROPERTY(int dataPackTarget READ dataPackTarget WRITE setDataPackTarget NOTIFY dataPackTargetsChanged)
+    // servidores (servers.dat)
+    Q_PROPERTY(QObject* servers READ servers CONSTANT)
     Q_PROPERTY(QObject* screenshots READ screenshots CONSTANT)
     Q_PROPERTY(QString activeShader READ activeShader NOTIFY gameStateChanged)
     Q_PROPERTY(bool shadersOn READ shadersOn NOTIFY gameStateChanged)
@@ -159,6 +166,11 @@ class InstanceData : public QObject {
     QObject* shaders() const { return m_shaders; }
     QObject* resourcePacks() const { return m_packs; }
     QObject* worlds() const { return m_worlds; }
+    QObject* dataPacks() const { return m_dataPacks; }
+    QVariantList dataPackTargets() const { return m_dpTargets; }
+    int dataPackTarget() const { return m_dpTarget; }
+    void setDataPackTarget(int i);
+    QObject* servers() const;
     QObject* screenshots() const { return m_shots; }
     QString activeShader() const { return m_activeShader; }
     bool shadersOn() const { return m_shadersOn; }
@@ -184,6 +196,8 @@ class InstanceData : public QObject {
     bool hasModLoader() const;
     QString loaderFilter() const;
     Q_INVOKABLE QString copyWorld(int row);              // devolve o nome da cópia (vazio = falhou)
+    Q_INVOKABLE QString renameWorld(int row, const QString& name);  // vazio = deu certo; senão o motivo
+    Q_INVOKABLE QString trashWorld(int row);                        // manda pra lixeira; vazio = deu certo
     Q_INVOKABLE void refreshGameState();
 
     Q_INVOKABLE QVariantMap settings() const;
@@ -198,6 +212,7 @@ class InstanceData : public QObject {
     void javasChanged();
     void updatesChanged();
     void profileChanged();
+    void dataPackTargetsChanged();
     void message(const QString& text);
 
    private:
@@ -215,6 +230,12 @@ class InstanceData : public QObject {
     ResourceListModel* m_packs;
     WorldsModel* m_worlds;
     ScreenshotsModel* m_shots;
+    ResourceListModel* m_dataPacks;
+    std::unique_ptr<ResourceFolderModel> m_dpModel;  // DataPackFolderModel do mundo escolhido
+    QVariantList m_dpTargets;
+    int m_dpTarget = -1;
+    void readDataPackTargets();
+    class QmlServersModel* m_servers;
     QString m_activeShader;
     bool m_shadersOn = false;
     QVariantList m_javas;

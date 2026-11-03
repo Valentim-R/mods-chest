@@ -211,7 +211,7 @@ Item {
                         }
                         T {
                             anchors { left: parent.left; top: parent.top; margins: 10 }
-                            visible: argsEdit.text === "" && !argsEdit.activeFocus
+                            visible: argsEdit.text === "" && argsEdit.preeditText === ""
                             text: "ex.: -XX:+UseG1GC"
                             color: Theme.c.outline
                             font.pixelSize: 12

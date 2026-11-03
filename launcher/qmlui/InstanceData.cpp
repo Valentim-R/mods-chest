@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "InstanceData.h"
+#include "QmlServers.h"
+#include "minecraft/mod/DataPackFolderModel.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -430,7 +432,10 @@ InstanceData::InstanceData(QObject* parent)
     , m_packs(new ResourceListModel("resourcepacks", this))
     , m_worlds(new WorldsModel(this))
     , m_shots(new ScreenshotsModel(this))
+    , m_dataPacks(new ResourceListModel("datapacks", this))
+    , m_servers(new QmlServersModel(this))
 {
+    connect(m_servers, &QmlServersModel::message, this, &InstanceData::message);
     connect(APPLICATION->javalist(), &QAbstractItemModel::modelReset, this, [this] {
         if (m_javasLoading)
             readJavas();
@@ -497,6 +502,9 @@ void InstanceData::attach()
     m_shaders->setResources(m ? m->shaderPackList() : nullptr);
     m_packs->setResources(m ? m->resourcePackList() : nullptr);
     m_worlds->setWorlds(m ? m->worldList() : nullptr);
+    m_servers->setInstance(m_inst);
+    m_dpTarget = -1;
+    readDataPackTargets();
     m_shots->setFolder(m_inst ? FS::PathCombine(m_inst->gameRoot(), "screenshots") : QString());
     refreshGameState();
     syncUpdates();
@@ -630,9 +638,17 @@ void InstanceData::watch(bool on)
     if (on) {
         m->worldList()->startWatching();
         refreshGameState();
+        readDataPackTargets();
     } else {
         m->worldList()->stopWatching();
     }
+    if (m_dpModel) {
+        if (on)
+            m_dpModel->startWatching();
+        else
+            m_dpModel->stopWatching();
+    }
+    m_servers->setActive(on);
     m_shots->setWatching(on);
 }
 
@@ -702,6 +718,11 @@ void InstanceData::openFolder(const QString& kind)
         path = m->worldList()->dir().absolutePath();
     else if (kind == "screenshots")
         path = FS::PathCombine(m_inst->gameRoot(), "screenshots");
+    else if (kind == "datapacks") {
+        if (m_dpTarget < 0)
+            return;
+        path = m_dpTargets.value(m_dpTarget).toMap().value("dir").toString();
+    }
     FS::ensureFolderPathExists(path);
     DesktopServices::openPath(path, true);
 }
@@ -934,4 +955,109 @@ QString InstanceData::browseJava()
     if (!fi.exists() || !fi.isExecutable())
         return {};
     return path;
+}
+
+// ---------------------------------------------------------------- data packs e servidores
+
+QObject* InstanceData::servers() const
+{
+    return m_servers;
+}
+
+void InstanceData::readDataPackTargets()
+{
+    // mesmos destinos da tela de baixar: pasta global (se ligada) + cada mundo/datapacks
+    QVariantList out;
+    auto* m = mc();
+    if (m) {
+        if (m->settings()->get("GlobalDataPacksEnabled").toBool())
+            out << QVariantMap{ { "label", tr("Pasta global de data packs") }, { "dir", m->dataPacksDir() } };
+        auto* wl = m->worldList();
+        if (!wl->isValid())
+            wl->update();
+        // mundo jogado por último primeiro
+        auto worlds = wl->allWorlds();
+        std::sort(worlds.begin(), worlds.end(), [](const World& a, const World& b) { return a.lastPlayed() > b.lastPlayed(); });
+        for (const auto& w : worlds) {
+            if (!w.container().isDir())
+                continue;
+            out << QVariantMap{ { "label", w.name() }, { "dir", FS::PathCombine(w.container().absoluteFilePath(), "datapacks") } };
+        }
+    }
+    QString curDir = m_dpTarget >= 0 ? m_dpTargets.value(m_dpTarget).toMap().value("dir").toString() : QString();
+    m_dpTargets = out;
+    int keep = -1;
+    for (int i = 0; i < out.size(); i++)
+        if (out[i].toMap().value("dir").toString() == curDir)
+            keep = i;
+    if (keep < 0 && !out.isEmpty())
+        keep = 0;
+    m_dpTarget = -2;  // força recarregar
+    setDataPackTarget(keep);
+}
+
+void InstanceData::setDataPackTarget(int i)
+{
+    if (i == m_dpTarget)
+        return;
+    m_dpTarget = i;
+    auto* m = mc();
+    QString dir = (m && i >= 0) ? m_dpTargets.value(i).toMap().value("dir").toString() : QString();
+    QString curDir = m_dpModel ? m_dpModel->dir().absolutePath() : QString();
+    if (dir.isEmpty()) {
+        m_dataPacks->setResources(nullptr);
+        m_dpModel.reset();
+    } else if (!m_dpModel || QDir(dir).absolutePath() != curDir) {
+        bool indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
+        m_dataPacks->setResources(nullptr);
+        m_dpModel.reset(new DataPackFolderModel(dir, m, indexed, false));
+        m_dataPacks->setResources(m_dpModel.get());
+        if (m_watching)
+            m_dpModel->startWatching();
+        else
+            m_dpModel->update();
+    }
+    emit dataPackTargetsChanged();
+}
+
+// ---------------------------------------------------------------- mundos: renomear e apagar
+
+QString InstanceData::renameWorld(int row, const QString& name)
+{
+    auto m = mc();
+    if (!m || row < 0 || row >= m_worlds->rowCount())
+        return tr("Mundo não encontrado.");
+    if (m->isRunning())
+        return tr("Feche o jogo antes de renomear o mundo.");
+    if (name.trimmed().isEmpty())
+        return tr("O nome não pode ficar vazio.");
+    auto list = m->worldList();
+    auto src = m_worlds->mapToSource(m_worlds->index(row, 0));
+    if (src.row() >= static_cast<int>(list->size()))
+        return tr("Mundo não encontrado.");
+    World& w = (*list)[src.row()];
+    // muda só o nome que aparece no jogo (level.dat), a pasta continua a mesma
+    if (!w.rename(name.trimmed()))
+        return tr("Não deu pra renomear (mundo compactado ou level.dat ilegível).");
+    list->update();
+    return {};
+}
+
+QString InstanceData::trashWorld(int row)
+{
+    auto m = mc();
+    if (!m || row < 0 || row >= m_worlds->rowCount())
+        return tr("Mundo não encontrado.");
+    if (m->isRunning())
+        return tr("Feche o jogo antes de apagar o mundo.");
+    auto list = m->worldList();
+    auto src = m_worlds->mapToSource(m_worlds->index(row, 0));
+    if (src.row() >= static_cast<int>(list->size()))
+        return tr("Mundo não encontrado.");
+    World& w = (*list)[src.row()];
+    // lixeira do sistema (dá pra recuperar); se não houver lixeira, recusa em vez de apagar de vez
+    if (!FS::trash(w.container().absoluteFilePath()))
+        return tr("Não deu pra mandar pra lixeira. Apague pela pasta dos mundos se quiser.");
+    list->update();
+    return {};
 }
