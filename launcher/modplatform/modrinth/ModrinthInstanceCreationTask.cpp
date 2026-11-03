@@ -24,7 +24,7 @@
 
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/UntrustedModsDialog.h"
-#include "ui/pages/modplatform/OptionalModDialog.h"
+#include "PrismForkHooks.h"
 
 #include <QAbstractButton>
 #include <QFileInfo>
@@ -450,13 +450,12 @@ bool ModrinthCreationTask::parseManifest(const QString& indexPath, std::vector<F
                     for (const auto& file : optionalFiles) {
                         oFiles.push_back(file.path);
                     }
-                    OptionalModDialog optionalModDialog(m_parent, oFiles);
-                    if (optionalModDialog.exec() == QDialog::Rejected) {
+                    // [prism-fork] OptionalModDialog via gancho (caixinha na interface nova)
+                    QStringList selectedMods;
+                    if (!PrismForkHooks::pickOptionalMods(m_parent, oFiles, selectedMods)) {
                         emitAborted();
                         return false;
                     }
-
-                    auto selectedMods = optionalModDialog.getResult();
                     for (auto file : optionalFiles) {
                         if (selectedMods.contains(file.path)) {
                             file.required = true;

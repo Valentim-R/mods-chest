@@ -210,12 +210,15 @@ void QmlServersModel::ping()
         auto* task = new ServerPingTask(target.address, target.port);
         m_ping->addTask(Task::Ptr(task));
         QString addr = s.address;
-        connect(task, &Task::finished, this, [this, task, row, addr] {
-            if (row >= count() || m_servers[row].address != addr)
-                return;
-            m_servers[row].players = task->m_outputOnlinePlayers;
-            m_servers[row].pinging = false;
-            emit dataChanged(index(row), index(row));
+        // a lista pode mudar de ordem enquanto pergunta: acha o servidor pelo endereço
+        connect(task, &Task::finished, this, [this, task, addr] {
+            for (int r = 0; r < count(); r++) {
+                if (m_servers[r].address != addr || !m_servers[r].pinging)
+                    continue;
+                m_servers[r].players = task->m_outputOnlinePlayers;
+                m_servers[r].pinging = false;
+                emit dataChanged(index(r), index(r));
+            }
         });
     }
     if (count() > 0)

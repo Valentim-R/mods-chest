@@ -28,6 +28,7 @@
         <file alias="SubNav.qml">qml/SubNav.qml</file>
         <file alias="TopNav.qml">qml/TopNav.qml</file>
         <file alias="ServersTab.qml">qml/ServersTab.qml</file>
+        <file alias="AskBox.qml">qml/AskBox.qml</file>
         <file alias="FormLine.qml">qml/FormLine.qml</file>
         <file alias="Slide.qml">qml/Slide.qml</file>
         <file alias="Pixel.qml">qml/Pixel.qml</file>

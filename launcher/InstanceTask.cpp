@@ -1,4 +1,5 @@
 #include "InstanceTask.h"
+#include "PrismForkHooks.h"
 #include <QDir>
 
 #include "Application.h"
@@ -9,6 +10,12 @@
 
 InstanceNameChange askForChangingInstanceName(QWidget* parent, const QString& old_name, const QString& new_name)
 {
+    if (PrismForkHooks::ask) {  // [prism-fork] pergunta na interface nova
+        int r = PrismForkHooks::ask(QObject::tr("Trocar o nome da instância?"),
+                                    QObject::tr("O nome parece ter a versão antiga.\n\nNome atual: %1\nNome novo: %2").arg(old_name, new_name),
+                                    { QObject::tr("Manter"), QObject::tr("Trocar o nome") });
+        return r == 1 ? InstanceNameChange::ShouldChange : InstanceNameChange::ShouldKeep;
+    }
     auto dialog =
         CustomMessageBox::selectable(parent, QObject::tr("Change instance name"),
                                      QObject::tr("The instance's name seems to include the old version. Would you like to update it?\n\n"
@@ -27,6 +34,15 @@ ShouldUpdate askIfShouldUpdate(QWidget* parent, QString original_version_name)
 {
     if (APPLICATION->settings()->get("SkipModpackUpdatePrompt").toBool())
         return ShouldUpdate::SkipUpdating;
+    if (PrismForkHooks::ask) {  // [prism-fork] pergunta na interface nova
+        int r = PrismForkHooks::ask(QObject::tr("Você já tem esse modpack"),
+                                    QObject::tr("Uma ou mais instâncias são deste mesmo modpack%1. Quer criar uma instância separada ou "
+                                                "atualizar a que já existe?\n\nAo atualizar, faça antes uma cópia dos mundos importantes: "
+                                                "algumas configurações podem ser substituídas pelas do modpack.")
+                                        .arg(original_version_name),
+                                    { QObject::tr("Cancelar"), QObject::tr("Criar outra instância"), QObject::tr("Atualizar a existente") });
+        return r == 2 ? ShouldUpdate::Update : r == 1 ? ShouldUpdate::SkipUpdating : ShouldUpdate::Cancel;
+    }
 
     auto info = CustomMessageBox::selectable(
         parent, QObject::tr("Similar modpack was found!"),
@@ -86,6 +102,12 @@ InstanceTask::InstanceTask() : Task(), InstanceName() {}
 
 ShouldDeleteSaves askIfShouldDeleteSaves(QWidget* parent)
 {
+    if (PrismForkHooks::ask) {  // [prism-fork] pergunta na interface nova
+        int r = PrismForkHooks::ask(QObject::tr("Apagar os mundos que vieram com o modpack?"),
+                                    QObject::tr("Uma versão anterior deste modpack instalou mundos. Quer apagar esses mundos antigos?"),
+                                    { QObject::tr("Manter"), QObject::tr("Apagar") });
+        return r == 1 ? ShouldDeleteSaves::Yes : ShouldDeleteSaves::No;
+    }
     auto dialog = CustomMessageBox::selectable(parent, QObject::tr("Delete Existing Save Files"),
                                                QObject::tr("An earlier version of this mod pack installed save files.\n"
                                                            "Would you like to remove those existing saves as part of this update?"),

@@ -69,7 +69,7 @@
 #include "minecraft/mod/tasks/LocalResourceParse.h"
 #include "net/ApiDownload.h"
 #include "ui/dialogs/UntrustedModsDialog.h"
-#include "ui/pages/modplatform/OptionalModDialog.h"
+#include "PrismForkHooks.h"
 
 static const FlameAPI api;
 
@@ -535,14 +535,12 @@ void FlameCreationTask::idResolverSucceeded(QEventLoop& loop)
     }
 
     if (!optionalFiles.empty()) {
-        OptionalModDialog optionalModDialog(m_parent, optionalFiles);
-        if (optionalModDialog.exec() == QDialog::Rejected) {
+        // [prism-fork] OptionalModDialog via gancho (caixinha na interface nova)
+        if (!PrismForkHooks::pickOptionalMods(m_parent, optionalFiles, m_selectedOptionalMods)) {
             emitAborted();
             loop.quit();
             return;
         }
-
-        m_selectedOptionalMods = optionalModDialog.getResult();
     }
 
     // first check for blocked mods

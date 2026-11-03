@@ -14,6 +14,8 @@ set(CORE_SOURCES
     InstanceList.cpp
     InstanceTask.h
     InstanceTask.cpp
+    PrismForkHooks.h
+    PrismForkHooks.cpp
     LoggedProcess.h
     LoggedProcess.cpp
     MessageLevel.cpp
@@ -1355,6 +1357,8 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/FriendlyStatus.cpp
         qmlui/QmlServers.h
         qmlui/QmlServers.cpp
+        qmlui/QmlAsk.h
+        qmlui/QmlAsk.cpp
     )
     qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
     list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})

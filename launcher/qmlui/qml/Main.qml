@@ -645,6 +645,9 @@ Window {
         onToast: (m) => toast.show(m)
     }
 
+    // perguntas do motor durante tarefas (substitui as janelas antigas de pergunta)
+    AskBox { objectName: "askBox" }
+
     // progresso das tarefas longas
     TaskCard {
         id: taskCard

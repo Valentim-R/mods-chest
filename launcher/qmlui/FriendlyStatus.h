@@ -36,4 +36,5 @@ class FriendlyStatus : public QObject {
     QString m_lastStep;  // última frase específica vinda de um sub-passo
     QString m_counter;   // "3 de 8" das tarefas genéricas
     bool m_generic = false;
+    bool m_counterIsCount = false;  // "12 de 48 prontos" (vale mostrar) x "etapa 2 de 3" (não)
 };

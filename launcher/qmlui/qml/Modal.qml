@@ -51,7 +51,7 @@ FocusScope {
                 id: body
                 width: parent.width
                 height: childrenRect.height
-                visible: children.length > 0
+                visible: children.length > 0 && childrenRect.height > 0
             }
             Row {
                 id: btnRow

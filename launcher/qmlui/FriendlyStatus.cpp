@@ -176,8 +176,12 @@ QString FriendlyStatus::translate(const QString& raw, bool* generic, QString* co
         QStringList args(10);
         for (int i = 0; i < c.argOrder.size(); i++)
             args[c.argOrder[i]] = m.captured(i + 1).trimmed();
-        if (c.entry->kind == Kind::FileOf1)
+        if (c.entry->kind == Kind::FileOf1) {
+            // arquivos de sons/texturas do jogo têm nome de código (hash): frase genérica
+            if (args[1].contains("resources.download.minecraft.net"))
+                return QObject::tr("Baixando sons e texturas do jogo...");
             args[1] = fileOf(args[1]);
+        }
         for (int n = 9; n >= 1; n--)
             out.replace(QString("%%1").arg(n), args[n]);
         if (c.entry->kind == Kind::GenericSeq || c.entry->kind == Kind::GenericConc || c.entry->kind == Kind::GenericWait) {
@@ -215,6 +219,7 @@ void FriendlyStatus::onStatus(const QString& raw)
     QString counter;
     QString t = translate(raw, &generic, &counter);
     m_generic = generic;
+    m_counterIsCount = counter.contains(QStringLiteral("prontos"));
     if (generic) {
         m_counter = counter;
     } else {
@@ -243,7 +248,7 @@ void FriendlyStatus::publish()
     if (!m_generic)
         t = m_lastStep;
     else if (!m_lastStep.isEmpty())
-        t = m_counter.isEmpty() ? m_lastStep : m_lastStep + "  ·  " + m_counter;
+        t = (m_counter.isEmpty() || !m_counterIsCount) ? m_lastStep : m_counter + "  ·  " + m_lastStep;
     else
         t = m_counter.isEmpty() ? tr("Preparando...") : QString(m_counter).replace(0, 1, m_counter.at(0).toUpper());
     if (t == m_text)

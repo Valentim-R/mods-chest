@@ -31,6 +31,7 @@
 #include "QmlPrefs.h"
 #include "QmlInstanceExtras.h"
 #include "QmlTasks.h"
+#include "QmlAsk.h"
 #include "SmoothGradient.h"
 #include "MMCTime.h"
 #include "icons/IconList.h"
@@ -356,6 +357,10 @@ bool QmlUi::show()
         connect(actions, &QmlActions::coverChanged, library, &LibraryModel::refreshArt);
         ctx->setContextProperty("Actions", actions);
         ctx->setContextProperty("Prefs", new QmlPrefs(this));
+        // [prism-fork] perguntas do motor (atualizar modpack?, mods opcionais...) viram caixinha na tela nova
+        auto ask = new QmlAsk(this);
+        ask->install();
+        ctx->setContextProperty("Ask", ask);
         // instância nova/copiada/importada: o motor pede pra selecionar; a biblioteca nova obedece
         connect(APPLICATION->instances(), &InstanceList::instanceSelectRequest, bridge, [bridge](QString id) { bridge->setSelectedId(id); });
         m_engine->load(QUrl("qrc:/qmlui/Main.qml"));
