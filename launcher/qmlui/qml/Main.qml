@@ -17,11 +17,15 @@ Window {
     property var sel: ({})                // dados da instância selecionada
     property bool menuOpen: false
     property bool pageOpen: false         // página da instância aberta
+    property bool discoverOpen: false     // [descobrir] tela Descobrir aberta
+    function openDiscover() { pageOpen = false; discoverOpen = true; discover.forceActiveFocus(); }
+    function closeDiscover() { discoverOpen = false; shelf.forceActiveFocus(); }
     function openPage(id, tab) {
         if (!id) return;
         Launcher.selectedId = id;
         instPage.tabId = tab || "mods";
         instPage.viewing = -1;
+        discoverOpen = false;
         pageOpen = true;
         instPage.forceActiveFocus();
     }
@@ -93,7 +97,7 @@ Window {
         id: libraryView
         anchors.fill: parent
         visible: opacity > 0
-        opacity: win.pageOpen ? 0 : 1
+        opacity: win.pageOpen || win.discoverOpen ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 180 } }
 
         Item {
@@ -191,7 +195,7 @@ Window {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            if (index === 1) toast.show("Descobrir modpacks: em breve. Por enquanto use \"+ Nova\" (abre a tela antiga).");
+                            if (index === 1) win.openDiscover();
                             else if (index === 2) Launcher.openAccounts();
                             else if (index === 3) Launcher.openSettings();
                         }
@@ -535,6 +539,30 @@ Window {
         pal: win.heroPal
         onBack: win.closePage()
         onToast: (m) => toast.show(m)
+    }
+
+    // ------------------------------------------------------------ [descobrir] tela Descobrir (modpacks)
+    DiscoverPage {
+        id: discover
+        objectName: "discover"
+        anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.discoverOpen ? 1 : 0
+        enabled: win.discoverOpen
+        transform: Translate { y: win.discoverOpen ? 0 : 6; Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
+        Behavior on opacity { NumberAnimation { duration: 220 } }
+        onBack: win.closeDiscover()
+        onGoTab: (i) => { if (i === 0) win.closeDiscover(); else if (i === 2) Launcher.openAccounts(); else if (i === 3) Launcher.openSettings(); }
+        onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); }
+        onToast: (m) => toast.show(m)
+    }
+
+    // instalações de modpack em andamento (aparece em qualquer tela)
+    InstallsCard {
+        anchors { right: parent.right; bottom: parent.bottom; rightMargin: 18; bottomMargin: 26 + 14 }
+        z: 15
+        hidden: win.discoverOpen && discover.project !== null
+        onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); win.pageOpen = false; }
     }
 
     // avisos rápidos

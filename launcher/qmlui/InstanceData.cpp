@@ -566,6 +566,19 @@ bool InstanceData::hasModLoader() const
     return m && m->getPackProfile()->getModLoaders().has_value();
 }
 
+QString InstanceData::loaderFilter() const
+{
+    auto m = mc();
+    if (!m)
+        return {};
+    auto l = m->getPackProfile()->getSupportedModLoaders();
+    QStringList out;
+    if (l.has_value())
+        for (auto t : ModPlatform::modLoaderTypesToList(*l))
+            out << ModPlatform::getModLoaderAsString(t);
+    return out.join(',');
+}
+
 void InstanceData::updateAll()
 {
     if (!m_id.isEmpty() && ModUpdateStore::instance()->apply(m_id, {}))

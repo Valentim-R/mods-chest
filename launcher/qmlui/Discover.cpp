@@ -745,6 +745,7 @@ void SearchModel::loadMcVersions()
         return;
     }
     auto task = list->getLoadTask();
+    m_versionsTask = task;
     connect(task.get(), &Task::finished, this, fill);
     if (!task->isRunning())
         task->start();

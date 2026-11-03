@@ -187,6 +187,7 @@ class SearchModel : public QAbstractListModel {
     QStringList m_mcVersions;
     Task::Ptr m_job;
     Task::Ptr m_catJob;
+    Task::Ptr m_versionsTask;
     // instalado: chave "provider:projectId" -> {version, fileName, update}
     QHash<QString, QVariantMap> m_installed;
     QSet<QString> m_queued;

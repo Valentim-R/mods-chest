@@ -145,6 +145,7 @@ class InstanceData : public QObject {
     Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY instanceChanged)
     Q_PROPERTY(QString loaderName READ loaderName NOTIFY instanceChanged)
     Q_PROPERTY(bool hasModLoader READ hasModLoader NOTIFY instanceChanged)
+    Q_PROPERTY(QString loaderFilter READ loaderFilter NOTIFY instanceChanged)  // "neoforge,forge" (loaders aceitos)
    public:
     explicit InstanceData(QObject* parent = nullptr);
     ~InstanceData() override;
@@ -181,6 +182,7 @@ class InstanceData : public QObject {
     QString mcVersion() const;
     QString loaderName() const;
     bool hasModLoader() const;
+    QString loaderFilter() const;
     Q_INVOKABLE QString copyWorld(int row);              // devolve o nome da cópia (vazio = falhou)
     Q_INVOKABLE void refreshGameState();
 

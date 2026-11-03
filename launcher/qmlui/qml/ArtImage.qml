@@ -11,7 +11,7 @@ Item {
     readonly property bool small: ready && (img.implicitWidth < width * Screen.devicePixelRatio * 0.7 || img.implicitHeight < height * Screen.devicePixelRatio * 0.7)
     clip: true
 
-    Rectangle { anchors.fill: parent; color: art.base; visible: !art.ready || art.small }
+    Rectangle { anchors.fill: parent; color: art.base; visible: art.small }
     Image {
         id: img
         anchors.fill: parent

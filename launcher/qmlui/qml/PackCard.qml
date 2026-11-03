@@ -66,6 +66,7 @@ Item {
             Rectangle { anchors.fill: parent; anchors.margins: -2; z: -1; radius: 12; color: bg.color }
         }
         Column {
+            id: titleCol
             anchors { left: logo.right; leftMargin: 10; right: parent.right; rightMargin: 14; top: artBox.bottom; topMargin: 6 }
             spacing: 1
             T { width: parent.width; text: card.d.name || ""; font.bold: true; font.pixelSize: 14 }
@@ -73,7 +74,7 @@ Item {
         }
         T {
             id: summary
-            anchors { left: parent.left; right: parent.right; top: logo.bottom; margins: 14; topMargin: 8 }
+            anchors { left: parent.left; right: parent.right; top: titleCol.bottom; margins: 14; topMargin: 10 }
             text: card.d.summary || ""
             wrapMode: Text.WordWrap
             maximumLineCount: 2

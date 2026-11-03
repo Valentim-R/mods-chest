@@ -9,6 +9,10 @@ Item {
     property string nounPlural: "mods"
     property string emptyHint: ""
     property bool showIcons: true
+    property var idata: null             // [descobrir] InstanceData (só na aba mods: atualizações)
+    readonly property var upW: idata ? idata.updateWatcher : null
+    readonly property var apW: idata ? idata.applyWatcher : null
+    readonly property int updates: idata ? idata.updateCount : 0
     signal openFolder()
     signal download()
     signal checkUpdates()
@@ -28,7 +32,41 @@ Item {
             Keys.onEscapePressed: text = ""
         }
         Btn { text: "+ Baixar " + tab.nounPlural; onClicked: tab.download() }
-        Btn { visible: tab.kind === "mods"; text: "Procurar atualizações"; onClicked: tab.checkUpdates() }
+        Btn { visible: tab.kind === "mods" && !tab.upW && !tab.apW; text: "Procurar atualizações"; onClicked: tab.checkUpdates() }
+        Btn {
+            visible: tab.kind === "mods" && tab.updates > 0 && !tab.upW && !tab.apW
+            primary: true
+            text: "Atualizar tudo (" + tab.updates + ")"
+            onClicked: tab.idata.updateAll()
+        }
+        // progresso da checagem / da atualização, na própria barra
+        Rectangle {
+            visible: !!(tab.upW || tab.apW)
+            readonly property var w: tab.apW || tab.upW
+            width: 380
+            height: 34
+            radius: 8
+            color: Theme.c.surfaceContainer
+            Column {
+                anchors { left: parent.left; leftMargin: 12; right: upCancel.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                spacing: 4
+                T {
+                    width: parent.width
+                    font.pixelSize: 11
+                    text: parent.parent.w ? (parent.parent.w.status || parent.parent.w.title) + (parent.parent.w.progress >= 0 ? "  " + Math.round(parent.parent.w.progress * 100) + "%" : "") : ""
+                }
+                Bar { width: parent.width; height: 4; value: parent.parent.w ? parent.parent.w.progress : -1 }
+            }
+            T {
+                id: upCancel
+                anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                text: "Cancelar"
+                font.pixelSize: 11
+                color: cma.containsMouse ? Theme.c.error : Theme.c.onSurfaceVariant
+                visible: !!parent.w && parent.w.canAbort
+                MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.parent.w.abort() }
+            }
+        }
     }
     Row {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
@@ -40,6 +78,7 @@ Item {
             text: !tab.list ? "" : (tab.list.filter !== "" ? tab.list.count + " de " + tab.list.total + "  ·  " : "")
                   + tab.list.total + " " + (tab.list.total === 1 ? tab.noun : tab.nounPlural)
                   + (tab.list.total - tab.list.enabledCount > 0 ? "  ·  " + (tab.list.total - tab.list.enabledCount) + " desligado" + (tab.list.total - tab.list.enabledCount === 1 ? "" : "s") : "")
+                  + (tab.idata && tab.idata.updatesCheckedText ? "  ·  " + tab.idata.updatesCheckedText : "")
         }
         Btn { text: "Abrir pasta"; onClicked: tab.openFolder() }
     }
@@ -68,6 +107,7 @@ Item {
             required property bool activeInGame
             required property string description
             required property string authors
+            required property string updateTo
             readonly property bool asking: tab.confirmRow === index
             width: grid.cellWidth
             height: grid.cellHeight
@@ -116,7 +156,8 @@ Item {
                         color: Theme.c.onSurfaceVariant
                         text: {
                             var p = [];
-                            if (row.version) p.push(row.version);
+                            if (row.version) p.push(row.updateTo !== "" ? row.version + " → " + row.updateTo : row.version);
+                            else if (row.updateTo !== "") p.push("nova: " + row.updateTo);
                             if (!row.isEnabled) p.push("desligado");
                             if (tab.kind === "mods" && row.authors) p.push(row.authors);
                             if (tab.kind !== "mods" && row.description) p.push(row.description);
@@ -130,6 +171,24 @@ Item {
                     visible: !row.asking
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 6
+                    Tag {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: row.updateTo !== "" && !rowMa.containsMouse && !delMa.containsMouse && !updMa.containsMouse
+                        text: "atualização"
+                        color: Theme.c.tertiaryContainer
+                        fg: Theme.c.onTertiaryContainer
+                    }
+                    // atualizar só este: aparece com o mouse em cima
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: row.updateTo !== "" && !tab.apW && (rowMa.containsMouse || delMa.containsMouse || updMa.containsMouse)
+                        width: updText.implicitWidth + 16
+                        height: 24
+                        radius: 6
+                        color: updMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary
+                        T { id: updText; anchors.centerIn: parent; text: "Atualizar"; font.pixelSize: 11; font.bold: true; color: Theme.c.onPrimary }
+                        MouseArea { id: updMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.idata.updateMod(row.index) }
+                    }
                     Tag {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: row.activeInGame && !rowMa.containsMouse && !delMa.containsMouse
