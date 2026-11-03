@@ -13,10 +13,10 @@ FocusScope {
     property string importSource: ""
 
     readonly property var options: [
-        { id: "", title: "Minecraft puro", sub: "Sem mods, do jeito original", pal: 2 },
-        { id: "net.fabricmc.fabric-loader", title: "Fabric", sub: "Leve, ideal pra mods e shaders", pal: 0 },
+        { id: "", title: "Minecraft puro", sub: "Sem mods, original", pal: 2 },
+        { id: "net.fabricmc.fabric-loader", title: "Fabric", sub: "Leve, mods e shaders", pal: 0 },
         { id: "org.quiltmc.quilt-loader", title: "Quilt", sub: "Parecido com o Fabric", pal: 4 },
-        { id: "net.neoforged", title: "NeoForge", sub: "Modpacks novos (1.20.2+)", pal: 3 },
+        { id: "net.neoforged", title: "NeoForge", sub: "Modpacks novos", pal: 3 },
         { id: "net.minecraftforge", title: "Forge", sub: "Modpacks clássicos", pal: 1 },
         { id: "import", title: "Importar modpack", sub: ".zip, .mrpack ou link", pal: 5 }
     ]
@@ -28,16 +28,21 @@ FocusScope {
     }
     function reset() {
         mode = ""; iconKey = "default"; nameTouched = false; importSource = "";
-        nameField.text = ""; groupField.text = data.lastGroup; data.loader = "";
-        data.loadMc();
+        nameField.text = ""; groupField.text = nd.lastGroup; nd.loader = "";
+        nd.loadMc();
     }
     function suggest() {
         if (nameTouched) return;
-        nameField.text = mode === "import" ? data.packName(importSource) : data.suggestedName();
+        nameField.text = mode === "import" ? nd.packName(importSource) : nd.suggestedName();
+    }
+    function pickMode(id) {
+        mode = id;
+        if (mode !== "import") nd.loader = mode;
+        suggest();
     }
     function create() {
-        var err = mode === "import" ? data.importPack(importSource, nameField.text, groupField.text, iconKey)
-                                    : data.create(nameField.text, groupField.text, iconKey);
+        var err = mode === "import" ? nd.importPack(importSource, nameField.text, groupField.text, iconKey)
+                                    : nd.create(nameField.text, groupField.text, iconKey);
         if (err) page.toast(err);
         else page.back();
     }
@@ -45,8 +50,10 @@ FocusScope {
     Keys.onEscapePressed: page.back()
     onVisibleChanged: if (visible) { forceActiveFocus(); }
 
+    property alias nd: nd
+    property alias nameField: nameField
     NewInstanceData {
-        id: data
+        id: nd
         onSelectionChanged: page.suggest()
     }
 
@@ -91,9 +98,9 @@ FocusScope {
             anchors { right: parent.right; top: topRow.bottom; topMargin: 6 }
             width: 240
             spacing: 4
-            visible: data.groups.length > 0 && groupField.input.activeFocus
+            visible: nd.groups.length > 0 && groupField.input.activeFocus
             Repeater {
-                model: data.groups
+                model: nd.groups
                 delegate: Rectangle {
                     required property string modelData
                     width: gl.implicitWidth + 14; height: 22; radius: 6
@@ -134,14 +141,15 @@ FocusScope {
                         height: 52
                         radius: 8
                         horizontal: true
-                        stops: [[0.0, page.palette(opt.modelData.pal)[0]],
-                                [1.0, Qt.tint(page.palette(opt.modelData.pal)[0], Qt.rgba(page.palette(opt.modelData.pal)[1].r, page.palette(opt.modelData.pal)[1].g, page.palette(opt.modelData.pal)[1].b, 0.45))]]
+                        readonly property var p: page.palette(opt.modelData.pal)
+                        stops: [[0.0, Qt.tint(Theme.c.surfaceContainerHigh, Qt.rgba(p[0].r, p[0].g, p[0].b, 0.6))],
+                                [1.0, Qt.tint(Theme.c.surfaceContainerHigh, Qt.rgba(p[1].r, p[1].g, p[1].b, 0.30))]]
                     }
                     T {
                         anchors { left: optCover.left; leftMargin: 10; verticalCenter: optCover.verticalCenter }
                         text: opt.modelData.id === "import" ? "⇣" : (opt.modelData.id === "" ? "◆" : opt.modelData.title.charAt(0))
                         font.pixelSize: 22; font.bold: true
-                        color: page.palette(opt.modelData.pal)[1]
+                        color: Theme.c.onSurface
                     }
                     Column {
                         anchors { left: parent.left; right: parent.right; top: optCover.bottom; margins: 10; topMargin: 8 }
@@ -154,11 +162,7 @@ FocusScope {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            page.mode = opt.modelData.id;
-                            if (page.mode !== "import") data.loader = page.mode;
-                            page.suggest();
-                        }
+                        onClicked: page.pickMode(opt.modelData.id)
                     }
                 }
             }
@@ -175,18 +179,22 @@ FocusScope {
                 id: mcBox
                 anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
                 width: page.mode === "" ? parent.width : parent.width * 0.55 - 8
-                Row {
+                Item {
                     id: mcHead
                     width: parent.width
-                    spacing: 10
                     height: 32
                     T { anchors.verticalCenter: parent.verticalCenter; text: "VERSÃO DO MINECRAFT"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
-                    Item { width: Math.max(0, mcHead.width - 165 - 130 - 120 - mcSearch.width - 40); height: 1 }
-                    Toggle { anchors.verticalCenter: parent.verticalCenter; on: data.showSnapshots; onToggled: (v) => data.showSnapshots = v }
-                    T { anchors.verticalCenter: parent.verticalCenter; text: "Snapshots"; font.pixelSize: 12 }
-                    Toggle { anchors.verticalCenter: parent.verticalCenter; on: data.showOld; onToggled: (v) => data.showOld = v }
-                    T { anchors.verticalCenter: parent.verticalCenter; text: "Antigas"; font.pixelSize: 12 }
-                    Field { id: mcSearch; width: 130; height: 30; anchors.verticalCenter: parent.verticalCenter; placeholder: "buscar"; onEdited: data.search = text.trim() }
+                    Row {
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: 10
+                        Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showSnapshots; onToggled: (v) => nd.showSnapshots = v }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Snapshots"; font.pixelSize: 12 }
+                        Item { width: 4; height: 1 }
+                        Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showOld; onToggled: (v) => nd.showOld = v }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Antigas"; font.pixelSize: 12 }
+                        Item { width: 4; height: 1 }
+                        Field { id: mcSearch; width: 130; height: 30; anchors.verticalCenter: parent.verticalCenter; placeholder: "buscar"; onEdited: nd.search = text.trim() }
+                    }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: mcHead.bottom; topMargin: 8; bottom: parent.bottom }
@@ -196,16 +204,16 @@ FocusScope {
                     VersionList {
                         id: mcList
                         anchors.fill: parent
-                        items: data.mcVersions
-                        current: data.mcVersion
-                        onPicked: (id) => data.mcVersion = id
-                        tagFor: (v) => v.id === data.latestRelease ? "mais nova" : (v.type !== "release" ? v.label : "")
+                        items: nd.mcVersions
+                        current: nd.mcVersion
+                        onPicked: (id) => nd.mcVersion = id
+                        tagFor: (v) => v.id === nd.latestRelease ? "mais nova" : (v.type !== "release" ? v.label : "")
                     }
                     T {
                         anchors.centerIn: parent
-                        visible: data.mcLoading || data.mcError !== "" || (data.mcVersions.length === 0 && !data.mcLoading)
-                        text: data.mcLoading ? "Baixando a lista de versões..." : (data.mcError || "Nenhuma versão com esse filtro.")
-                        color: data.mcError ? Theme.c.error : Theme.c.onSurfaceVariant
+                        visible: nd.mcLoading || nd.mcError !== "" || (nd.mcVersions.length === 0 && !nd.mcLoading)
+                        text: nd.mcLoading ? "Baixando a lista de versões..." : (nd.mcError || "Nenhuma versão com esse filtro.")
+                        color: nd.mcError ? Theme.c.error : Theme.c.onSurfaceVariant
                         font.pixelSize: 12
                     }
                 }
@@ -220,7 +228,7 @@ FocusScope {
                     height: 32
                     spacing: 10
                     T { anchors.verticalCenter: parent.verticalCenter; text: "VERSÃO DO " + (page.options.filter(o => o.id === page.mode)[0] || { title: "" }).title.toUpperCase(); font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
-                    T { anchors.verticalCenter: parent.verticalCenter; text: data.mcVersion ? "pro " + data.mcVersion : ""; font.pixelSize: 11; color: Theme.c.outline }
+                    T { anchors.verticalCenter: parent.verticalCenter; text: nd.mcVersion ? "pro " + nd.mcVersion : ""; font.pixelSize: 11; color: Theme.c.outline }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: ldHead.bottom; topMargin: 8; bottom: parent.bottom }
@@ -229,9 +237,9 @@ FocusScope {
                     clip: true
                     VersionList {
                         anchors.fill: parent
-                        items: data.loaderVersions
-                        current: data.loaderVersion
-                        onPicked: (id) => data.loaderVersion = id
+                        items: nd.loaderVersions
+                        current: nd.loaderVersion
+                        onPicked: (id) => nd.loaderVersion = id
                         tagFor: (v) => v.recommended ? "recomendada" : ""
                     }
                     T {
@@ -240,8 +248,8 @@ FocusScope {
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        visible: data.loaderLoading || data.loaderError !== ""
-                        text: data.loaderLoading ? "Baixando as versões..." : data.loaderError
+                        visible: nd.loaderLoading || nd.loaderError !== ""
+                        text: nd.loaderLoading ? "Baixando as versões..." : nd.loaderError
                         color: Theme.c.onSurfaceVariant
                         font.pixelSize: 12
                     }
@@ -264,7 +272,7 @@ FocusScope {
                     text: page.importSource
                     onEdited: { page.importSource = text.trim(); page.suggest(); }
                 }
-                Btn { text: "Procurar..."; onClicked: { var p = data.browsePack(); if (p) { page.importSource = p; page.suggest(); } } }
+                Btn { text: "Procurar..."; onClicked: { var p = nd.browsePack(); if (p) { page.importSource = p; page.suggest(); } } }
             }
             T {
                 width: parent.width
@@ -286,19 +294,19 @@ FocusScope {
                 font.pixelSize: 12
                 color: Theme.c.outline
                 text: page.mode === "import" ? "O modpack é baixado e montado agora (pode demorar)."
-                      : "Os arquivos do jogo baixam na primeira vez que jogar. Dá pra trocar tudo depois."
+                      : "Dá pra trocar versão, loader e tudo mais depois."
             }
             Row {
                 id: footBtns
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Btn { text: "Cancelar"; onClicked: page.back() }
+                Btn { big: true; text: "Cancelar"; onClicked: page.back() }
                 Btn {
                     primary: true
                     big: true
                     text: page.mode === "import" ? "Importar" : "Criar instância"
                     enabledLook: !Tasks.running && (page.mode === "import" ? page.importSource !== ""
-                                                                         : (data.mcVersion !== "" && (page.mode === "" || data.loaderVersion !== "")))
+                                                                         : (nd.mcVersion !== "" && (page.mode === "" || nd.loaderVersion !== "")))
                     onClicked: page.create()
                 }
             }

@@ -124,7 +124,7 @@ FocusScope {
                 spacing: 6
                 T { text: "MODELO"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
                 Segmented {
-                    options: ["Clássico (braço largo)", "Slim (braço fino)"]
+                    options: ["Clássico", "Slim (braço fino)"]
                     current: page.sel.model === "slim" ? 1 : 0
                     onPicked: (i) => skins.setSkinModel(page.sel.key, i === 1 ? "slim" : "classic")
                 }
@@ -289,13 +289,13 @@ FocusScope {
                             required property bool isCurrent
                             required property int rev
                             readonly property bool chosen: page.selKey === key
-                            width: 104; height: 150
+                            width: 104; height: 162
                             radius: 10
                             color: tileMa.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
                             border.width: chosen ? 2 : 0
                             border.color: Theme.c.primary
                             Pixel {
-                                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 10 }
+                                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 22 }
                                 width: 52; height: 104
                                 source: { tile.rev; return skins.viewUrl(tile.key, "front", tile.model, ""); }
                             }
@@ -308,7 +308,7 @@ FocusScope {
                             }
                             Tag {
                                 visible: tile.isCurrent
-                                anchors { left: parent.left; top: parent.top; margins: 6 }
+                                anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 4 }
                                 text: "em uso"
                                 color: Theme.c.successContainer
                                 fg: Theme.c.success

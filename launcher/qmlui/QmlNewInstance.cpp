@@ -2,6 +2,7 @@
 #include "QmlNewInstance.h"
 
 #include <QDir>
+#include <algorithm>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QImage>
@@ -81,7 +82,9 @@ void NewInstanceData::refilter()
     m_mcFiltered.clear();
     m_latestRelease.clear();
     if (m_mcList && m_mcList->isLoaded()) {
-        for (const auto& v : m_mcList->versions()) {
+        auto all = m_mcList->versions();
+        std::stable_sort(all.begin(), all.end(), [](const Meta::Version::Ptr& a, const Meta::Version::Ptr& b) { return a->rawTime() > b->rawTime(); });
+        for (const auto& v : all) {
             auto type = v->type();
             if (m_latestRelease.isEmpty() && type == "release")
                 m_latestRelease = v->version();
@@ -207,7 +210,9 @@ void NewInstanceData::readLoader()
     bool supported = !anyMc || Version(m_mc) >= Version("1.14");
     QString recommended, first;
     if (supported) {
-        for (const auto& v : m_loaderList->versions()) {
+        auto all = m_loaderList->versions();
+        std::stable_sort(all.begin(), all.end(), [](const Meta::Version::Ptr& a, const Meta::Version::Ptr& b) { return a->rawTime() > b->rawTime(); });
+        for (const auto& v : all) {
             if (!anyMc) {
                 bool match = false;
                 for (const auto& req : v->requiredSet())
@@ -275,8 +280,7 @@ QString NewInstanceData::create(const QString& name, const QString& group, const
         raw = new VanillaCreationTask(mcv, m_loader, lv);
     }
     auto finalName = name.trimmed().isEmpty() ? suggestedName() : name.trimmed();
-    InstanceName n(finalName, m_mc);
-    raw->setName(n);
+    raw->setName(finalName);
     raw->setGroup(group.trimmed());
     raw->setIcon(iconKey.isEmpty() ? "default" : iconKey);
     APPLICATION->settings()->set("LastUsedGroupForNewInstance", group.trimmed());
@@ -284,7 +288,7 @@ QString NewInstanceData::create(const QString& name, const QString& group, const
     tasks->run(task, tr("Criando \"%1\"").arg(finalName), [this, finalName](bool ok) {
         if (ok)
             emit created(finalName);
-    }, tr("Pronto! Os arquivos do jogo baixam na primeira vez que você jogar."));
+    }, tr("Pronto! A instância nova já está na biblioteca."));
     return {};
 }
 
