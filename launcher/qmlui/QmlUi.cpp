@@ -21,6 +21,7 @@
 #include "BaseInstance.h"
 #include "DesktopServices.h"
 #include "InstanceList.h"
+#include "InstanceData.h"
 #include "LibraryModel.h"
 #include "SmoothGradient.h"
 #include "MMCTime.h"
@@ -60,6 +61,10 @@ const QList<QPair<const char*, const char*>> kFallback = {
     { "successContainer", "#374B3E" },
     { "error", "#fa746f" },
     { "errorContainer", "#871f21" },
+    { "onError", "#490106" },
+    { "onErrorContainer", "#ffdad6" },
+    { "onSecondaryContainer", "#dce2f9" },
+    { "onTertiaryContainer", "#f2deff" },
 };
 }  // namespace
 
@@ -310,8 +315,11 @@ bool QmlUi::show()
     if (!m_engine) {
         initQmlUiResources();
         qmlRegisterType<SmoothGradient>("PrismFork", 1, 0, "SmoothGradient");
+        qmlRegisterType<InstanceData>("PrismFork", 1, 0, "InstanceData");
+        qmlRegisterUncreatableType<ResourceListModel>("PrismFork", 1, 0, "ResourceListModel", "vem do InstanceData");
         m_engine = new QQmlApplicationEngine(this);
         m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
+        m_engine->addImageProvider("packicon", new PackIconProvider);
         auto ctx = m_engine->rootContext();
         ctx->setContextProperty("Theme", new QmlTheme(this));
         auto bridge = new QmlBridge(this);
@@ -326,8 +334,26 @@ bool QmlUi::show()
         // Ganchos de teste (só agem se a variável existir):
         //   PRISMFORK_SNAPSHOT=/tmp/x.png  -> salva um print da janela após 3 s
         //   PRISMFORK_TEST_PLAY=<id>        -> aperta "Jogar" nessa instância após 2 s
+        //   PRISMFORK_TEST_PAGE=<aba>        -> abre a página da instância selecionada nessa aba (mods, shaders,
+        //                                      resourcepacks, worlds, shots, settings) após 1 s
+        //   PRISMFORK_TEST_VIEW=<n>           -> com a aba shots, abre o print n em tela cheia
+        //   PRISMFORK_SNAPSHOT_DELAY=<ms>     -> espera do print (padrão 3000)
+        if (auto tab = qEnvironmentVariable("PRISMFORK_TEST_PAGE"); !tab.isEmpty()) {
+            QTimer::singleShot(1000, this, [this, bridge, tab] {
+                if (!m_window)
+                    return;
+                QMetaObject::invokeMethod(m_window, "openPage", Q_ARG(QVariant, bridge->selectedId()), Q_ARG(QVariant, tab));
+                bool ok = false;
+                int view = qEnvironmentVariableIntValue("PRISMFORK_TEST_VIEW", &ok);
+                if (ok)
+                    if (auto page = m_window->findChild<QObject*>("instPage"))
+                        page->setProperty("viewing", view);
+            });
+        }
         if (auto shot = qEnvironmentVariable("PRISMFORK_SNAPSHOT"); !shot.isEmpty()) {
-            QTimer::singleShot(3000, this, [this, shot] {
+            bool okDelay = false;
+            int delay = qEnvironmentVariableIntValue("PRISMFORK_SNAPSHOT_DELAY", &okDelay);
+            QTimer::singleShot(okDelay ? delay : 3000, this, [this, shot] {
                 if (m_window)
                     m_window->grabWindow().save(shot);
             });

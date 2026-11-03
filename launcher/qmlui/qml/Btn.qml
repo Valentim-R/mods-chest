@@ -6,6 +6,7 @@ Rectangle {
     property bool primary: false
     property bool big: false
     property bool enabledLook: true
+    readonly property bool hovered: ma.containsMouse
     signal clicked()
 
     implicitWidth: label.implicitWidth + (big ? 60 : 28)

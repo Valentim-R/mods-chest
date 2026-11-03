@@ -6,5 +6,15 @@
         <file alias="Btn.qml">qml/Btn.qml</file>
         <file alias="Tag.qml">qml/Tag.qml</file>
         <file alias="Cover.qml">qml/Cover.qml</file>
+        <file alias="InstancePage.qml">qml/InstancePage.qml</file>
+        <file alias="ResourceTab.qml">qml/ResourceTab.qml</file>
+        <file alias="WorldsTab.qml">qml/WorldsTab.qml</file>
+        <file alias="ShotsTab.qml">qml/ShotsTab.qml</file>
+        <file alias="SettingsTab.qml">qml/SettingsTab.qml</file>
+        <file alias="Toggle.qml">qml/Toggle.qml</file>
+        <file alias="Field.qml">qml/Field.qml</file>
+        <file alias="PackIcon.qml">qml/PackIcon.qml</file>
+        <file alias="Segmented.qml">qml/Segmented.qml</file>
+        <file alias="Scroll.qml">qml/Scroll.qml</file>
     </qresource>
 </RCC>

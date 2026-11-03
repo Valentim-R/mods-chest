@@ -16,6 +16,19 @@ Window {
     property int cur: -1                  // linha selecionada no Library
     property var sel: ({})                // dados da instância selecionada
     property bool menuOpen: false
+    property bool pageOpen: false         // página da instância aberta
+    function openPage(id, tab) {
+        if (!id) return;
+        Launcher.selectedId = id;
+        instPage.tabId = tab || "mods";
+        instPage.viewing = -1;
+        pageOpen = true;
+        instPage.forceActiveFocus();
+    }
+    function closePage() {
+        pageOpen = false;
+        shelf.forceActiveFocus();
+    }
 
     readonly property var palettes: [
         [Theme.c.primaryContainer, Theme.c.primary],
@@ -75,109 +88,383 @@ Window {
     readonly property color bgc: Theme.c.background
     function bga(a) { return Qt.rgba(bgc.r, bgc.g, bgc.b, a) }
 
+    // ------------------------------------------------------------ tela Biblioteca
     Item {
-        id: bg
+        id: libraryView
         anchors.fill: parent
+        visible: opacity > 0
+        opacity: win.pageOpen ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 180 } }
 
-        // sem arte: degradê com a cor da instância; com arte: fundo liso (as bordas da imagem se misturam nele)
-        SmoothGradient {
-            anchors.fill: parent
-            opacity: heroBox.opacity > 0 ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: 400 } }
-            stops: [
-                [0.0, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.70))],
-                [0.40, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.28))],
-                [0.72, win.bgc],
-                [1.0, win.bgc]
-            ]
-        }
-
-        // arte do modpack ocupando o destaque inteiro, de ponta a ponta
         Item {
-            id: heroBox
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: parent.height * 0.74
-            opacity: heroImg.status === Image.Ready ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 400 } }
+            id: bg
+            anchors.fill: parent
 
-            Image {
-                id: heroImg
+            // sem arte: degradê com a cor da instância; com arte: fundo liso (as bordas da imagem se misturam nele)
+            SmoothGradient {
                 anchors.fill: parent
-                source: sel.heroArt || ""
-                fillMode: Image.PreserveAspectCrop
-                verticalAlignment: Image.AlignTop
-                smooth: true
-                mipmap: true
-                asynchronous: true
+                opacity: heroBox.opacity > 0 ? 0 : 1
+                Behavior on opacity { NumberAnimation { duration: 400 } }
+                stops: [
+                    [0.0, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.70))],
+                    [0.40, Qt.tint(win.bgc, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.28))],
+                    [0.72, win.bgc],
+                    [1.0, win.bgc]
+                ]
             }
-            // escurecimento liso só atrás do título/botões (de baixo pra cima), emendando com a prateleira
-            SmoothGradient {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: parent.height * 0.62
-                stops: [[0.0, win.bga(0.0)], [0.30, win.bga(0.50)], [0.60, win.bga(0.82)], [1.0, win.bga(1.0)]]
-            }
-            // bem leve no topo, pela barra
-            SmoothGradient {
+
+            // arte do modpack ocupando o destaque inteiro, de ponta a ponta
+            Item {
+                id: heroBox
                 anchors { left: parent.left; right: parent.right; top: parent.top }
-                height: 130
-                stops: [[0.0, win.bga(0.62)], [1.0, win.bga(0.0)]]
+                height: parent.height * 0.74
+                opacity: heroImg.status === Image.Ready ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 400 } }
+
+                Image {
+                    id: heroImg
+                    anchors.fill: parent
+                    source: sel.heroArt || ""
+                    fillMode: Image.PreserveAspectCrop
+                    verticalAlignment: Image.AlignTop
+                    smooth: true
+                    mipmap: true
+                    asynchronous: true
+                }
+                // escurecimento liso só atrás do título/botões (de baixo pra cima), emendando com a prateleira
+                SmoothGradient {
+                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
+                    height: parent.height * 0.62
+                    stops: [[0.0, win.bga(0.0)], [0.30, win.bga(0.50)], [0.60, win.bga(0.82)], [1.0, win.bga(1.0)]]
+                }
+                // bem leve no topo, pela barra
+                SmoothGradient {
+                    anchors { left: parent.left; right: parent.right; top: parent.top }
+                    height: 130
+                    stops: [[0.0, win.bga(0.62)], [1.0, win.bga(0.0)]]
+                }
             }
         }
-    }
 
-    // ------------------------------------------------------------ topo
-    Row {
-        id: nav
-        anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 24; rightMargin: 24; topMargin: 14 }
-        spacing: 20
-        height: 40
-        z: 3
+        // ------------------------------------------------------------ topo
+        Row {
+            id: nav
+            anchors { left: parent.left; right: parent.right; top: parent.top; leftMargin: 24; rightMargin: 24; topMargin: 14 }
+            spacing: 20
+            height: 40
+            z: 3
 
-        T {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Launcher.appName.toUpperCase()
-            color: Theme.c.primary
-            font.bold: true
-            font.weight: Font.ExtraBold
+            T {
+                anchors.verticalCenter: parent.verticalCenter
+                text: Launcher.appName.toUpperCase()
+                color: Theme.c.primary
+                font.bold: true
+                font.weight: Font.ExtraBold
+            }
+            Repeater {
+                model: [
+                    { label: "Biblioteca", on: true },
+                    { label: "Descobrir", on: false },
+                    { label: "Skins", on: false },
+                    { label: "Configurações", on: false }
+                ]
+                delegate: Item {
+                    required property var modelData
+                    required property int index
+                    width: navText.implicitWidth
+                    height: 40
+                    T {
+                        id: navText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: modelData.label
+                        color: modelData.on || navMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
+                    }
+                    Rectangle {
+                        visible: modelData.on
+                        anchors { left: navText.left; right: navText.right; top: navText.bottom; topMargin: 3 }
+                        height: 2
+                        color: Theme.c.primary
+                    }
+                    MouseArea {
+                        id: navMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (index === 1) toast.show("Descobrir modpacks: em breve. Por enquanto use \"+ Nova\" (abre a tela antiga).");
+                            else if (index === 2) Launcher.openAccounts();
+                            else if (index === 3) Launcher.openSettings();
+                        }
+                    }
+                }
+            }
         }
-        Repeater {
-            model: [
-                { label: "Biblioteca", on: true },
-                { label: "Descobrir", on: false },
-                { label: "Skins", on: false },
-                { label: "Configurações", on: false }
-            ]
-            delegate: Item {
-                required property var modelData
-                required property int index
-                width: navText.implicitWidth
-                height: 40
-                T {
-                    id: navText
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.label
-                    color: modelData.on || navMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
+        // ------------------------------------------------------------ prateleira (capas grandes)
+        Item {
+            id: shelfBox
+            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; bottomMargin: 26 + 16 }
+            height: 22 + 215 + 30 + 10
+            T {
+                id: shelfLab
+                text: "SUAS INSTÂNCIAS  ·  clique pra escolher, duplo clique pra abrir"
+                font.pixelSize: 11
+                font.letterSpacing: 0.9
+                color: Theme.c.onSurfaceVariant
+            }
+            ListView {
+                id: shelf
+                anchors { left: parent.left; right: parent.right; top: shelfLab.bottom; topMargin: 8; bottom: parent.bottom }
+                orientation: ListView.Horizontal
+                spacing: 12
+                clip: false
+                model: Library
+                boundsBehavior: Flickable.StopAtBounds
+                highlightFollowsCurrentItem: false
+                focus: true
+                keyNavigationEnabled: false
+                Keys.onLeftPressed: if (win.cur > 0) win.pick(win.cur - 1)
+                Keys.onRightPressed: if (win.cur < Library.count - 1) win.pick(win.cur + 1)
+                Keys.onReturnPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
+                Keys.onEnterPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
+
+                // rodinha do mouse rola pros lados
+                WheelHandler {
+                    orientation: Qt.Vertical
+                    onWheel: (ev) => { shelf.flick(ev.angleDelta.y * 12, 0); }
                 }
-                Rectangle {
-                    visible: modelData.on
-                    anchors { left: navText.left; right: navText.right; top: navText.bottom; topMargin: 3 }
-                    height: 2
-                    color: Theme.c.primary
+
+                delegate: Item {
+                    id: tile
+                    required property int index
+                    required property string instanceId
+                    required property string name
+                    required property string iconKey
+                    required property string displayName
+                    required property string coverArt
+                    required property bool running
+                    readonly property bool selected: index === win.cur
+                    readonly property bool hot: selected || tileMa.containsMouse
+                    width: 168
+                    height: 215 + 30
+
+                    Cover {
+                        id: tileCover
+                        width: 168; height: 215
+                        y: tile.hot ? -6 : 0
+                        scale: tile.hot ? 1.04 : 1
+                        iconKey: tile.iconKey
+                        art: tile.coverArt
+                        from: win.paletteFor(tile.name)[0]
+                        to: win.paletteFor(tile.name)[1]
+                        ring: tile.hot
+                        Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+
+                        Tag {
+                            visible: tile.running
+                            anchors { left: parent.left; top: parent.top; margins: 8 }
+                            text: "jogando"
+                            live: true
+                            color: Theme.c.successContainer
+                            fg: Theme.c.success
+                        }
+                    }
+                    T {
+                        anchors { left: parent.left; right: parent.right; top: tileCover.bottom; topMargin: 6 + (tile.hot ? 6 : 0) }
+                        text: tile.displayName
+                        font.pixelSize: 11
+                    }
+                    MouseArea {
+                        id: tileMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { shelf.currentIndex = tile.index; win.pick(tile.index); shelf.forceActiveFocus(); }
+                        onDoubleClicked: win.openPage(tile.instanceId)
+                    }
+                    // botão "Jogar" que aparece por cima da capa
+                    Rectangle {
+                        anchors { horizontalCenter: tileCover.horizontalCenter; bottom: tileCover.bottom; bottomMargin: 12 }
+                        width: hoverPlay.implicitWidth + 20
+                        height: 24
+                        radius: 6
+                        color: hoverMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary
+                        opacity: tileMa.containsMouse || hoverMa.containsMouse ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: 200 } }
+                        T { id: hoverPlay; anchors.centerIn: parent; text: tile.running ? "■ Parar" : "▶ Jogar"; font.pixelSize: 11; font.bold: true; color: Theme.c.onPrimary }
+                        MouseArea {
+                            id: hoverMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: tile.running ? Launcher.stop(tile.instanceId) : Launcher.play(tile.instanceId)
+                        }
+                    }
                 }
-                MouseArea {
-                    id: navMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (index === 1) toast.show("Descobrir modpacks: em breve. Por enquanto use \"+ Nova\" (abre a tela antiga).");
-                        else if (index === 2) Launcher.openAccounts();
-                        else if (index === 3) Launcher.openSettings();
+
+                footer: Item {
+                    width: 168 + 12
+                    height: 215 + 30
+                    Rectangle {
+                        x: 12
+                        width: 168; height: 215
+                        radius: 8
+                        color: newMa.containsMouse ? Theme.c.surfaceContainer : "transparent"
+                        border.width: 2
+                        border.color: Theme.c.outlineVariant
+                        T { anchors.centerIn: parent; text: "+"; font.pixelSize: 26; color: Theme.c.onSurfaceVariant }
+                    }
+                    T { x: 12; y: 215 + 6; text: "Nova"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+                    MouseArea {
+                        id: newMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: { Launcher.openClassic(); toast.show("Criar instância ainda usa a tela antiga (botão \"Add Instance\")."); }
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------ faixa de novidades
+        Rectangle {
+            id: newsbar
+            anchors { left: parent.left; right: parent.right; bottom: shelfBox.top; leftMargin: 24; rightMargin: 24; bottomMargin: 14 }
+            height: 34
+            radius: 10
+            clip: true
+            color: Qt.rgba(Theme.c.surfaceContainer.r, Theme.c.surfaceContainer.g, Theme.c.surfaceContainer.b, 0.8)
+            Row {
+                anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+                spacing: 22
+                T { text: "Novidades"; font.pixelSize: 11; font.bold: true }
+                Row {
+                    spacing: 6
+                    Tag { text: "Etapa 2"; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
+                    T { text: "Página da instância nova"; font.pixelSize: 11 }
+                }
+                T { text: "Jogar já usa o motor do Prism"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+                T { text: "Contas, nova instância e config geral ainda abrem a tela antiga"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+            }
+        }
+
+        // ------------------------------------------------------------ destaque (instância selecionada)
+        Column {
+            id: hero
+            anchors { left: parent.left; right: parent.right; bottom: newsbar.top; leftMargin: 30; rightMargin: 30; bottomMargin: 18 }
+            spacing: 10
+
+            Row {
+                spacing: 8
+                visible: !!sel.instanceId
+                Tag {
+                    text: sel.running ? "Jogando agora" : (sel.lastLaunch > 0 ? "Jogou " + sel.lastPlayed : "Nunca jogada")
+                    live: sel.running || sel.lastLaunch > 0
+                    color: Theme.c.successContainer
+                    fg: Theme.c.success
+                }
+                Tag {
+                    visible: !!sel.group
+                    text: "Grupo: " + (sel.group || "")
+                }
+                Tag {
+                    visible: !!sel.crashed
+                    text: "fechou com erro da última vez"
+                    color: Theme.c.errorContainer
+                    fg: Theme.c.error
+                }
+            }
+            T {
+                width: parent.width
+                text: sel.displayName || "Nenhuma instância ainda"
+                font.pixelSize: 38
+                font.bold: true
+            }
+            T {
+                width: parent.width
+                text: sel.instanceId ? metaLine(sel) : "Crie a primeira no botão \"+ Nova\" lá embaixo."
+                color: Theme.c.onSurfaceVariant
+            }
+            Row {
+                spacing: 8
+                topPadding: 2
+                Btn {
+                    primary: true
+                    big: true
+                    text: sel.running ? "■ Parar" : "▶ Jogar"
+                    enabledLook: !!sel.instanceId
+                    onClicked: sel.running ? Launcher.stop(sel.instanceId) : Launcher.play(sel.instanceId)
+                }
+                Btn {
+                    big: true
+                    text: "Abrir página"
+                    enabledLook: !!sel.instanceId
+                    onClicked: win.openPage(sel.instanceId)
+                }
+                Btn {
+                    id: moreBtn
+                    big: true
+                    text: "⋯"
+                    onClicked: win.menuOpen = !win.menuOpen
+                }
+            }
+        }
+
+        // menu do "⋯"
+        MouseArea {
+            anchors.fill: parent
+            visible: win.menuOpen
+            z: 9
+            onClicked: win.menuOpen = false
+        }
+        Rectangle {
+            id: menu
+            visible: win.menuOpen
+            z: 10
+            x: hero.x + moreBtn.parent.x + moreBtn.x
+            y: hero.y + moreBtn.parent.y - height - 8
+            width: 260
+            height: menuCol.implicitHeight + 12
+            radius: 10
+            color: Theme.c.surfaceContainerHigh
+            border.color: Theme.c.outlineVariant
+            Column {
+                id: menuCol
+                anchors { fill: parent; margins: 6 }
+                Repeater {
+                    model: [
+                        { label: "Abrir pasta da instância", act: "folder", need: true },
+                        { label: "Mods", act: "mods", need: true },
+                        { label: "Configurações da instância", act: "settings", need: true },
+                        { label: "Interface antiga do Prism", act: "classic", need: false }
+                    ]
+                    delegate: Rectangle {
+                        required property var modelData
+                        width: menuCol.width
+                        height: 32
+                        radius: 6
+                        visible: !modelData.need || !!sel.instanceId
+                        color: itemMa.containsMouse ? Theme.c.surfaceContainerHighest : "transparent"
+                        T { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: modelData.label; font.pixelSize: 12 }
+                        MouseArea {
+                            id: itemMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                win.menuOpen = false;
+                                if (modelData.act === "folder") Launcher.openFolder(sel.instanceId);
+                                else if (modelData.act === "mods") win.openPage(sel.instanceId, "mods");
+                                else if (modelData.act === "settings") win.openPage(sel.instanceId, "settings");
+                                else Launcher.openClassic();
+                            }
+                        }
                     }
                 }
             }
         }
     }
+
     // conta
     Rectangle {
         id: acct
@@ -233,269 +520,20 @@ Window {
         }
     }
 
-    // ------------------------------------------------------------ prateleira (capas grandes)
-    Item {
-        id: shelfBox
-        anchors { left: parent.left; right: parent.right; bottom: statusBar.top; leftMargin: 24; rightMargin: 24; bottomMargin: 16 }
-        height: 22 + 215 + 30 + 10
-        T {
-            id: shelfLab
-            text: "SUAS INSTÂNCIAS  ·  clique pra escolher, duplo clique pra abrir"
-            font.pixelSize: 11
-            font.letterSpacing: 0.9
-            color: Theme.c.onSurfaceVariant
-        }
-        ListView {
-            id: shelf
-            anchors { left: parent.left; right: parent.right; top: shelfLab.bottom; topMargin: 8; bottom: parent.bottom }
-            orientation: ListView.Horizontal
-            spacing: 12
-            clip: false
-            model: Library
-            boundsBehavior: Flickable.StopAtBounds
-            highlightFollowsCurrentItem: false
-            focus: true
-            keyNavigationEnabled: false
-            Keys.onLeftPressed: if (win.cur > 0) win.pick(win.cur - 1)
-            Keys.onRightPressed: if (win.cur < Library.count - 1) win.pick(win.cur + 1)
-            Keys.onReturnPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
-            Keys.onEnterPressed: if (sel.instanceId) Launcher.play(sel.instanceId)
-
-            // rodinha do mouse rola pros lados
-            WheelHandler {
-                orientation: Qt.Vertical
-                onWheel: (ev) => { shelf.flick(ev.angleDelta.y * 12, 0); }
-            }
-
-            delegate: Item {
-                id: tile
-                required property int index
-                required property string instanceId
-                required property string name
-                required property string iconKey
-                required property string displayName
-                required property string coverArt
-                required property bool running
-                readonly property bool selected: index === win.cur
-                readonly property bool hot: selected || tileMa.containsMouse
-                width: 168
-                height: 215 + 30
-
-                Cover {
-                    id: tileCover
-                    width: 168; height: 215
-                    y: tile.hot ? -6 : 0
-                    scale: tile.hot ? 1.04 : 1
-                    iconKey: tile.iconKey
-                    art: tile.coverArt
-                    from: win.paletteFor(tile.name)[0]
-                    to: win.paletteFor(tile.name)[1]
-                    ring: tile.hot
-                    Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-
-                    Tag {
-                        visible: tile.running
-                        anchors { left: parent.left; top: parent.top; margins: 8 }
-                        text: "jogando"
-                        live: true
-                        color: Theme.c.successContainer
-                        fg: Theme.c.success
-                    }
-                }
-                T {
-                    anchors { left: parent.left; right: parent.right; top: tileCover.bottom; topMargin: 6 + (tile.hot ? 6 : 0) }
-                    text: tile.displayName
-                    font.pixelSize: 11
-                }
-                MouseArea {
-                    id: tileMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: { shelf.currentIndex = tile.index; win.pick(tile.index); shelf.forceActiveFocus(); }
-                    onDoubleClicked: Launcher.openInstance(tile.instanceId)
-                }
-                // botão "Jogar" que aparece por cima da capa
-                Rectangle {
-                    anchors { horizontalCenter: tileCover.horizontalCenter; bottom: tileCover.bottom; bottomMargin: 12 }
-                    width: hoverPlay.implicitWidth + 20
-                    height: 24
-                    radius: 6
-                    color: hoverMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary
-                    opacity: tileMa.containsMouse || hoverMa.containsMouse ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
-                    T { id: hoverPlay; anchors.centerIn: parent; text: tile.running ? "■ Parar" : "▶ Jogar"; font.pixelSize: 11; font.bold: true; color: Theme.c.onPrimary }
-                    MouseArea {
-                        id: hoverMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: tile.running ? Launcher.stop(tile.instanceId) : Launcher.play(tile.instanceId)
-                    }
-                }
-            }
-
-            footer: Item {
-                width: 168 + 12
-                height: 215 + 30
-                Rectangle {
-                    x: 12
-                    width: 168; height: 215
-                    radius: 8
-                    color: newMa.containsMouse ? Theme.c.surfaceContainer : "transparent"
-                    border.width: 2
-                    border.color: Theme.c.outlineVariant
-                    T { anchors.centerIn: parent; text: "+"; font.pixelSize: 26; color: Theme.c.onSurfaceVariant }
-                }
-                T { x: 12; y: 215 + 6; text: "Nova"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
-                MouseArea {
-                    id: newMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: { Launcher.openClassic(); toast.show("Criar instância ainda usa a tela antiga (botão \"Add Instance\")."); }
-                }
-            }
-        }
-    }
-
-    // ------------------------------------------------------------ faixa de novidades
-    Rectangle {
-        id: newsbar
-        anchors { left: parent.left; right: parent.right; bottom: shelfBox.top; leftMargin: 24; rightMargin: 24; bottomMargin: 14 }
-        height: 34
-        radius: 10
-        clip: true
-        color: Qt.rgba(Theme.c.surfaceContainer.r, Theme.c.surfaceContainer.g, Theme.c.surfaceContainer.b, 0.8)
-        Row {
-            anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-            spacing: 22
-            T { text: "Novidades"; font.pixelSize: 11; font.bold: true }
-            Row {
-                spacing: 6
-                Tag { text: "Etapa 1"; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                T { text: "Interface nova no ar"; font.pixelSize: 11 }
-            }
-            T { text: "Jogar já usa o motor do Prism"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
-            T { text: "Página da instância, contas e config ainda abrem a tela antiga"; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
-        }
-    }
-
-    // ------------------------------------------------------------ destaque (instância selecionada)
-    Column {
-        id: hero
-        anchors { left: parent.left; right: parent.right; bottom: newsbar.top; leftMargin: 30; rightMargin: 30; bottomMargin: 18 }
-        spacing: 10
-
-        Row {
-            spacing: 8
-            visible: !!sel.instanceId
-            Tag {
-                text: sel.running ? "Jogando agora" : (sel.lastLaunch > 0 ? "Jogou " + sel.lastPlayed : "Nunca jogada")
-                live: sel.running || sel.lastLaunch > 0
-                color: Theme.c.successContainer
-                fg: Theme.c.success
-            }
-            Tag {
-                visible: !!sel.group
-                text: "Grupo: " + (sel.group || "")
-            }
-            Tag {
-                visible: !!sel.crashed
-                text: "fechou com erro da última vez"
-                color: Theme.c.errorContainer
-                fg: Theme.c.error
-            }
-        }
-        T {
-            width: parent.width
-            text: sel.displayName || "Nenhuma instância ainda"
-            font.pixelSize: 38
-            font.bold: true
-        }
-        T {
-            width: parent.width
-            text: sel.instanceId ? metaLine(sel) : "Crie a primeira no botão \"+ Nova\" lá embaixo."
-            color: Theme.c.onSurfaceVariant
-        }
-        Row {
-            spacing: 8
-            topPadding: 2
-            Btn {
-                primary: true
-                big: true
-                text: sel.running ? "■ Parar" : "▶ Jogar"
-                enabledLook: !!sel.instanceId
-                onClicked: sel.running ? Launcher.stop(sel.instanceId) : Launcher.play(sel.instanceId)
-            }
-            Btn {
-                big: true
-                text: "Abrir página"
-                enabledLook: !!sel.instanceId
-                onClicked: Launcher.openInstance(sel.instanceId)
-            }
-            Btn {
-                id: moreBtn
-                big: true
-                text: "⋯"
-                onClicked: win.menuOpen = !win.menuOpen
-            }
-        }
-    }
-
-    // menu do "⋯"
-    MouseArea {
+    // ------------------------------------------------------------ página da instância
+    InstancePage {
+        id: instPage
+        objectName: "instPage"
         anchors.fill: parent
-        visible: win.menuOpen
-        z: 9
-        onClicked: win.menuOpen = false
-    }
-    Rectangle {
-        id: menu
-        visible: win.menuOpen
-        z: 10
-        x: hero.x + moreBtn.parent.x + moreBtn.x
-        y: hero.y + moreBtn.parent.y - height - 8
-        width: 260
-        height: menuCol.implicitHeight + 12
-        radius: 10
-        color: Theme.c.surfaceContainerHigh
-        border.color: Theme.c.outlineVariant
-        Column {
-            id: menuCol
-            anchors { fill: parent; margins: 6 }
-            Repeater {
-                model: [
-                    { label: "Abrir pasta da instância", act: "folder", need: true },
-                    { label: "Mods", act: "mods", need: true },
-                    { label: "Configurações da instância", act: "settings", need: true },
-                    { label: "Interface antiga do Prism", act: "classic", need: false }
-                ]
-                delegate: Rectangle {
-                    required property var modelData
-                    width: menuCol.width
-                    height: 32
-                    radius: 6
-                    visible: !modelData.need || !!sel.instanceId
-                    color: itemMa.containsMouse ? Theme.c.surfaceContainerHighest : "transparent"
-                    T { anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter } text: modelData.label; font.pixelSize: 12 }
-                    MouseArea {
-                        id: itemMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            win.menuOpen = false;
-                            if (modelData.act === "folder") Launcher.openFolder(sel.instanceId);
-                            else if (modelData.act === "mods") Launcher.openInstance(sel.instanceId, "mods");
-                            else if (modelData.act === "settings") Launcher.openInstance(sel.instanceId, "settings");
-                            else Launcher.openClassic();
-                        }
-                    }
-                }
-            }
-        }
+        visible: opacity > 0
+        opacity: win.pageOpen ? 1 : 0
+        enabled: win.pageOpen
+        transform: Translate { y: win.pageOpen ? 0 : 6; Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
+        Behavior on opacity { NumberAnimation { duration: 220 } }
+        info: win.sel
+        pal: win.heroPal
+        onBack: win.closePage()
+        onToast: (m) => toast.show(m)
     }
 
     // avisos rápidos

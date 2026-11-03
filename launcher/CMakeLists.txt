@@ -1335,6 +1335,8 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/ArtCache.cpp
         qmlui/SmoothGradient.h
         qmlui/SmoothGradient.cpp
+        qmlui/InstanceData.h
+        qmlui/InstanceData.cpp
     )
     qt_add_resources(QMLUI_RESOURCES qmlui/qmlui.qrc)
     list(APPEND LAUNCHER_SOURCES ${QMLUI_SOURCES})
