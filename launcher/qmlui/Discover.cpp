@@ -1478,7 +1478,7 @@ QNetworkAccessManager* CachedNetworkFactory::create(QObject* parent)
 {
     auto* nam = new QNetworkAccessManager(parent);
     auto* cache = new QNetworkDiskCache(nam);
-    cache->setCacheDirectory(m_dir.isEmpty() ? QDir::tempPath() + "/prismfork-qmlui-net" : m_dir);
+    cache->setCacheDirectory(m_dir.isEmpty() ? QDir::tempPath() + "/modschest-qmlui-net" : m_dir);
     cache->setMaximumCacheSize(400LL * 1024 * 1024);
     nam->setCache(cache);
     return nam;

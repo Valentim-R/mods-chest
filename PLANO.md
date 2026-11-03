@@ -589,3 +589,76 @@ Como foi feito (tudo em `~/Projetos/prism-fork/windows/`, cópia dos scripts em 
   `~/Projetos/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real). Não registra esquemas/links.
 - O binário é o `build/prismfork` (usa o Qt do sistema). AppImage não foi feito: pra mandar pra outra pessoa no Linux, o caminho é
   linuxdeploy + plugin Qt (baixar as ferramentas) ou o CI do Prism (já gera AppImage).
+
+## Nome definitivo: Mod's Chest (2026-11-03, Clementina)
+
+| O quê | Valor |
+|---|---|
+| Nome exibido (janela, menu, Sobre) | `Mod's Chest` (`Launcher_DisplayName`, `Launcher_QmlUI_AppName`) |
+| Nome comum / pasta de dados | `ModsChest` (`Launcher_CommonName`) → `~/.local/share/ModsChest` (Windows: `%APPDATA%\ModsChest`; portátil: a própria pasta) |
+| Binário / esquema de link / .cfg | `modschest` (`Launcher_APP_BINARY_NAME`) → `modschest://`, `modschest.cfg` |
+| App-id (Wayland), .desktop, ícone | `io.github.modschest.ModsChest` (`Launcher_AppID`; `setDesktopFileName` usa o app-id) |
+| Variável de ambiente | `MODSCHEST_*` (ex.: `MODSCHEST_DATA_DIR`) |
+
+- Arquivos de marca renomeados em `program_info/` (`io.github.modschest.ModsChest.{desktop.in,metainfo.xml.in,mime.xml,svg}`, `_256.png`,
+  `ModsChest.icon`). `prismlauncher.{ico,rc,qrc,manifest}` mantêm o nome do arquivo (uso interno), mas o `.ico` já é o baú.
+- Ícone provisório: baú em pixel art (`program_info/io.github.modschest.ModsChest.svg`), fundo escuro, fecho na cor de destaque.
+- `.desktop` não se associa mais a `application/zip` (só `.mrpack` e `modschest://`).
+- Créditos: Configurações → Sobre (fork do Prism Launcher/PolyMC/MultiMC, © de cada um, GPL-3.0, "não afiliado"), topo do README,
+  `Launcher_Copyright`. `LICENSE`/`COPYING.md` intactos.
+- Ficaram com nome antigo só coisas internas: módulo QML `PrismFork`, `PrismForkHooks`, variáveis `PRISMFORK_TEST_*`, pasta `.prismfork/` da capa.
+- **Cache do build**: `Launcher_APP_BINARY_NAME`/`Launcher_QmlUI_AppName` são CACHE; em build já configurado passe
+  `-DLauncher_APP_BINARY_NAME=modschest "-DLauncher_QmlUI_AppName=Mod's Chest"` (ou apague o `CMakeCache.txt`).
+- O `build/` principal já está reconfigurado assim (binário `build/modschest`); `rodar-fork.sh` aponta pra ele.
+
+### Limpeza do PC do Ramon (feita 2026-11-03)
+Atalho `~/.local/share/applications/prismfork.desktop`, as pastas `dados-teste`, `dados-teste-contas`, `dados-teste-descobrir`,
+`dados-teste-atm`, o prefixo Wine de teste `~/.cache/prismfork-wine` e o que ele vazou (6 `wine-extension-*.desktop` + ícones `hicolor`
+de 03/11 15:57) foram pra LIXEIRA. Nenhum esquema `prismfork://`/`modschest://` registrado no xdg-mime. Prism oficial e
+`~/.local/share/PrismLauncher` não foram tocados. Código, worktrees e builds continuam.
+Obs.: `rodar-fork.sh` recria `dados-teste` vazia se for usado de novo.
+
+## Como gerar os pacotes (passo a passo)
+
+### Linux: AppImage (`ModsChest-x86_64.AppImage`)
+Mesmo método do CI do Prism: o **sharun** copia TODAS as bibliotecas pra dentro, inclusive a glibc e o carregador, então
+o AppImage roda em distros mais velhas que a do PC que compilou. Script: `packaging/linux/montar-appimage.sh`.
+1. Ferramentas (binários oficiais, só uma vez) em `~/Projetos/prism-fork/ferramentas/`:
+   `curl -L -o sharun https://github.com/VHSgunzo/sharun/releases/latest/download/sharun-x86_64-aio` e o
+   `mkappimage-*-x86_64.AppImage` da release `continuous` de `github.com/DioEgizio/go-appimage` (salvar como `mkappimage`); `chmod +x` nos dois.
+2. Compilar: `cd ~/Projetos/prism-fork/build && nice ninja -j8` (Release, baixador de Java ON, nome modschest — ver acima).
+3. `~/Projetos/prism-fork/upstream/packaging/linux/montar-appimage.sh` → `~/Projetos/prism-fork/entrega/linux/ModsChest-x86_64.AppImage`
+   (~66 MB). Ele instala o build num AppDir (`entrega/trabalho/AppDir`), roda `sharun lib4bin` com os plugins do Qt escolhidos
+   (xcb, wayland, offscreen, imagens, svg, TLS, portal de arquivos — sem temas do KDE/GTK/qtengine) e os módulos QML
+   (QtQml, QtQuick, Window, Effects, Shapes, Layouts), escreve o `.env` (`QML_IMPORT_PATH`, portal) e chama o mkappimage.
+4. Testar sem janela, numa HOME limpa:
+   `H=$(mktemp -d); cd $H && env -i HOME=$H PATH=/usr/bin:/bin QT_QPA_PLATFORM=offscreen APPIMAGE_EXTRACT_AND_RUN=1 PRISMFORK_TEST_STEPS=<roteiro> timeout 20 <AppImage>`
+   (roteiro com `SNAP /tmp/x.png`, ver "Ganchos de teste"). Dados vão pra `$H/.local/share/ModsChest`.
+- Já gerado uma vez (03/11, antes de pedirem pra parar), testado assim: abriu, sem conta foi pra "Conta e skin", Descobrir/Nova
+  instância/Sobre ok. Isso é ANTERIOR às últimas mudanças, então gere de novo depois de mexer no código.
+- Atenção: este PC usa pacotes CachyOS **x86-64-v3**; as bibliotecas embutidas exigem CPU com AVX2 (Intel 2013+/Ryzen). Pra servir em
+  PC mais velho, gerar no CI do Prism (Ubuntu) ou numa máquina com Arch/Ubuntu comum.
+- Faltam pra entrega ao amigo (não feitos, pedido suspenso): `LEIA-ME.txt` (instalar = dar permissão de execução e abrir; precisa de
+  conta Microsoft com Minecraft ou conta offline depois de uma Microsoft; dados em `~/.local/share/ModsChest`) e, se quiser, um
+  `instalar.sh` que copia o AppImage pra `~/.local/opt/ModsChest/` e cria `~/.local/share/applications/io.github.modschest.ModsChest.desktop`
+  (Icon = o png extraído, `StartupWMClass=ModsChest`), mais `desinstalar.sh`.
+
+### Windows: zip portátil (`ModsChest-windows.zip`)
+Scripts em `packaging/windows-cross/` (cópia de trabalho em `~/Projetos/prism-fork/windows/scripts/`). Detalhes na seção
+"Versão Windows — gerada" acima. Resumo:
+1. Uma vez: sysroot do MSYS2 (`resolver.py ucrt64.db <pacotes>` → baixar a lista de `repo.msys2.org/mingw/ucrt64/` → extrair em
+   `windows/sysroot/`). O Qt do MSYS2 precisa ser da MESMA versão do Qt do sistema (hoje 6.12.0); se o Arch atualizar o Qt, baixar o
+   `qt6-*` correspondente do MSYS2.
+2. Configurar (se `windows/build` não existir ou depois de trocar o nome):
+   `cmake -S upstream -B windows/build -G Ninja -DCMAKE_TOOLCHAIN_FILE=windows/scripts/mingw-toolchain.cmake -DCMAKE_BUILD_TYPE=Release
+   -DLauncher_QT_VERSION_MAJOR=6 -DLauncher_ENABLE_JAVA_DOWNLOADER=ON -DBUILD_TESTING=OFF -DLauncher_BUILD_PLATFORM=win-mingw-x64
+   -DLauncher_APP_BINARY_NAME=modschest "-DLauncher_QmlUI_AppName=Mod's Chest"`
+   (o `windows/build` atual ainda está com o nome antigo no cache: passar esses dois `-D` ou recriar a pasta).
+3. `cd windows/build && nice ninja -j10`.
+4. `windows/scripts/empacotar.sh` (use a versão de `packaging/windows-cross/`, que já usa os nomes novos) →
+   `~/Projetos/prism-fork/entrega/windows/ModsChest-windows.zip`, pasta `ModsChest/` com `portable.txt` (dados ficam na pasta).
+5. Testar no Wine sem janela: prefixo próprio, `WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml="`, sem `DISPLAY`/`WAYLAND_DISPLAY`,
+   `wine modschest.exe -platform offscreen` (o Wine não repassa `QT_QPA_PLATFORM`), roteiro com caminhos `Z:/tmp/...`.
+   ATENÇÃO: mesmo com o override, o Wine criou `wine-extension-*.desktop` e ícones na 1ª vez → conferir `~/.local/share/applications`
+   e mandar pra lixeira depois.
+- O `PrismFork-windows.zip` antigo (nome antigo) continua em `~/Projetos/prism-fork/`; o zip com nome novo NÃO foi gerado.

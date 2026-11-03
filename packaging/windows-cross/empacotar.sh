@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Monta a pasta portátil do Prism Fork pra Windows a partir do build cruzado e gera PrismFork-windows.zip.
+# Monta a pasta portátil do Mod's Chest pra Windows a partir do build cruzado e gera ModsChest-windows.zip.
 # Uso: ~/Projetos/prism-fork/windows/scripts/empacotar.sh
 set -euo pipefail
 W="$(cd "$(dirname "$0")/.." && pwd)"
 SYS="$W/sysroot/ucrt64"
-OUT="$W/PrismFork"
-ZIP="$W/../PrismFork-windows.zip"
+OUT="$W/ModsChest"
+ZIP="$W/../entrega/windows/ModsChest-windows.zip"
+mkdir -p "$(dirname "$ZIP")"
 rm -rf "$OUT" && mkdir -p "$OUT"
 cmake --install "$W/build" --prefix "$OUT" --component Runtime > /dev/null
 cmake --install "$W/build" --prefix "$OUT" --component Unspecified > /dev/null
@@ -48,5 +49,5 @@ while [ ${#queue[@]} -gt 0 ]; do
 done
 x86_64-w64-mingw32-strip --strip-unneeded "$OUT"/*.exe 2>/dev/null || true
 rm -f "$ZIP"
-(cd "$W" && bsdtar --options zip:compression-level=9 -a -cf "$ZIP" PrismFork)
+(cd "$W" && bsdtar --options zip:compression-level=9 -a -cf "$ZIP" ModsChest)
 du -sh "$OUT" "$ZIP"

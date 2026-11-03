@@ -1,4 +1,4 @@
-# Cross-compile do Prism Fork pra Windows (MinGW UCRT do sistema + Qt/libs do MSYS2 em windows/sysroot)
+# Cross-compile do Mod's Chest pra Windows (MinGW UCRT do sistema + Qt/libs do MSYS2 em windows/sysroot)
 set(CMAKE_SYSTEM_NAME Windows)
 set(CMAKE_SYSTEM_PROCESSOR x86_64)
 set(CMAKE_C_COMPILER ${CMAKE_CURRENT_LIST_DIR}/gcc.sh)
