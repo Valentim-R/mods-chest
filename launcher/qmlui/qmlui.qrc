@@ -16,5 +16,14 @@
         <file alias="PackIcon.qml">qml/PackIcon.qml</file>
         <file alias="Segmented.qml">qml/Segmented.qml</file>
         <file alias="Scroll.qml">qml/Scroll.qml</file>
+        <file alias="Dropdown.qml">qml/Dropdown.qml</file>
+        <file alias="Bar.qml">qml/Bar.qml</file>
+        <file alias="ArtImage.qml">qml/ArtImage.qml</file>
+        <file alias="PackCard.qml">qml/PackCard.qml</file>
+        <file alias="DiscoverPage.qml">qml/DiscoverPage.qml</file>
+        <file alias="ProjectPage.qml">qml/ProjectPage.qml</file>
+        <file alias="InstallsCard.qml">qml/InstallsCard.qml</file>
+        <file alias="ModDownload.qml">qml/ModDownload.qml</file>
+        <file alias="ModRow.qml">qml/ModRow.qml</file>
     </qresource>
 </RCC>

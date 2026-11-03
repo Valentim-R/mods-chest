@@ -10,7 +10,10 @@ FocusScope {
     property var pal: [Theme.c.primaryContainer, Theme.c.primary]
     property string tabId: "mods"
     property int viewing: -1             // print aberto em tela cheia (-1 = nenhum)
+    property bool downloading: false     // [descobrir] tela "Baixar mods" aberta
+    function openDownload(kind) { downloading = true; dl.start(kind); }
     property alias instData: inst
+    property alias download: dl
     signal back()
     signal toast(string msg)
 
@@ -35,8 +38,11 @@ FocusScope {
 
     Keys.onEscapePressed: {
         if (viewing >= 0) viewing = -1;
+        else if (downloading) downloading = false;
         else page.back();
     }
+    readonly property string curId: info.instanceId || ""
+    onCurIdChanged: downloading = false
     onVisibleChanged: if (visible) { forceActiveFocus(); inst.refreshGameState(); }
 
     // ------------------------------------------------------------ topo
@@ -71,9 +77,28 @@ FocusScope {
         }
     }
 
+    // [descobrir] baixar mods/shaders/packs (por cima da página)
+    ModDownload {
+        id: dl
+        objectName: "modDownload"
+        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 8; bottomMargin: 26 + 16 }
+        visible: opacity > 0
+        opacity: page.downloading ? 1 : 0
+        enabled: page.downloading
+        Behavior on opacity { NumberAnimation { duration: 180 } }
+        idata: inst
+        instanceId: page.info.instanceId || ""
+        instName: page.info.displayName || ""
+        onClose: { page.downloading = false; page.forceActiveFocus(); }
+        onToast: (m) => page.toast(m)
+    }
+
     Item {
         id: body
         anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 8; bottomMargin: 26 + 16 }
+        visible: opacity > 0
+        opacity: page.downloading ? 0 : 1
+        Behavior on opacity { NumberAnimation { duration: 180 } }
 
         // ------------------------------------------------------------ cabeçalho
         Item {
@@ -278,7 +303,8 @@ FocusScope {
                 noun: "mod"; nounPlural: "mods"
                 emptyHint: "Use \"+ Baixar mods\" ou jogue arquivos .jar na pasta."
                 onOpenFolder: inst.openFolder("mods")
-                onDownload: inst.openOldPage("mods")
+                idata: inst
+                onDownload: page.openDownload("mod")
                 onCheckUpdates: inst.checkModUpdates()
             }
             ResourceTab {
@@ -290,7 +316,7 @@ FocusScope {
                 showIcons: false
                 emptyHint: "Shaders precisam de Iris/Oculus nos mods."
                 onOpenFolder: inst.openFolder("shaders")
-                onDownload: inst.openOldPage("shaderpacks")
+                onDownload: page.openDownload("shader")
             }
             ResourceTab {
                 anchors.fill: parent
@@ -300,7 +326,7 @@ FocusScope {
                 noun: "pack"; nounPlural: "packs"
                 emptyHint: "Jogue arquivos .zip de resource pack na pasta."
                 onOpenFolder: inst.openFolder("resourcepacks")
-                onDownload: inst.openOldPage("resourcepacks")
+                onDownload: page.openDownload("resourcepack")
             }
             WorldsTab {
                 anchors.fill: parent
