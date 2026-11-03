@@ -1,3 +1,18 @@
+# Mod's Chest
+
+Launcher de Minecraft com interface nova (biblioteca de instâncias, modpacks do Modrinth/CurseForge, mods, shaders, contas e skins).
+
+**Mod's Chest é um fork do [Prism Launcher](https://prismlauncher.org)** (que por sua vez veio do PolyMC e do MultiMC) e **não é
+afiliado** ao Prism Launcher, à Mojang nem à Microsoft. Todo o motor (contas, downloads, instalação de modpacks, lançamento do jogo)
+é o do Prism; a interface nova fica em `launcher/qmlui/`. As mudanças no motor estão marcadas com `[prism-fork]`.
+
+Licença: **GPL-3.0** (ver `LICENSE` e `COPYING.md`), a mesma do Prism Launcher.
+© 2022-2026 Prism Launcher Contributors · © 2021-2022 PolyMC Contributors · © 2012-2021 MultiMC Contributors.
+
+---
+
+O README original do Prism Launcher segue abaixo.
+
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="/program_info/org.prismlauncher.PrismLauncher.logo-darkmode.svg">

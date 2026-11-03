@@ -301,7 +301,7 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
     find_package(Qt6 COMPONENTS DBus)
     # [prism-fork] interface nova em QML
     option(Launcher_ENABLE_QML_UI "Use the new QML interface (prism-fork)" ON)
-    set(Launcher_QmlUI_AppName "Prism Fork" CACHE STRING "Provisional name shown in the new interface")
+    set(Launcher_QmlUI_AppName "Mod's Chest" CACHE STRING "Name shown in the new interface")
     if(Launcher_ENABLE_QML_UI)
         find_package(Qt6 REQUIRED COMPONENTS Quick Qml)
     endif()
@@ -357,9 +357,9 @@ include(ECMQtDeclareLoggingCategory)
 
 ####################################### Program Info #######################################
 
-# [prism-fork] nome do binário próprio (provisório). Também vira o esquema de link (prismfork://),
+# [prism-fork] nome do binário próprio (Mod's Chest). Também vira o esquema de link (modschest://),
 # o nome do .cfg e dos auxiliares (_filelink/_updater). Assim não briga com o prismlauncher:// do Prism oficial.
-set(Launcher_APP_BINARY_NAME "prismfork" CACHE STRING "Name of the Launcher binary")
+set(Launcher_APP_BINARY_NAME "modschest" CACHE STRING "Name of the Launcher binary")
 # [prism-fork] login Microsoft pelo esquema de link só funciona se o client ID tiver <binário>://oauth/microsoft
 # registrado no Azure. Com o client ID do Prism isso não vale, então o padrão é OFF (usa http://127.0.0.1, que a Microsoft aceita).
 option(Launcher_MSA_USE_URL_SCHEME "Use <binary>://oauth/microsoft as MSA redirect (needs own Azure app)" OFF)

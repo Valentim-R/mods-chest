@@ -413,10 +413,21 @@ FocusScope {
                     visible: page.section === "about"
                     FormLine {
                         label: Launcher.appName
-                        hint: "Fork pessoal do Prism Launcher (GPL-3) com interface nova."
+                        hint: "Launcher de Minecraft com interface nova. Software livre (GPL-3.0)."
                         Column {
                             spacing: 8
-                            T { text: "Motor: Prism Launcher " + Prefs.version; color: Theme.c.onSurfaceVariant }
+                            T { text: "Baseado no Prism Launcher " + Prefs.version; color: Theme.c.onSurfaceVariant }
+                            T {
+                                width: 620
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                font.pixelSize: 11
+                                color: Theme.c.outline
+                                text: "Mod's Chest é um fork do Prism Launcher (prismlauncher.org), que veio do PolyMC e do MultiMC.\n"
+                                    + "© 2022-2026 Prism Launcher Contributors · © 2021-2022 PolyMC Contributors · © 2012-2021 MultiMC Contributors.\n"
+                                    + "Distribuído sob a licença GPL-3.0: você pode usar, estudar, mudar e repassar, mantendo a mesma licença e o código aberto.\n"
+                                    + "Não é afiliado ao Prism Launcher, à Mojang ou à Microsoft."
+                            }
                             Row {
                                 spacing: 8
                                 Btn { text: "Abrir pasta do launcher"; onClicked: Prefs.openFolder("data") }

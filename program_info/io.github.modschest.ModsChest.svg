@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <!-- Mod's Chest: baú em pixel art (16 px de arte em grade de 32) sobre fundo escuro arredondado -->
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="#1d1418"/>
+  <!-- tampa -->
+  <rect x="5" y="7" width="22" height="8" fill="#8a5a33"/>
+  <rect x="5" y="7" width="22" height="2" fill="#a8703f"/>
+  <rect x="5" y="13" width="22" height="2" fill="#5c3a20"/>
+  <!-- corpo -->
+  <rect x="5" y="15" width="22" height="11" fill="#7a4e2c"/>
+  <rect x="5" y="15" width="22" height="1" fill="#3b2414"/>
+  <rect x="5" y="24" width="22" height="2" fill="#5c3a20"/>
+  <!-- tábuas -->
+  <rect x="5" y="19" width="22" height="1" fill="#6a4426"/>
+  <!-- cantoneiras -->
+  <rect x="5" y="7" width="2" height="19" fill="#4a3020"/>
+  <rect x="25" y="7" width="2" height="19" fill="#4a3020"/>
+  <!-- fecho dourado (cor de destaque do app) -->
+  <rect x="14" y="12" width="4" height="6" fill="#f2b8b5"/>
+  <rect x="15" y="13" width="2" height="2" fill="#1d1418"/>
+  <rect x="14" y="17" width="4" height="1" fill="#c48f8c"/>
+  <!-- brilho de mods saindo -->
+  <rect x="9" y="4" width="2" height="2" fill="#f2b8b5"/>
+  <rect x="21" y="3" width="2" height="2" fill="#bfc6ee"/>
+  <rect x="16" y="2" width="1" height="1" fill="#ffd8a8"/>
+</svg>

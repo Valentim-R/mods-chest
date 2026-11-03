@@ -40,7 +40,7 @@
 #include "settings/SettingsObject.h"
 
 #ifndef QMLUI_APP_NAME
-#define QMLUI_APP_NAME "Prism Fork"
+#define QMLUI_APP_NAME "Mod's Chest"
 #endif
 
 // ---------------------------------------------------------------- tema
