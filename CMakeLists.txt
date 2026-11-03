@@ -83,7 +83,14 @@ else()
         # -ffunction-sections and -fdata-sections help reduce binary size
         # -mguard=cf enables Control Flow Guard
         # TODO: Look into -gc-sections to further reduce binary size
-        add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:-ffunction-sections;-fdata-sections;-mguard=cf>")
+        # [prism-fork] -mguard=cf só existe no GCC do MSYS2 (patch deles); o MinGW do Arch (cross-compile) não aceita
+        include(CheckCXXCompilerFlag)
+        check_cxx_compiler_flag("-mguard=cf" PRISMFORK_HAS_MGUARD)
+        if(PRISMFORK_HAS_MGUARD)
+            add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:-ffunction-sections;-fdata-sections;-mguard=cf>")
+        else()
+            add_compile_options("$<$<AND:$<CONFIG:Release,RelWithDebInfo>,$<COMPILE_LANGUAGE:C,CXX>>:-ffunction-sections;-fdata-sections>")
+        endif()
     endif()
 endif()
 

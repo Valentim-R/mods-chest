@@ -504,3 +504,61 @@ Capas da prateleira seguem `Prefs.coverSize` (132x170 / 168x215 / 200x256); novi
 - Importar link `curseforge://`; nome do modpack importado vem do arquivo (o motor usaria o nome do pack se ninguém digitar).
 - Exportar Modrinth/CurseForge ainda usa o diálogo antigo; seletores de arquivo são os do sistema (no Linux, o portal).
 - Rosto da conta offline (sem skin) mostra a inicial.
+
+## Junção e revisão geral (2026-11-03, Clementina)
+
+`ui-descobrir` e `ui-contas` juntados no `ui-nova` (merges `ae8465a` e `f9fdb2a`). Conflitos: `Main.qml` (o Descobrir virou
+mais uma tela do sistema `screen` do Bartolomeu: `screen === "discover"`), `QmlUi.cpp`, `launcher/CMakeLists.txt`, `qmlui.qrc`
+(ficaram os dois lados) e este PLANO (seções dos dois). O cartão de instalação fica em cima do cartão de tarefas quando os dois aparecem.
+Os PLANO.md dos worktrees continuam lá (o Ramon decide se apaga os worktrees); este é o oficial. `~/Projetos/prism-fork/PLANO.md`
+(fora do git) é a versão antiga até a Etapa 2; tudo dele está aqui.
+
+**Build principal**: `build/` agora com `-DLauncher_ENABLE_JAVA_DOWNLOADER=ON` (baixar Java testado: Java 21 "baixado aqui").
+
+### O que mudou na revisão
+- **Topo único** `TopNav.qml`: Biblioteca / Descobrir / Skins / Configurações ficam iguais nas 4 telas (antes Skins e Configurações
+  viravam "← Biblioteca"). `win.goTab(i)` no `Main.qml`. Telas internas (página da instância, nova instância) seguem com `SubNav`.
+- **Texto de exemplo** dos campos (`Field`, notas, argumentos do Java) não some mais ao clicar; só quando digita.
+- **Mensagens de progresso claras** `qmlui/FriendlyStatus.{h,cpp}`: traduz as frases do motor (inglês ou pt-BR, via
+  `QCoreApplication::translate` com o contexto de cada classe) e troca as genéricas ("Executando tarefa 5 de 5") pela frase do
+  sub-passo (sinal `stepProgress`). Downloads mostram "12 de 48 prontos · Baixando sodium.jar"; arquivos de sons/texturas (hash)
+  viram "Baixando sons e texturas do jogo...". Ligado no `QmlTasks` (cartão de tarefas) e no `TaskWatcher` (instalações/atualizações).
+  Pra traduzir frase nova: tabela `entries()` em `FriendlyStatus.cpp`.
+- **Página da instância**: abas novas **Data packs** (por mundo, escolhido num `Dropdown`; pasta global se `GlobalDataPacksEnabled`;
+  `+ Baixar data packs` usa o `ModDownload` da Isaura) e **Servidores** (`qmlui/QmlServers.{h,cpp}`, classe `QmlServersModel`: lê/grava
+  `servers.dat` com o libnbtplusplus igual à ServersPage; ícone do servidor, "Ver quem está online" = `ServerPingTask`,
+  ▶ Entrar = `APPLICATION->launch(..., MinecraftTarget)`, adicionar/editar (caixa), remover (confirma na linha), ↑/↓; travado com o jogo aberto).
+  **Mundos**: Renomear (só o nome no level.dat) e Apagar (vai pra lixeira, `FS::trash`; recusa se não tiver lixeira) — o botão
+  "Mais opções (tela antiga)" dos mundos saiu (virou atalho pra aba Data packs).
+- **Perguntas do motor na tela nova**: `launcher/PrismForkHooks.{h,cpp}` (gancho, vazio na interface antiga) + `qmlui/QmlAsk.{h,cpp}`
+  (objeto `Ask`) + `qml/AskBox.qml`. Trocadas: "Você já tem esse modpack (atualizar/criar outra)", "Mods opcionais" (lista de marcar,
+  Modrinth e CurseForge), "Trocar o nome da instância?" e "Apagar mundos do modpack antigo?". Patches de 5–10 linhas marcados
+  `[prism-fork]` em `InstanceTask.cpp`, `FlameInstanceCreationTask.cpp`, `ModrinthInstanceCreationTask.cpp`.
+  Era isso que travava instalação offscreen (diálogo antigo esperando clique).
+- **Fonte**: JetBrains Mono oficial (Regular/Bold/ExtraBold, OFL, `qmlui/fonts/`) embutida; só é carregada se o sistema não tiver (Windows).
+- `CMakeLists.txt` raiz: `-mguard=cf` só se o compilador aceitar (o MinGW do Arch não aceita; o do MSYS2 sim).
+
+### Ganchos de teste novos
+- `PRISMFORK_TEST_STEPS=<arquivo>`: roteiro, uma linha por passo `<ms desde a abertura>|<expressão JS>` ou `<ms>|SNAP <png>`.
+  Vários prints numa abertura só (menos renovação de token da conta). Ex.: `3000|win.goTab(2)` / `4000|SNAP /tmp/contas.png`.
+  Úteis: `win.openPage(Launcher.selectedId, "servers")`, `instPage.tabId`, `instPage.openDownload("mod")`, `instPage.instData.*`,
+  `win.openDiscover()`, `discover.search.query`, `discover.openRow(0)`, `discover.project.installModpack(i, nome)`,
+  `win.openScreen("new")`, `newPage.create()`, `prefsPage.section`, `Ask.answer(i)`, `Ask.answerPick(true,[0])`, `Ask.testPick()` (lista de exemplo).
+
+### Testado (offscreen, prints conferidos em tamanho real)
+Biblioteca, menu ⋯, página da instância (todas as abas, inclusive Data packs/Servidores/Log/Notas/Configurações), Baixar mods
+(mods e data packs), Procurar atualizações (ATM10: 329 mods, 55 atualizações achadas, nada aplicado), Descobrir (Modrinth/CurseForge),
+instalar modpack CurseForge (Simply Optimized Forked) e Modrinth (Fabulously Optimized) com a pergunta nova respondida, lista de mods
+opcionais (exemplo), nova instância Vanilla, Conta e skin, todas as seções das Configurações. Servidores: adicionar/editar/ordem/ping
+(Hypixel respondeu 19 mil online). Instâncias e servidores de teste desfeitos depois (lixeira).
+
+### Telas antigas que ainda aparecem (falta refazer)
+- "Tela antiga" no cabeçalho da instância: **Versão/loaders** (VersionPage: trocar versão do Minecraft/loader, bibliotecas) — maior pendência.
+- Configurações da instância → "Mais opções (tela antiga)": janela/console, tempo de jogo, comandos (pré/pós/wrapper), variáveis de ambiente,
+  GameMode/MangoHud/GPU dedicada, conta por instância, entrar direto em servidor/mundo.
+- Configurações gerais → "Todas as opções (tela antiga)" (ferramentas externas, tema de ícones, idioma avançado, etc.) e "Interface antiga".
+- Exportar como pack Modrinth/CurseForge (`ExportPackDialog`).
+- Diálogos do motor: `BlockedModsDialog` (mods do CurseForge que o autor bloqueou), `UntrustedModsDialog` e "sem arquivo de índice"
+  (atualizar pack Modrinth antigo), escolha de mods opcionais do ATLauncher, perguntas do `LaunchController` (escolher conta, Java faltando,
+  memória), confirmação de copiar mundo com o jogo aberto.
+- Seletores de arquivo são os do sistema (portal no Linux) — isso fica.

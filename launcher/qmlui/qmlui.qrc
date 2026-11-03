@@ -42,4 +42,10 @@
         <file alias="LogTab.qml">qml/LogTab.qml</file>
         <file alias="NotesTab.qml">qml/NotesTab.qml</file>
     </qresource>
+    <!-- [prism-fork] JetBrains Mono (OFL, ver fonts/OFL.txt): usada quando o sistema não tem (Windows) -->
+    <qresource prefix="/qmlui/fonts">
+        <file alias="JetBrainsMono-Regular.ttf">fonts/JetBrainsMono-Regular.ttf</file>
+        <file alias="JetBrainsMono-Bold.ttf">fonts/JetBrainsMono-Bold.ttf</file>
+        <file alias="JetBrainsMono-ExtraBold.ttf">fonts/JetBrainsMono-ExtraBold.ttf</file>
+    </qresource>
 </RCC>

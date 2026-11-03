@@ -87,8 +87,16 @@ QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
             break;
         }
     }
+    if (m_font.isEmpty()) {
+        // sem JetBrains Mono no sistema (Windows, outras distros): usa a cópia embutida
+        for (const auto* w : { "Regular", "Bold", "ExtraBold" }) {
+            int id = QFontDatabase::addApplicationFont(QString(":/qmlui/fonts/JetBrainsMono-%1.ttf").arg(w));
+            if (id >= 0 && m_font.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty())
+                m_font = QFontDatabase::applicationFontFamilies(id).first();
+        }
+    }
     if (m_font.isEmpty())
-        m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();  // Windows: Consolas/Courier
+        m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
 
     // o Caelestia troca o arquivo inteiro ao mudar o papel de parede, então vigiamos a pasta também
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { reload(); rewatch(); });
