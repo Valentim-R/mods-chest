@@ -37,6 +37,8 @@
 #include "ui/dialogs/ProgressDialog.h"
 #include "ui/dialogs/ResourceUpdateDialog.h"
 
+#include "ModUpdates.h"
+
 namespace {
 // tira os códigos de cor do Minecraft (§a, §l...) das descrições
 QString stripFormatting(QString s)
@@ -115,6 +117,15 @@ void ResourceListModel::setActiveInGame(const QSet<QString>& fileNames)
     m_active = fileNames;
     if (rowCount() > 0)
         emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { ActiveInGameRole });
+}
+
+void ResourceListModel::setUpdates(const QHash<QString, QString>& fileToVersion)
+{
+    if (fileToVersion == m_updates)
+        return;
+    m_updates = fileToVersion;
+    if (rowCount() > 0)
+        emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { UpdateRole });
 }
 
 int ResourceListModel::total() const
@@ -205,6 +216,14 @@ QVariant ResourceListModel::data(const QModelIndex& index, int role) const
             return QString();
         case AuthorsRole:
             return mod ? mod->authors().join(", ") : QString();
+        case UpdateRole: {
+            if (m_updates.isEmpty())
+                return QString();
+            auto fn = r.fileinfo().fileName();
+            if (fn.endsWith(".disabled"))
+                fn.chop(9);
+            return m_updates.value(fn);
+        }
         default:
             return {};
     }
@@ -215,7 +234,7 @@ QHash<int, QByteArray> ResourceListModel::roleNames() const
     return { { NameRole, "name" },       { VersionRole, "version" },         { FileNameRole, "fileName" },
              { EnabledRole, "isEnabled" }, { IconRole, "icon" },               { ProviderRole, "provider" },
              { IssuesRole, "issues" },   { ActiveInGameRole, "activeInGame" }, { DescriptionRole, "description" },
-             { AuthorsRole, "authors" } };
+             { AuthorsRole, "authors" },  { UpdateRole, "updateTo" } };
 }
 
 bool ResourceListModel::setEnabled(int row, bool on)
@@ -415,6 +434,17 @@ InstanceData::InstanceData(QObject* parent)
         if (m_javasLoading)
             readJavas();
     });
+    auto* store = ModUpdateStore::instance();
+    connect(store, &ModUpdateStore::changed, this, [this](const QString& id) {
+        if (id == m_id)
+            syncUpdates();
+    });
+    connect(store, &ModUpdateStore::message, this, [this](const QString& id, const QString& text) {
+        if (id == m_id)
+            emit message(text);
+    });
+    // a lista de mods recarrega (arquivo trocado/apagado): a etiqueta "atualização" acompanha
+    connect(m_mods, &QAbstractItemModel::modelReset, this, [this] { syncUpdates(); });
 }
 
 void InstanceData::readJavas()
@@ -468,6 +498,85 @@ void InstanceData::attach()
     m_worlds->setWorlds(m ? m->worldList() : nullptr);
     m_shots->setFolder(m_inst ? FS::PathCombine(m_inst->gameRoot(), "screenshots") : QString());
     refreshGameState();
+    syncUpdates();
+}
+
+void InstanceData::syncUpdates()
+{
+    m_mods->setUpdates(m_id.isEmpty() ? QHash<QString, QString>() : ModUpdateStore::instance()->fileToVersion(m_id));
+    emit updatesChanged();
+}
+
+int InstanceData::updateCount() const
+{
+    return m_id.isEmpty() ? 0 : static_cast<int>(ModUpdateStore::instance()->entries(m_id).size());
+}
+
+int InstanceData::unknownCount() const
+{
+    return m_id.isEmpty() ? 0 : ModUpdateStore::instance()->unknownCount(m_id);
+}
+
+QString InstanceData::updatesCheckedText() const
+{
+    if (m_id.isEmpty())
+        return {};
+    auto at = ModUpdateStore::instance()->checkedAt(m_id);
+    if (at <= 0)
+        return {};
+    auto secs = QDateTime::currentSecsSinceEpoch() - at;
+    if (secs < 90)
+        return tr("verificado agora");
+    if (secs < 3600)
+        return tr("verificado há %1 min").arg(secs / 60);
+    if (secs < 86400)
+        return tr("verificado há %1 h").arg(secs / 3600);
+    auto days = secs / 86400;
+    return days == 1 ? tr("verificado ontem") : tr("verificado há %1 dias").arg(days);
+}
+
+QObject* InstanceData::updateWatcher() const
+{
+    return m_id.isEmpty() ? nullptr : ModUpdateStore::instance()->checking(m_id);
+}
+
+QObject* InstanceData::applyWatcher() const
+{
+    return m_id.isEmpty() ? nullptr : ModUpdateStore::instance()->applying(m_id);
+}
+
+QString InstanceData::mcVersion() const
+{
+    auto m = mc();
+    return m ? m->getPackProfile()->getComponentVersion("net.minecraft") : QString();
+}
+
+QString InstanceData::loaderName() const
+{
+    auto m = mc();
+    if (!m)
+        return {};
+    auto list = m->getPackProfile()->getModLoadersList();
+    return list.isEmpty() ? QString() : ModPlatform::getModLoaderAsString(list.first());
+}
+
+bool InstanceData::hasModLoader() const
+{
+    auto m = mc();
+    return m && m->getPackProfile()->getModLoaders().has_value();
+}
+
+void InstanceData::updateAll()
+{
+    if (!m_id.isEmpty() && ModUpdateStore::instance()->apply(m_id, {}))
+        emit updatesChanged();
+}
+
+void InstanceData::updateMod(int row)
+{
+    auto fn = m_mods->data(m_mods->index(row, 0), ResourceListModel::FileNameRole).toString();
+    if (!m_id.isEmpty() && !fn.isEmpty() && ModUpdateStore::instance()->apply(m_id, { fn }))
+        emit updatesChanged();
 }
 
 void InstanceData::setActive(bool on)
@@ -588,6 +697,28 @@ void InstanceData::openOldPage(const QString& page)
 }
 
 void InstanceData::checkModUpdates()
+{
+    // [descobrir] checagem sem diálogos: tarefas do motor rodando por baixo, progresso na própria página
+    auto m = mc();
+    if (!m)
+        return;
+    if (!m->getPackProfile()->getModLoaders().has_value()) {
+        emit message(tr("Esta instância não tem loader de mods."));
+        return;
+    }
+    if (APPLICATION->settings()->get("ModMetadataDisabled").toBool()) {
+        emit message(tr("Atualizar mods não funciona com os metadados desligados nas configurações."));
+        return;
+    }
+    if (m->loaderModList()->allResources().isEmpty()) {
+        emit message(tr("Nenhum mod instalado."));
+        return;
+    }
+    ModUpdateStore::instance()->check(m_id);
+    emit updatesChanged();
+}
+
+void InstanceData::openUpdateDialog()
 {
     // mesmo fluxo do botão "Check for updates" da página de mods antiga (diálogos do motor)
     auto m = mc();

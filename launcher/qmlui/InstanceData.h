@@ -37,12 +37,14 @@ class ResourceListModel : public QSortFilterProxyModel {
         ActiveInGameRole,
         DescriptionRole,
         AuthorsRole,
+        UpdateRole,  // [descobrir] nova versão achada por "Procurar atualizações" (vazio = nenhuma)
     };
     explicit ResourceListModel(const QString& kind, QObject* parent = nullptr);
 
     void setResources(ResourceFolderModel* model);
     ResourceFolderModel* resources() const { return m_model; }
     void setActiveInGame(const QSet<QString>& fileNames);
+    void setUpdates(const QHash<QString, QString>& fileToVersion);
 
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -70,6 +72,7 @@ class ResourceListModel : public QSortFilterProxyModel {
     QString m_filter;
     QPointer<ResourceFolderModel> m_model;
     QSet<QString> m_active;
+    QHash<QString, QString> m_updates;
 };
 
 // Mundos (saves) com nome, modo, última vez jogado e ícone.
@@ -133,6 +136,15 @@ class InstanceData : public QObject {
     Q_PROPERTY(QVariantList javas READ javas NOTIFY javasChanged)
     Q_PROPERTY(bool javasLoading READ javasLoading NOTIFY javasChanged)
     Q_PROPERTY(int totalRamMiB READ totalRamMiB CONSTANT)
+    // [descobrir] atualizações de mods (resultado guardado do "Procurar atualizações")
+    Q_PROPERTY(int updateCount READ updateCount NOTIFY updatesChanged)
+    Q_PROPERTY(int unknownCount READ unknownCount NOTIFY updatesChanged)
+    Q_PROPERTY(QString updatesCheckedText READ updatesCheckedText NOTIFY updatesChanged)
+    Q_PROPERTY(QObject* updateWatcher READ updateWatcher NOTIFY updatesChanged)  // checando (ou nulo)
+    Q_PROPERTY(QObject* applyWatcher READ applyWatcher NOTIFY updatesChanged)    // atualizando (ou nulo)
+    Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY instanceChanged)
+    Q_PROPERTY(QString loaderName READ loaderName NOTIFY instanceChanged)
+    Q_PROPERTY(bool hasModLoader READ hasModLoader NOTIFY instanceChanged)
    public:
     explicit InstanceData(QObject* parent = nullptr);
     ~InstanceData() override;
@@ -157,7 +169,18 @@ class InstanceData : public QObject {
     Q_INVOKABLE void openFolder(const QString& kind);
     Q_INVOKABLE void openFile(const QString& path);
     Q_INVOKABLE void openOldPage(const QString& page);  // janela antiga do Prism numa página
-    Q_INVOKABLE void checkModUpdates();                  // procura atualizações (diálogo do motor)
+    Q_INVOKABLE void checkModUpdates();                  // procura atualizações (tarefas do motor, sem diálogo)
+    Q_INVOKABLE void updateAll();
+    Q_INVOKABLE void updateMod(int row);
+    Q_INVOKABLE void openUpdateDialog();                 // fluxo antigo com diálogos (reserva)
+    int updateCount() const;
+    int unknownCount() const;
+    QString updatesCheckedText() const;
+    QObject* updateWatcher() const;
+    QObject* applyWatcher() const;
+    QString mcVersion() const;
+    QString loaderName() const;
+    bool hasModLoader() const;
     Q_INVOKABLE QString copyWorld(int row);              // devolve o nome da cópia (vazio = falhou)
     Q_INVOKABLE void refreshGameState();
 
@@ -171,12 +194,14 @@ class InstanceData : public QObject {
     void activeChanged();
     void gameStateChanged();
     void javasChanged();
+    void updatesChanged();
     void message(const QString& text);
 
    private:
     MinecraftInstance* mc() const;
     void readJavas();
     void attach();
+    void syncUpdates();
     void watch(bool on);
     QString m_id;
     QPointer<BaseInstance> m_inst;

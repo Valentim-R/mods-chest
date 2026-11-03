@@ -21,8 +21,10 @@
 #include "Application.h"
 #include "BaseInstance.h"
 #include "DesktopServices.h"
+#include "FileSystem.h"
 #include "InstanceList.h"
 #include "InstanceData.h"
+#include "Discover.h"
 #include "LibraryModel.h"
 #include "SmoothGradient.h"
 #include "MMCTime.h"
@@ -318,7 +320,14 @@ bool QmlUi::show()
         qmlRegisterType<SmoothGradient>("PrismFork", 1, 0, "SmoothGradient");
         qmlRegisterType<InstanceData>("PrismFork", 1, 0, "InstanceData");
         qmlRegisterUncreatableType<ResourceListModel>("PrismFork", 1, 0, "ResourceListModel", "vem do InstanceData");
+        // [descobrir] busca/instalação de modpacks e mods
+        qmlRegisterType<SearchModel>("PrismFork", 1, 0, "SearchModel");
+        qmlRegisterType<DownloadQueue>("PrismFork", 1, 0, "DownloadQueue");
+        qmlRegisterUncreatableType<ProjectInfo>("PrismFork", 1, 0, "ProjectInfo", "vem do SearchModel.open()");
+        qmlRegisterUncreatableType<TaskWatcher>("PrismFork", 1, 0, "TaskWatcher", "vem das tarefas");
         m_engine = new QQmlApplicationEngine(this);
+        // imagens da internet (logos, galerias) com cache em disco na pasta de dados
+        m_engine->setNetworkAccessManagerFactory(new CachedNetworkFactory(FS::PathCombine(APPLICATION->dataRoot(), "cache", "qmlui-net")));
         m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
         m_engine->addImageProvider("packicon", new PackIconProvider);
         auto ctx = m_engine->rootContext();
@@ -326,6 +335,7 @@ bool QmlUi::show()
         auto bridge = new QmlBridge(this);
         ctx->setContextProperty("Launcher", bridge);
         ctx->setContextProperty("Library", new LibraryModel(this));
+        ctx->setContextProperty("Installs", InstallCenter::instance());
         m_engine->load(QUrl("qrc:/qmlui/Main.qml"));
         if (m_engine->rootObjects().isEmpty()) {
             qCritical() << "QML UI: falhou ao carregar Main.qml, voltando pra interface antiga";
