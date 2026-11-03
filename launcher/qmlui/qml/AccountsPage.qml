@@ -10,6 +10,7 @@ FocusScope {
     property string selKey: ""
     property string removeId: ""
     property string removeSkinKey: ""
+    property alias skins: skins
     readonly property var sel: {
         skins.count;  // depende da lista
         var i = skins.indexOfKey(selKey);
@@ -72,12 +73,12 @@ FocusScope {
                     visible: skins.ready && !!page.sel.key
                     Column {
                         spacing: 8
-                        Pixel { width: 112; height: 224; source: skins.ready && page.sel.key ? skins.viewUrl(page.sel.key, "front", page.sel.model, page.sel.capeId || "") : "" }
+                        Pixel { width: 112; height: 224; source: { skins.capes; return skins.ready && page.sel.key ? skins.viewUrl(page.sel.key, "front", page.sel.model, page.sel.capeId || "") : ""; } }
                         T { anchors.horizontalCenter: parent.horizontalCenter; text: "frente"; font.pixelSize: 10; color: Theme.c.onSurfaceVariant }
                     }
                     Column {
                         spacing: 8
-                        Pixel { width: 112; height: 224; source: skins.ready && page.sel.key ? skins.viewUrl(page.sel.key, "back", page.sel.model, page.sel.capeId || "") : "" }
+                        Pixel { width: 112; height: 224; source: { skins.capes; return skins.ready && page.sel.key ? skins.viewUrl(page.sel.key, "back", page.sel.model, page.sel.capeId || "") : ""; } }
                         T { anchors.horizontalCenter: parent.horizontalCenter; text: "costas"; font.pixelSize: 10; color: Theme.c.onSurfaceVariant }
                     }
                 }
