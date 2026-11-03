@@ -500,6 +500,13 @@ void InstanceData::attach()
     m_shots->setFolder(m_inst ? FS::PathCombine(m_inst->gameRoot(), "screenshots") : QString());
     refreshGameState();
     syncUpdates();
+    // versão/loader podem chegar depois (perfil resolvido em segundo plano)
+    if (m) {
+        auto* prof = m->getPackProfile();
+        disconnect(prof, nullptr, this, nullptr);
+        connect(prof, &QAbstractItemModel::modelReset, this, &InstanceData::profileChanged);
+    }
+    emit profileChanged();
 }
 
 void InstanceData::syncUpdates()

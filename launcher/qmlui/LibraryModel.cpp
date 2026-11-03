@@ -3,7 +3,10 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QPointer>
 #include <QRegularExpression>
+#include <QSet>
+#include <QTimer>
 
 #include "ArtCache.h"
 
@@ -166,8 +169,33 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
     if (!mc)
         return {};
     auto profile = mc->getPackProfile();
-    if (profile->getComponentVersion("net.minecraft").isEmpty())
-        profile->reload(Net::Mode::Offline);  // mesmo truque do getStatusbarDescription() do motor
+    if (profile->getComponentVersion("net.minecraft").isEmpty()) {
+        // mesmo truque do getStatusbarDescription() do motor (uma vez por instância, senão vira laço com o dataChanged)
+        static QSet<QString> s_offline;
+        static QSet<QString> s_online;
+        const QString id = inst->id();
+        if (!s_offline.contains(id)) {
+            s_offline.insert(id);
+            profile->reload(Net::Mode::Offline);
+        }
+        // [descobrir] modpack recém-instalado (ex.: CurseForge) chega sem os dados em cache no mmc-pack.json:
+        // resolve uma vez pela internet (igual ao 1º Jogar) e atualiza a lista depois
+        if (profile->getComponentVersion("net.minecraft").isEmpty() && !s_online.contains(id)) {
+            s_online.insert(id);
+            QPointer<LibraryModel> self(const_cast<LibraryModel*>(this));
+            QPointer<PackProfile> prof(profile);
+            QTimer::singleShot(0, self, [self, prof] {
+                if (!self || !prof)
+                    return;
+                prof->reload(Net::Mode::Online);
+                for (int ms : { 3000, 8000 })
+                    QTimer::singleShot(ms, self, [self] {
+                        if (self && self->rowCount() > 0)
+                            emit self->dataChanged(self->index(0, 0), self->index(self->rowCount() - 1, 0));
+                    });
+            });
+        }
+    }
     switch (role) {
         case McVersionRole:
             return profile->getComponentVersion("net.minecraft");

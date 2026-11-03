@@ -142,10 +142,10 @@ class InstanceData : public QObject {
     Q_PROPERTY(QString updatesCheckedText READ updatesCheckedText NOTIFY updatesChanged)
     Q_PROPERTY(QObject* updateWatcher READ updateWatcher NOTIFY updatesChanged)  // checando (ou nulo)
     Q_PROPERTY(QObject* applyWatcher READ applyWatcher NOTIFY updatesChanged)    // atualizando (ou nulo)
-    Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY instanceChanged)
-    Q_PROPERTY(QString loaderName READ loaderName NOTIFY instanceChanged)
-    Q_PROPERTY(bool hasModLoader READ hasModLoader NOTIFY instanceChanged)
-    Q_PROPERTY(QString loaderFilter READ loaderFilter NOTIFY instanceChanged)  // "neoforge,forge" (loaders aceitos)
+    Q_PROPERTY(QString mcVersion READ mcVersion NOTIFY profileChanged)
+    Q_PROPERTY(QString loaderName READ loaderName NOTIFY profileChanged)
+    Q_PROPERTY(bool hasModLoader READ hasModLoader NOTIFY profileChanged)
+    Q_PROPERTY(QString loaderFilter READ loaderFilter NOTIFY profileChanged)  // "neoforge,forge" (loaders aceitos)
    public:
     explicit InstanceData(QObject* parent = nullptr);
     ~InstanceData() override;
@@ -197,6 +197,7 @@ class InstanceData : public QObject {
     void gameStateChanged();
     void javasChanged();
     void updatesChanged();
+    void profileChanged();
     void message(const QString& text);
 
    private:

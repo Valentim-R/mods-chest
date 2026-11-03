@@ -1426,8 +1426,11 @@ void DownloadQueue::confirm()
         if (!it.enabled)
             continue;
         auto* folder = folderFor(it.kind);
-        if (!folder)
+        if (!folder) {
+            if (it.kind == "datapack")
+                emit message(tr("Data packs vão dentro de um mundo: crie um mundo nesta instância primeiro."));
             continue;
+        }
         auto ver = it.version;
         auto dl = makeShared<ResourceDownloadTask>(it.pack, ver, folder, indexed, it.dependency ? "dependency" : "standalone");
         tasks->addTask(dl);
