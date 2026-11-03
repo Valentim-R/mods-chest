@@ -27,12 +27,16 @@ FocusScope {
         onMessage: (text) => page.toast(text)
     }
 
+    InstanceExtras { id: extras; instanceId: page.info.instanceId || "" }
+
     readonly property var tabs: [
         { id: "mods", label: "Mods", n: inst.mods.total },
         { id: "shaders", label: "Shaders", n: inst.shaders.total },
         { id: "resourcepacks", label: "Resource packs", n: inst.resourcePacks.total },
         { id: "worlds", label: "Mundos", n: inst.worlds.count },
         { id: "shots", label: "Prints", n: inst.screenshots.count },
+        { id: "log", label: "Log", n: -1 },
+        { id: "notes", label: "Notas", n: -1 },
         { id: "settings", label: "Configurações", n: -1 }
     ]
 
@@ -339,6 +343,18 @@ FocusScope {
                 visible: page.tabId === "shots"
                 idata: inst
                 onView: (i) => page.viewing = i
+            }
+            LogTab {
+                anchors.fill: parent
+                visible: page.tabId === "log"
+                extras: extras
+                onToast: (m) => page.toast(m)
+            }
+            NotesTab {
+                anchors.fill: parent
+                visible: page.tabId === "notes"
+                extras: extras
+                onToast: (m) => page.toast(m)
             }
             SettingsTab {
                 anchors.fill: parent
