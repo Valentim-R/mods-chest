@@ -31,15 +31,16 @@ bool QmlTasks::run(Task::Ptr task, const QString& title, std::function<void(bool
 
     auto t = task.get();
     // [prism-fork] frase clara em vez de "Executando tarefa 5 de 5"
-    if (!m_friendly)
+    if (!m_friendly) {
         m_friendly = new FriendlyStatus(this);
+        connect(m_friendly, &FriendlyStatus::changed, this, [this](const QString& s) {
+            if (!m_task || s.isEmpty())
+                return;
+            m_status = s;
+            emit changed();
+        });
+    }
     m_friendly->watch(t);
-    connect(m_friendly, &FriendlyStatus::changed, this, [this](const QString& s) {
-        if (!m_task)
-            return;
-        m_status = s;
-        emit changed();
-    }, Qt::UniqueConnection);
     connect(t, &Task::details, this, [this](QString s) {
         m_details = s;
         emit changed();
