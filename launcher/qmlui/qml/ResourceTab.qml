@@ -120,7 +120,7 @@ Item {
                             if (!row.isEnabled) p.push("desligado");
                             if (tab.kind === "mods" && row.authors) p.push(row.authors);
                             if (tab.kind !== "mods" && row.description) p.push(row.description);
-                            if (p.length === 0) p.push(row.fileName);
+                            if (p.length === 0) p.push(tab.kind === "shaders" ? (/\.zip$/i.test(row.fileName) ? "arquivo .zip" : "pasta") : row.fileName);
                             return p.join("  ·  ");
                         }
                     }

@@ -468,6 +468,7 @@ Window {
     // conta
     Rectangle {
         id: acct
+        visible: !(win.pageOpen && instPage.viewing >= 0)
         z: 3
         anchors { right: parent.right; rightMargin: 24; top: parent.top; topMargin: 14 }
         height: 44

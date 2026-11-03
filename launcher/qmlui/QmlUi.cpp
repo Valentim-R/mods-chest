@@ -10,6 +10,7 @@
 #include <QQmlApplicationEngine>
 #include <QDialog>
 #include <QQmlContext>
+#include <QQmlExpression>
 #include <QQmlEngine>
 #include <QQuickImageProvider>
 #include <QQuickWindow>
@@ -348,6 +349,16 @@ bool QmlUi::show()
                 if (ok)
                     if (auto page = m_window->findChild<QObject*>("instPage"))
                         page->setProperty("viewing", view);
+            });
+        }
+        //   PRISMFORK_TEST_JS=<expressão>      -> roda uma expressão JS no contexto da janela após 2,5 s (testes)
+        if (auto js = qEnvironmentVariable("PRISMFORK_TEST_JS"); !js.isEmpty()) {
+            QTimer::singleShot(2500, this, [this, js] {
+                if (!m_window)
+                    return;
+                QQmlExpression expr(qmlContext(m_window), m_window, js);
+                auto result = expr.evaluate();
+                qDebug() << "QML UI test js:" << js << "->" << result << (expr.hasError() ? expr.error().toString() : QString());
             });
         }
         if (auto shot = qEnvironmentVariable("PRISMFORK_SNAPSHOT"); !shot.isEmpty()) {

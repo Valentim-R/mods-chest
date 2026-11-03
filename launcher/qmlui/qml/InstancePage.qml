@@ -10,6 +10,7 @@ FocusScope {
     property var pal: [Theme.c.primaryContainer, Theme.c.primary]
     property string tabId: "mods"
     property int viewing: -1             // print aberto em tela cheia (-1 = nenhum)
+    property alias instData: inst
     signal back()
     signal toast(string msg)
 
