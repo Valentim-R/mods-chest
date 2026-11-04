@@ -51,6 +51,8 @@ ln -sf share/applications/$APPID.desktop "$A/$APPID.desktop"
 ln -sf share/icons/hicolor/256x256/apps/$APPID.png "$A/$APPID.png"
 ln -sf $APPID.png "$A/.DirIcon"
 ln -sf $APPID.metainfo.xml "$A/share/metainfo/$APPID.appdata.xml"
+# o binário real roda de shared/bin, então o Prism procura jars/regras em shared/share: aponta pro share do AppDir
+ln -sfn ../share "$A/shared/share"
 mv "$A/sharun" "$A/AppRun"
 chmod 0755 "$A"
 
