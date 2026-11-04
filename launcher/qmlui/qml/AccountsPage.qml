@@ -264,7 +264,6 @@ FocusScope {
                     Btn {
                         text: "+ Conta offline"
                         onClicked: {
-                            if (!Accounts.anyValid) { page.toast("Primeiro entre com uma conta Microsoft que tenha o Minecraft."); return; }
                             offName.text = ""; offErr.text = ""; offlineModal.show(); offName.input.forceActiveFocus();
                         }
                     }

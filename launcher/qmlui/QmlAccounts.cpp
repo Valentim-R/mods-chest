@@ -89,7 +89,11 @@ QmlAccounts::QmlAccounts(QObject* parent) : QAbstractListModel(parent)
 
 QmlAccounts::~QmlAccounts()
 {
-    cancelLogin();
+    // Fechando o app com login pela metade: só solta o login, sem abort().
+    // Nessa hora a parte de rede já foi destruída e o abort() derrubava o app (SIGSEGV).
+    for (auto flow : { m_browserFlow, m_deviceFlow })
+        if (flow)
+            flow->disconnect(this);
 }
 
 void QmlAccounts::reset()
@@ -232,8 +236,6 @@ QString QmlAccounts::addOffline(const QString& rawName)
     auto name = rawName.trimmed();
     // mesmas regras do ChooseOfflineNameDialog do Prism: 3 a 16 letras/números/_
     static const QRegularExpression valid("^[a-zA-Z0-9_]{3,16}$");
-    if (!anyValid())
-        return tr("Primeiro entre com uma conta Microsoft que tenha o Minecraft (regra da Mojang/Prism).");
     if (!valid.match(name).hasMatch())
         return tr("Nome inválido: use de 3 a 16 letras, números ou _ (sem espaço nem acento).");
     if (APPLICATION->accounts()->getAccountByProfileName(name))
@@ -252,8 +254,8 @@ QString QmlAccounts::addOffline(const QString& rawName)
 
 QString QmlAccounts::loginLinkFull() const
 {
-    if (m_loginLink == "https://www.microsoft.com/link" && !m_loginCode.isEmpty())
-        return m_loginLink + "?otc=" + m_loginCode;
+    // Sem "?otc=código": com o código já no link a Microsoft dá erro
+    // "first party application ... invalid_request". A pessoa digita o código na página.
     return m_loginLink;
 }
 
