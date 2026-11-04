@@ -84,8 +84,29 @@ QProcessEnvironment CleanEnviroment()
 #endif
         "QT_PLUGIN_PATH", "QT_FONTPATH"
     };
+#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
+    // [modschest] Dentro do AppImage (sharun) o launcher recebe variáveis que só servem pra ele (caminhos do AppDir em PATH,
+    // XDG_DATA_DIRS, GSETTINGS_SCHEMA_DIR, tema do Qt, etc.). O jogo (Java/GLFW/OpenGL) não deve herdar isso: tira tudo.
+    const QString appDir = rawenv.value("SHARUN_DIR");
+    const bool inAppImage = !appDir.isEmpty() || !rawenv.value("APPIMAGE").isEmpty();
+    if (inAppImage) {
+        ignored << "SHARUN_DIR" << "APPDIR" << "APPIMAGE" << "ARGV0" << "OWD" << "GIO_LAUNCH_DESKTOP" << "QML_IMPORT_PATH"
+                << "QML2_IMPORT_PATH" << "QT_QPA_PLATFORMTHEME" << "QT_QPA_PLATFORM" << "APPIMAGE_EXTRACT_AND_RUN";
+    }
+    auto dropAppDirEntries = [&](const QString& value) {
+        QStringList kept;
+        for (auto& e : value.split(':', Qt::SkipEmptyParts))
+            if ((appDir.isEmpty() || !(e == appDir || e.startsWith(appDir + "/"))) && !e.startsWith("/run/opengl-driver") && !e.startsWith("/run/current-system"))
+                kept << e;
+        return kept.join(':');
+    };
+#endif
     for (auto key : rawenv.keys()) {
         auto value = rawenv.value(key);
+#if defined(Q_OS_LINUX) || defined(Q_OS_FREEBSD) || defined(Q_OS_OPENBSD)
+        if (inAppImage && (key == "PATH" || key == "XDG_DATA_DIRS" || key == "GSETTINGS_SCHEMA_DIR" || key == "XDG_CONFIG_DIRS"))
+            value = dropAppDirEntries(value);
+#endif
         // filter out dangerous java crap
         if (ignored.contains(key)) {
             qDebug() << "Env: ignoring" << key << value;
