@@ -87,8 +87,8 @@ FocusScope {
                     visible: page.section === "look"
                     FormLine {
                         label: "Tema"
-                        hint: "Sempre escuro. No Linux com Caelestia, as cores seguem o papel de parede."
-                        T { text: Theme.fromCaelestia ? "Escuro · cores do Caelestia" : "Escuro · cores padrão"; color: Theme.c.onSurfaceVariant }
+                        hint: "Segue as cores do sistema. No Linux com Caelestia, claro ou escuro, como o seu papel de parede."
+                        T { text: Theme.fromCaelestia ? "Cores do Caelestia (claro ou escuro)" : "Cores padrão (escuro)"; color: Theme.c.onSurfaceVariant }
                     }
                     FormLine {
                         label: "Tamanho das capas"

@@ -139,8 +139,8 @@ void QmlTheme::reload()
     if (f.open(QIODevice::ReadOnly)) {
         auto doc = QJsonDocument::fromJson(f.readAll());
         auto colours = doc.object().value("colours").toObject();
-        // só aceita esquema escuro (o Ramon quer sempre tema escuro)
-        if (!colours.isEmpty() && doc.object().value("mode").toString("dark") == "dark") {
+        // segue 100% o esquema do Caelestia (claro ou escuro)
+        if (!colours.isEmpty()) {
             for (auto it = colours.begin(); it != colours.end(); ++it) {
                 QColor c("#" + it.value().toString());
                 if (c.isValid())
