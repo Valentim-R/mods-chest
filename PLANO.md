@@ -156,11 +156,11 @@ Branch `ui-nova` em `upstream/` (commits por parte, autor Ramon Valentim). Base 
   bytecode 8 roda em qualquer Java que o Minecraft usa). Sem isso o NewLaunch.jar não sai e o jogo não abre.
 
 ### Como rodar (seguro)
-`~/Projetos/prism-fork/rodar-fork.sh` → sempre `-d ~/Projetos/prism-fork/dados-teste`, `XDG_DATA_HOME`/`XDG_CACHE_HOME` dentro dela,
+`~/Projetos/andamento/prism-fork/rodar-fork.sh` → sempre `-d ~/Projetos/andamento/prism-fork/dados-teste`, `XDG_DATA_HOME`/`XDG_CACHE_HOME` dentro dela,
 e recusa se a pasta for a real (`~/.local/share/PrismLauncher`). `--classico` abre a interface antiga na mesma pasta.
 Pasta de teste: cópia (reflink, btrfs, não ocupa espaço extra) do ATM10 To the Sky sem a linha de Java fixo da pasta real,
 + "Vanilla 1.21.4" e "Fabric 1.21.1" criadas à mão (só config, o Prism baixa o resto ao jogar).
-Compilar: `cd ~/Projetos/prism-fork/build && nice ninja -j8` (reconfigura sozinho). Binário: `build/prismfork` (não `build/launcher/`).
+Compilar: `cd ~/Projetos/andamento/prism-fork/build && nice ninja -j8` (reconfigura sozinho). Binário: `build/prismfork` (não `build/launcher/`).
 Java da pasta de teste: `JavaPath=/usr/lib/jvm/java-21-openjdk/bin/java` no `dados-teste/prismlauncher.cfg` (este build tem o
 baixador de Java desligado; sem JavaPath o assistente inicial aparece sempre).
 
@@ -261,7 +261,7 @@ O que foi feito:
 
 ## Para quem for fazer a Etapa 2 (página da instância) — resumo
 **Onde está tudo**
-- Código: `~/Projetos/prism-fork/upstream`, branch `ui-nova` (base: tag 11.1.1). Tudo que é novo fica em `launcher/qmlui/`:
+- Código: `~/Projetos/andamento/prism-fork/upstream`, branch `ui-nova` (base: tag 11.1.1). Tudo que é novo fica em `launcher/qmlui/`:
   - `QmlUi.cpp/.h`: janela QML, `QmlTheme` (objeto `Theme`, cores Caelestia/fallback, fonte), `QmlBridge` (objeto `Launcher`:
     play/stop/openInstance/openFolder/openClassic/openSettings/openAccounts, conta, total jogado, `selectedId`),
     provedor `image://instanceicon/<iconKey>`, `DialogParenter` (diálogos Widgets flutuam como filhos), ganchos de teste.
@@ -280,13 +280,13 @@ O que foi feito:
   (Q_INVOKABLE que devolve modelos da instância). Manter os botões que ainda não existirem abrindo a página antiga.
 
 **Compilar**
-`cd ~/Projetos/prism-fork/build && nice ninja -j8` (já configurado; reconfigura sozinho ao mudar CMake). Binário `build/prismfork`.
+`cd ~/Projetos/andamento/prism-fork/build && nice ninja -j8` (já configurado; reconfigura sozinho ao mudar CMake). Binário `build/prismfork`.
 Arquivo novo de C++: adicionar em `QMLUI_SOURCES` no `launcher/CMakeLists.txt`. QML novo: adicionar no `qmlui.qrc`.
 Pegadinhas: defines do qmlui precisam ser PUBLIC (PCH); qrc precisa do `Q_INIT_RESOURCE(qmlui)` (já feito); `-Werror` ligado.
 Checagem rápida de QML: `/usr/lib/qt6/bin/qmllint -I launcher/qmlui/qml launcher/qmlui/qml/Main.qml`.
 
 **Testar (sem atrapalhar o Ramon)**
-- Sempre `~/Projetos/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real; recusa a pasta do Prism). Conta do Ramon já logada lá.
+- Sempre `~/Projetos/andamento/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real; recusa a pasta do Prism). Conta do Ramon já logada lá.
 - Print sem abrir janela: `PRISMFORK_SNAPSHOT=/tmp/x.png QT_QPA_PLATFORM=offscreen timeout 8 ./rodar-fork.sh`.
   Atenção: offscreen usa renderizador por software (sem MultiEffect: cantos das capas ficam retos; o resto é fiel).
   Janela real só se o Ramon não estiver usando o PC (ele joga; não roubar foco). Fechar pelo PID (`pgrep -x prismfork`), nunca por hyprctl.
@@ -346,9 +346,9 @@ Volta com "← Biblioteca", clique no logo ou Esc. Troca de tela = fade curto (B
 
 ## Etapa Descobrir — feito (2026-11-03, Isaura)
 
-Worktree `~/Projetos/prism-fork/wt-descobrir` (branch `ui-descobrir`, saiu de `ui-nova` 29fd668), build em
-`~/Projetos/prism-fork/build-descobrir`, pasta de teste `dados-teste-descobrir` (+ `dados-teste-atm` só pro teste do ATM10).
-Script: `~/Projetos/prism-fork/rodar-descobrir.sh` (igual ao `rodar-fork.sh`, mas roda por um link `isaura-prism-link`
+Worktree `~/Projetos/andamento/prism-fork/wt-descobrir` (branch `ui-descobrir`, saiu de `ui-nova` 29fd668), build em
+`~/Projetos/andamento/prism-fork/build-descobrir`, pasta de teste `dados-teste-descobrir` (+ `dados-teste-atm` só pro teste do ATM10).
+Script: `~/Projetos/andamento/prism-fork/rodar-descobrir.sh` (igual ao `rodar-fork.sh`, mas roda por um link `isaura-prism-link`
 pra outro teste não matar este com `pkill prismfork`).
 
 ### C++ novo (`launcher/qmlui/`)
@@ -423,9 +423,9 @@ Mudanças em arquivos existentes (pequenas, marcadas `[descobrir]`): `Main.qml` 
 
 ## Etapa Contas/Nova/Config — feito (2026-11-03, Bartolomeu)
 
-Worktree `~/Projetos/prism-fork/wt-contas` (branch `ui-contas`, saiu do `ui-nova` 29fd668), build em `~/Projetos/prism-fork/build-contas`
+Worktree `~/Projetos/andamento/prism-fork/wt-contas` (branch `ui-contas`, saiu do `ui-nova` 29fd668), build em `~/Projetos/andamento/prism-fork/build-contas`
 (`-DLauncher_ENABLE_JAVA_DOWNLOADER=ON -DBUILD_TESTING=OFF`; compilar: `cd build-contas && nice ninja -j6 prismfork`),
-pasta de teste própria `~/Projetos/prism-fork/dados-teste-contas` (cópia da `dados-teste`).
+pasta de teste própria `~/Projetos/andamento/prism-fork/dados-teste-contas` (cópia da `dados-teste`).
 Rodar offscreen: `XDG_DATA_HOME=$D/.xdg/data XDG_CACHE_HOME=$D/.xdg/cache QT_QPA_PLATFORM=offscreen build-contas/prismfork -d $D`
 (o `rodar-fork.sh` aponta pro `build/` principal; dá pra usar trocando `BIN`).
 
@@ -510,7 +510,7 @@ Capas da prateleira seguem `Prefs.coverSize` (132x170 / 168x215 / 200x256); novi
 `ui-descobrir` e `ui-contas` juntados no `ui-nova` (merges `ae8465a` e `f9fdb2a`). Conflitos: `Main.qml` (o Descobrir virou
 mais uma tela do sistema `screen` do Bartolomeu: `screen === "discover"`), `QmlUi.cpp`, `launcher/CMakeLists.txt`, `qmlui.qrc`
 (ficaram os dois lados) e este PLANO (seções dos dois). O cartão de instalação fica em cima do cartão de tarefas quando os dois aparecem.
-Os PLANO.md dos worktrees continuam lá (o Ramon decide se apaga os worktrees); este é o oficial. `~/Projetos/prism-fork/PLANO.md`
+Os PLANO.md dos worktrees continuam lá (o Ramon decide se apaga os worktrees); este é o oficial. `~/Projetos/andamento/prism-fork/PLANO.md`
 (fora do git) é a versão antiga até a Etapa 2; tudo dele está aqui.
 
 **Build principal**: `build/` agora com `-DLauncher_ENABLE_JAVA_DOWNLOADER=ON` (baixar Java testado: Java 21 "baixado aqui").
@@ -564,11 +564,11 @@ opcionais (exemplo), nova instância Vanilla, Conta e skin, todas as seções da
 - Seletores de arquivo são os do sistema (portal no Linux) — isso fica.
 
 ### Versão Windows — gerada (2026-11-03, cross-compile no Linux, sem instalar nada no sistema)
-Resultado: **`~/Projetos/prism-fork/PrismFork-windows.zip`** (51 MB; pasta portátil `PrismFork/`, com `portable.txt` = dados ficam
+Resultado: **`~/Projetos/andamento/prism-fork/PrismFork-windows.zip`** (51 MB; pasta portátil `PrismFork/`, com `portable.txt` = dados ficam
 dentro da pasta, não mistura com Prism instalado no PC do amigo). Testado no Wine (prefixo separado `~/.cache/prismfork-wine`, sem
 display, `-platform offscreen`): abre na interface nova, sem conta vai pra "Conta e skin", Nova instância lista versões, Descobrir busca
 no Modrinth, fonte JetBrains Mono embutida. NÃO testado em Windows de verdade (SmartScreen vai reclamar: exe sem assinatura).
-Como foi feito (tudo em `~/Projetos/prism-fork/windows/`, cópia dos scripts em `packaging/windows-cross/`):
+Como foi feito (tudo em `~/Projetos/andamento/prism-fork/windows/`, cópia dos scripts em `packaging/windows-cross/`):
 1. Compilador: `mingw-w64-gcc` do Arch (já instalado, UCRT). Qt 6.12 + libs pra Windows = pacotes prontos do **MSYS2 ucrt64** baixados
    e extraídos em `windows/sysroot/` (`resolver.py` lê o índice `ucrt64.db` e resolve dependências; lista em `lista.txt`).
    O Qt do MSYS2 é 6.12.0, igual ao do sistema, então moc/rcc/qmlcachegen do sistema servem (`QT_HOST_PATH=/usr`).
@@ -586,7 +586,7 @@ Como foi feito (tudo em `~/Projetos/prism-fork/windows/`, cópia dos scripts em 
 
 ### Versão Linux
 - Atalho do usuário `~/.local/share/applications/prismfork.desktop` ("Prism Fork", ícone do Prism, classe `prismfork`) que roda
-  `~/Projetos/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real). Não registra esquemas/links.
+  `~/Projetos/andamento/prism-fork/rodar-fork.sh` (pasta `dados-teste`, nunca a real). Não registra esquemas/links.
 - O binário é o `build/prismfork` (usa o Qt do sistema). AppImage não foi feito: pra mandar pra outra pessoa no Linux, o caminho é
   linuxdeploy + plugin Qt (baixar as ferramentas) ou o CI do Prism (já gera AppImage).
 
@@ -623,11 +623,11 @@ Obs.: `rodar-fork.sh` recria `dados-teste` vazia se for usado de novo.
 ### Linux: AppImage (`ModsChest-x86_64.AppImage`)
 Mesmo método do CI do Prism: o **sharun** copia TODAS as bibliotecas pra dentro, inclusive a glibc e o carregador, então
 o AppImage roda em distros mais velhas que a do PC que compilou. Script: `packaging/linux/montar-appimage.sh`.
-1. Ferramentas (binários oficiais, só uma vez) em `~/Projetos/prism-fork/ferramentas/`:
+1. Ferramentas (binários oficiais, só uma vez) em `~/Projetos/andamento/prism-fork/ferramentas/`:
    `curl -L -o sharun https://github.com/VHSgunzo/sharun/releases/latest/download/sharun-x86_64-aio` e o
    `mkappimage-*-x86_64.AppImage` da release `continuous` de `github.com/DioEgizio/go-appimage` (salvar como `mkappimage`); `chmod +x` nos dois.
-2. Compilar: `cd ~/Projetos/prism-fork/build && nice ninja -j8` (Release, baixador de Java ON, nome modschest — ver acima).
-3. `~/Projetos/prism-fork/upstream/packaging/linux/montar-appimage.sh` → `~/Projetos/prism-fork/entrega/linux/ModsChest-x86_64.AppImage`
+2. Compilar: `cd ~/Projetos/andamento/prism-fork/build && nice ninja -j8` (Release, baixador de Java ON, nome modschest — ver acima).
+3. `~/Projetos/andamento/prism-fork/upstream/packaging/linux/montar-appimage.sh` → `~/Projetos/andamento/prism-fork/entrega/linux/ModsChest-x86_64.AppImage`
    (~66 MB). Ele instala o build num AppDir (`entrega/trabalho/AppDir`), roda `sharun lib4bin` com os plugins do Qt escolhidos
    (xcb, wayland, offscreen, imagens, svg, TLS, portal de arquivos — sem temas do KDE/GTK/qtengine) e os módulos QML
    (QtQml, QtQuick, Window, Effects, Shapes, Layouts), escreve o `.env` (`QML_IMPORT_PATH`, portal) e chama o mkappimage.
@@ -644,7 +644,7 @@ o AppImage roda em distros mais velhas que a do PC que compilou. Script: `packag
   (Icon = o png extraído, `StartupWMClass=ModsChest`), mais `desinstalar.sh`.
 
 ### Windows: zip portátil (`ModsChest-windows.zip`)
-Scripts em `packaging/windows-cross/` (cópia de trabalho em `~/Projetos/prism-fork/windows/scripts/`). Detalhes na seção
+Scripts em `packaging/windows-cross/` (cópia de trabalho em `~/Projetos/andamento/prism-fork/windows/scripts/`). Detalhes na seção
 "Versão Windows — gerada" acima. Resumo:
 1. Uma vez: sysroot do MSYS2 (`resolver.py ucrt64.db <pacotes>` → baixar a lista de `repo.msys2.org/mingw/ucrt64/` → extrair em
    `windows/sysroot/`). O Qt do MSYS2 precisa ser da MESMA versão do Qt do sistema (hoje 6.12.0); se o Arch atualizar o Qt, baixar o
@@ -656,9 +656,9 @@ Scripts em `packaging/windows-cross/` (cópia de trabalho em `~/Projetos/prism-f
    (o `windows/build` atual ainda está com o nome antigo no cache: passar esses dois `-D` ou recriar a pasta).
 3. `cd windows/build && nice ninja -j10`.
 4. `windows/scripts/empacotar.sh` (use a versão de `packaging/windows-cross/`, que já usa os nomes novos) →
-   `~/Projetos/prism-fork/entrega/windows/ModsChest-windows.zip`, pasta `ModsChest/` com `portable.txt` (dados ficam na pasta).
+   `~/Projetos/andamento/prism-fork/entrega/windows/ModsChest-windows.zip`, pasta `ModsChest/` com `portable.txt` (dados ficam na pasta).
 5. Testar no Wine sem janela: prefixo próprio, `WINEDLLOVERRIDES="winemenubuilder.exe=d;mscoree=;mshtml="`, sem `DISPLAY`/`WAYLAND_DISPLAY`,
    `wine modschest.exe -platform offscreen` (o Wine não repassa `QT_QPA_PLATFORM`), roteiro com caminhos `Z:/tmp/...`.
    ATENÇÃO: mesmo com o override, o Wine criou `wine-extension-*.desktop` e ícones na 1ª vez → conferir `~/.local/share/applications`
    e mandar pra lixeira depois.
-- O `PrismFork-windows.zip` antigo (nome antigo) continua em `~/Projetos/prism-fork/`; o zip com nome novo NÃO foi gerado.
+- O `PrismFork-windows.zip` antigo (nome antigo) continua em `~/Projetos/andamento/prism-fork/`; o zip com nome novo NÃO foi gerado.

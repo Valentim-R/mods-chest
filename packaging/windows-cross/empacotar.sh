@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Monta a pasta portátil do Mod's Chest pra Windows a partir do build cruzado e gera ModsChest-windows.zip.
-# Uso: ~/Projetos/prism-fork/windows/scripts/empacotar.sh
+# Uso: ~/Projetos/andamento/prism-fork/windows/scripts/empacotar.sh
 set -euo pipefail
 W="$(cd "$(dirname "$0")/.." && pwd)"
 SYS="$W/sysroot/ucrt64"

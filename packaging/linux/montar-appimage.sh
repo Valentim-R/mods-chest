@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Monta o AppImage do Mod's Chest a partir do build/ (mesmo método do CI do Prism: sharun embute TODAS as bibliotecas,
-# inclusive a glibc, então roda em distros antigas). Ferramentas oficiais em ~/Projetos/prism-fork/ferramentas (sharun, mkappimage).
+# inclusive a glibc, então roda em distros antigas). Ferramentas oficiais em ~/Projetos/andamento/prism-fork/ferramentas (sharun, mkappimage).
 # Uso: montar-appimage.sh [build_dir] [saída.AppImage]
 set -euo pipefail
-P="$HOME/Projetos/prism-fork"
+P="$HOME/Projetos/andamento/prism-fork"
 BUILD="${1:-$P/build}"
 OUT="${2:-$P/entrega/linux/ModsChest-x86_64.AppImage}"
 T="$P/ferramentas"
