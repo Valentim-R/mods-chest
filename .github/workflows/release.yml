@@ -36,13 +36,9 @@ jobs:
           echo "VERSION=$tag_name" >> $GITHUB_ENV
       - name: Package artifacts properly
         run: |
-          tar_name() { mv "ModsChest-$1"*/ModsChest-portable.tar.gz "ModsChest-$1-${VERSION}.tar.gz"; }
-          tar_name Linux-Qt6-Portable
-          tar_name Linux-aarch64-Qt6-Portable
-          for arch in x86_64 aarch64; do
-            mv ModsChest-*.AppImage/ModsChest-*-$arch.AppImage ModsChest-Linux-$arch.AppImage
-            mv ModsChest-*.AppImage.zsync/ModsChest-*-$arch.AppImage.zsync ModsChest-Linux-$arch.AppImage.zsync
-          done
+          mv ModsChest-Linux-Qt6-Portable*/ModsChest-portable.tar.gz "ModsChest-Linux-Qt6-Portable-${VERSION}.tar.gz"
+          mv ModsChest-*.AppImage/ModsChest-*-x86_64.AppImage ModsChest-Linux-x86_64.AppImage
+          mv ModsChest-*.AppImage.zsync/ModsChest-*-x86_64.AppImage.zsync ModsChest-Linux-x86_64.AppImage.zsync
 
           # Windows: o nome do arquivo tem que conter o BUILD_ARTIFACT (sem -Qt6) e "Portable" quando for o portátil
           for d in ModsChest-Windows-*/; do
