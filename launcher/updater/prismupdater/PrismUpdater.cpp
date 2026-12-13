@@ -43,6 +43,12 @@
 #include <filesystem>
 namespace fs = std::filesystem;
 
+// [prism-fork] as tags do Mod's Chest são "v1.2.3"; a comparação de versão precisa só do número
+static QString withoutTagPrefix(const QString& tag)
+{
+    return tag.startsWith('v') ? tag.mid(1) : tag;
+}
+
 #include "DesktopServices.h"
 
 #include "updater/prismupdater/UpdaterDialogs.h"
@@ -321,7 +327,7 @@ PrismUpdaterApp::PrismUpdaterApp(int& argc, char** argv) : QApplication(argc, ar
     m_printOnly = parser.isSet("list");
     auto user_version = parser.value("install-version");
     if (!user_version.isEmpty()) {
-        m_userSelectedVersion = Version(user_version);
+        m_userSelectedVersion = Version(withoutTagPrefix(user_version));
     }
     m_selectUI = parser.isSet("select-ui");
     m_allowDowngrade = parser.isSet("allow-downgrade");
@@ -1187,7 +1193,7 @@ int PrismUpdaterApp::parseReleasePage(const QByteArray* response)
             release.draft = Json::requireBoolean(release_obj, "draft");
             release.prerelease = Json::requireBoolean(release_obj, "prerelease");
             release.body = release_obj["body"].toString();
-            release.version = Version(release.tag_name);
+            release.version = Version(withoutTagPrefix(release.tag_name));
 
             auto release_assets_obj = Json::requireArray(release_obj, "assets");
             for (auto asset_json : release_assets_obj) {

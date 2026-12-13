@@ -287,6 +287,11 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(newsLabel, &QAbstractButton::clicked, this, &MainWindow::newsButtonClicked);
         connect(m_newsChecker.get(), &NewsChecker::newsLoaded, this, &MainWindow::updateNewsLabel);
         updateNewsLabel();
+        // [prism-fork] sem feed de notícias próprio: a barra fica escondida
+        if (BuildConfig.NEWS_RSS_URL.isEmpty()) {
+            ui->newsToolBar->hide();
+            ui->newsToolBar->toggleViewAction()->setVisible(false);
+        }
     }
 
     // Create the instance list widget
@@ -406,7 +411,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
     // load the news
     {
-        m_newsChecker->reloadNews();
+        if (!BuildConfig.NEWS_RSS_URL.isEmpty())  // [prism-fork]
+            m_newsChecker->reloadNews();
         updateNewsLabel();
     }
 

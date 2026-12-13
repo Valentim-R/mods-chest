@@ -21,6 +21,7 @@ class QmlPrefs : public QObject {
     Q_PROPERTY(QVariantList languages READ languages NOTIFY languagesChanged)
     Q_PROPERTY(int totalRamMiB READ totalRamMiB CONSTANT)
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool canUpdate READ canUpdate CONSTANT)  // só nos pacotes publicados (CI)
    public:
     explicit QmlPrefs(QObject* parent = nullptr);
     static void registerUiSettings();  // chama antes de carregar o QML
@@ -35,6 +36,8 @@ class QmlPrefs : public QObject {
     QVariantList languages() const;
     int totalRamMiB() const;
     QString version() const;
+    bool canUpdate() const;
+    Q_INVOKABLE void checkUpdate();
 
     Q_INVOKABLE QVariantMap values() const;
     Q_INVOKABLE QString save(const QVariantMap& v);  // "" = salvou; senão o problema
