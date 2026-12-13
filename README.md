@@ -9,6 +9,26 @@ afiliado** ao Prism Launcher, à Mojang nem à Microsoft. Todo o motor (contas, 
 Licença: **GPL-3.0** (ver `LICENSE` e `COPYING.md`), a mesma do Prism Launcher.
 © 2022-2026 Prism Launcher Contributors · © 2021-2022 PolyMC Contributors · © 2012-2021 MultiMC Contributors.
 
+## Compilar no Linux
+
+Precisa de: CMake, Ninja, GCC ou Clang, JDK, Qt 6.4 ou mais novo (base, declarative, networkauth, 5compat, svg),
+extra-cmake-modules, cmark, tomlplusplus, libarchive, qrencode e zlib.
+
+```sh
+git clone --recursive https://github.com/Valentim-R/mods-chest.git
+cd mods-chest
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLauncher_QT_VERSION_MAJOR=6 -DLauncher_ENABLE_JAVA_DOWNLOADER=ON
+ninja -C build
+```
+
+O programa sai em `build/modschest`. Para testar sem misturar com os dados de outro launcher, rode com `-d <pasta vazia>`.
+
+## AppImage
+
+O script `packaging/linux/montar-appimage.sh` gera o `ModsChest-x86_64.AppImage` a partir da pasta `build`. Ele espera as
+ferramentas `sharun` e `mkappimage` e usa caminhos da máquina do autor (variável `P` no começo do script): ajuste antes de usar.
+O passo a passo está no `PLANO.md`.
+
 ---
 
 O README original do Prism Launcher segue abaixo.
