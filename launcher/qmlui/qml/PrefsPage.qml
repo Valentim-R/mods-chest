@@ -416,7 +416,7 @@ FocusScope {
                         hint: "Launcher de Minecraft com interface nova. Software livre (GPL-3.0)."
                         Column {
                             spacing: 8
-                            T { text: "Baseado no Prism Launcher " + Prefs.version; color: Theme.c.onSurfaceVariant }
+                            T { text: "Versão " + Prefs.version + " · baseado no Prism Launcher 11.1.1"; color: Theme.c.onSurfaceVariant }
                             T {
                                 width: 620
                                 wrapMode: Text.WordWrap
@@ -430,6 +430,7 @@ FocusScope {
                             }
                             Row {
                                 spacing: 8
+                                Btn { visible: Prefs.canUpdate; text: "Procurar atualização"; onClicked: Prefs.checkUpdate() }
                                 Btn { text: "Abrir pasta do launcher"; onClicked: Prefs.openFolder("data") }
                                 Btn { text: "Interface antiga"; onClicked: Launcher.openClassic() }
                                 Btn { text: "Todas as opções (tela antiga)"; onClicked: Launcher.openSettings() }

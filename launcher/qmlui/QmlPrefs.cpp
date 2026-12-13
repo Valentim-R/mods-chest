@@ -86,6 +86,16 @@ int QmlPrefs::totalRamMiB() const
     return static_cast<int>(HardwareInfo::totalRamMiB());
 }
 
+bool QmlPrefs::canUpdate() const
+{
+    return APPLICATION->updaterEnabled();
+}
+
+void QmlPrefs::checkUpdate()
+{
+    APPLICATION->triggerUpdateCheck();
+}
+
 QString QmlPrefs::version() const
 {
     return BuildConfig.printableVersionString();
