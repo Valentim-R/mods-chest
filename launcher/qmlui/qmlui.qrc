@@ -27,6 +27,11 @@
         <file alias="ModRow.qml">qml/ModRow.qml</file>
         <file alias="SubNav.qml">qml/SubNav.qml</file>
         <file alias="TopNav.qml">qml/TopNav.qml</file>
+        <file alias="PixelBox.qml">qml/PixelBox.qml</file>
+        <file alias="PixelTitle.qml">qml/PixelTitle.qml</file>
+        <file alias="SideBar.qml">qml/SideBar.qml</file>
+        <file alias="FilterPanel.qml">qml/FilterPanel.qml</file>
+        <file alias="FilterCheck.qml">qml/FilterCheck.qml</file>
         <file alias="ServersTab.qml">qml/ServersTab.qml</file>
         <file alias="AskBox.qml">qml/AskBox.qml</file>
         <file alias="FormLine.qml">qml/FormLine.qml</file>
