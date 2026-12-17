@@ -3,6 +3,7 @@
 #include "FriendlyStatus.h"
 
 #include <QDateTime>
+#include <QLocale>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -110,11 +111,26 @@ QString loaderLabel(const QString& id)
     return names.value(id.toLower(), id);
 }
 
-static QString relativeDate(const QString& iso)
+static QDateTime parseDate(const QString& iso)
 {
     auto dt = QDateTime::fromString(iso, Qt::ISODateWithMs);
     if (!dt.isValid())
         dt = QDateTime::fromString(iso, Qt::ISODate);
+    return dt;
+}
+
+static QString updatedDate(const QString& iso)
+{
+    const auto date = parseDate(iso).date();
+    if (!date.isValid())
+        return {};
+    static const QLocale pt(QLocale::Portuguese, QLocale::Brazil);
+    return pt.toString(date, "d MMM yyyy").remove('.');
+}
+
+static QString relativeDate(const QString& iso)
+{
+    auto dt = parseDate(iso);
     if (!dt.isValid())
         return {};
     auto days = dt.daysTo(QDateTime::currentDateTimeUtc());
@@ -451,8 +467,29 @@ ResourceFolderModel* SearchModel::folderModel() const
     return nullptr;
 }
 
+void SearchModel::setHideInstalled(bool hide)
+{
+    if (m_hideInstalled == hide)
+        return;
+    m_hideInstalled = hide;
+    if (m_kind == "modpack")
+        rebuildVisibleRows();
+    emit hideInstalledChanged();
+}
+
+void SearchModel::rebuildVisibleRows()
+{
+    beginResetModel();
+    m_rows = m_allPacks;
+    if (m_hideInstalled)
+        m_rows.removeIf([this](const Row& row) { return !installedInfo(*row.pack).isEmpty(); });
+    endResetModel();
+    emit stateChanged();
+}
+
 void SearchModel::refreshInstalled()
 {
+    const auto previous = m_installed;
     m_installed.clear();
     if (m_kind == "modpack") {
         auto* list = APPLICATION->instances();
@@ -466,6 +503,10 @@ void SearchModel::refreshInstalled()
                 continue;
             m_installed.insert(prov + ":" + inst->getManagedPackID(),
                                { { "version", inst->getManagedPackVersionName() }, { "instanceId", inst->id() } });
+        }
+        if (m_hideInstalled && previous != m_installed) {
+            rebuildVisibleRows();
+            return;
         }
     } else if (auto* model = folderModel()) {
         if (m_watchedModel != model) {
@@ -547,6 +588,7 @@ void SearchModel::request(bool more)
     const int gen = ++m_generation;
     if (!more) {
         beginResetModel();
+        m_allPacks.clear();
         m_rows.clear();
         m_offset = 0;
         endResetModel();
@@ -634,10 +676,11 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
             continue;
         }
         QVariantMap extra;
+        const auto iso = obj[prov == ModPlatform::ResourceProvider::FLAME ? "dateModified" : "date_modified"].toString();
+        extra["updated"] = m_kind == "modpack" ? updatedDate(iso) : relativeDate(iso);
         QStringList loaders, versions, cats;
         if (prov == ModPlatform::ResourceProvider::FLAME) {
             extra["downloads"] = obj["downloadCount"].toDouble();
-            extra["updated"] = relativeDate(obj["dateModified"].toString());
             // maior captura: a 1ª costuma ser a principal
             auto shots = obj["screenshots"].toArray();
             if (!shots.isEmpty())
@@ -664,7 +707,6 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
             // a logo grande (thumbnail do CurseForge é 256 px, suficiente pra ícone)
         } else {
             extra["downloads"] = obj["downloads"].toDouble();
-            extra["updated"] = relativeDate(obj["date_modified"].toString());
             auto featured = obj["featured_gallery"].toString();
             if (featured.isEmpty()) {
                 auto gal = obj["gallery"].toArray();
@@ -699,6 +741,12 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
         extra["mcVersions"] = versions;
         extra["categories"] = cats.mid(0, 3);
         row.extra = extra;
+        // O deslocamento da API inclui os ocultos. get/open usam só as linhas visíveis.
+        if (m_kind == "modpack") {
+            m_allPacks << row;
+            if (m_hideInstalled && !installedInfo(*row.pack).isEmpty())
+                continue;
+        }
         fresh << row;
     }
     m_canLoadMore = arr.size() >= 25;

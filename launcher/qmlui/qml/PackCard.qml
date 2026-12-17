@@ -1,119 +1,83 @@
-// Cartão de modpack na tela Descobrir: arte em cima, logo, nome, resumo e números.
 import QtQuick
-import PrismFork
 
 Item {
     id: card
-    property var d: ({})          // linha do SearchModel
-    property var pal: [Theme.c.primaryContainer, Theme.c.primary]
-    readonly property bool hot: ma.containsMouse
+    required property var d
+    property bool selected: false
+    readonly property bool small: width < 760
     signal open()
 
-    Rectangle {
-        id: bg
-        anchors { fill: parent; rightMargin: 14; bottomMargin: 14 }
-        radius: 12
-        color: card.hot ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
-        border.width: card.hot ? 1 : 0
-        border.color: Theme.c.outlineVariant
-        clip: true
-        Behavior on color { ColorAnimation { duration: 150 } }
-
-        // arte (galeria) ou degradê liso com a logo grande
-        Item {
-            id: artBox
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: Math.round(width * 0.5)
-            SmoothGradient {
-                anchors.fill: parent
-                visible: !art.ready
-                horizontal: true
-                stops: [[0.0, Qt.tint(Theme.c.surfaceContainerLow, Qt.rgba(card.pal[0].r, card.pal[0].g, card.pal[0].b, 0.85))],
-                        [1.0, Qt.tint(Theme.c.surfaceContainer, Qt.rgba(card.pal[1].r, card.pal[1].g, card.pal[1].b, 0.20))]]
-            }
-            ArtImage {
-                id: art
-                anchors.fill: parent
-                source: card.d.art || ""
-                scale: card.hot ? 1.03 : 1
-                Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
-            }
-            // emenda suave com o corpo do cartão (só embaixo)
-            SmoothGradient {
-                anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: 34
-                visible: art.ready && !art.small
-                stops: [[0.0, Qt.rgba(bg.color.r, bg.color.g, bg.color.b, 0)], [1.0, Qt.rgba(bg.color.r, bg.color.g, bg.color.b, 0.85)]]
-            }
-            Row {
-                anchors { right: parent.right; top: parent.top; margins: 10 }
-                spacing: 6
-                Tag {
-                    visible: !!card.d.installed
-                    text: "instalado"
-                    color: Theme.c.successContainer
-                    fg: Theme.c.success
-                }
-            }
-        }
-        PackIcon {
-            id: logo
-            anchors { left: parent.left; leftMargin: 14; top: artBox.bottom; topMargin: -26 }
-            width: 52; height: 52
-            radius: 10
-            source: card.d.icon || ""
-            name: card.d.name || ""
-            Rectangle { anchors.fill: parent; anchors.margins: -2; z: -1; radius: 12; color: bg.color }
-        }
-        Column {
-            id: titleCol
-            anchors { left: logo.right; leftMargin: 10; right: parent.right; rightMargin: 14; top: artBox.bottom; topMargin: 6 }
-            spacing: 1
-            T { width: parent.width; text: card.d.name || ""; font.bold: true; font.pixelSize: 14 }
-            T { width: parent.width; text: card.d.author ? "por " + card.d.author : ""; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+    PixelBox {
+        anchors.fill: parent; px: 5
+        hot: mouse.containsMouse
+        tone: card.selected ? "primary" : "card"
+    }
+    Rectangle { visible: card.selected; x: 5; y: 10; height: parent.height - 20; width: 3; color: "#BB99FF" }
+    PackIcon {
+        id: logo
+        x: card.small ? 13 : 17
+        anchors.verticalCenter: parent.verticalCenter
+        width: card.small ? 72 : 106; height: width
+        radius: 0
+        source: card.d.icon || ""
+        name: card.d.name || ""
+    }
+    Item {
+        anchors { left: logo.right; leftMargin: card.small ? 12 : 21; right: action.left; rightMargin: 14; top: parent.top; bottom: parent.bottom }
+        T {
+            y: 16; width: parent.width
+            text: card.d.name || ""
+            font.pixelSize: card.small ? 18 : 22; font.weight: Font.DemiBold
         }
         T {
-            id: summary
-            anchors { left: parent.left; right: parent.right; top: titleCol.bottom; margins: 14; topMargin: 10 }
-            text: card.d.summary || ""
-            wrapMode: Text.WordWrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            font.pixelSize: 12
-            lineHeight: 1.1
-            color: Theme.c.onSurfaceVariant
+            y: 55; width: parent.width
+            text: (card.d.summary || "").replace(/\s+/g, " ")
+            font.pixelSize: card.small ? 14 : 16; color: "#B1BDB7"
         }
         Row {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 14; bottomMargin: 12 }
-            spacing: 6
-            T {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "↓ " + (card.d.downloadsText || "0")
-                font.pixelSize: 11
-                color: Theme.c.onSurface
-            }
-            T {
-                anchors.verticalCenter: parent.verticalCenter
-                visible: !!(card.d.mcVersions && card.d.mcVersions.length)
-                text: "·  " + (card.d.mcVersions && card.d.mcVersions.length ? card.d.mcVersions[0] : "")
-                font.pixelSize: 11
-                color: Theme.c.onSurfaceVariant
-            }
+            id: labels
+            y: 94; spacing: 8
+            readonly property real available: parent.width - Math.max(0, dateLabel.width - action.width) - 8
             Repeater {
-                model: (card.d.loaders || []).slice(0, 2)
-                delegate: Tag {
-                    required property var modelData
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData
+                model: [card.d.categories?.[0] || "", card.d.loaders?.[0] || "", card.d.mcVersions?.[0] || ""]
+                Rectangle {
+                    required property int index
+                    required property string modelData
+                    visible: !!modelData
+                    height: 28
+                    width: Math.min(tag.implicitWidth + 20, Math.max(1, (labels.available - 16) * (index === 0 ? 0.44 : 0.28)))
+                    color: index === 1 ? "#30264E" : "#2B2B2B"
+                    T {
+                        id: tag
+                        anchors.centerIn: parent; width: parent.width - 6
+                        text: parent.modelData; horizontalAlignment: Text.AlignHCenter
+                        font.pixelSize: card.small ? 12 : 14
+                        color: parent.index === 1 ? "#DACAFA" : "#DEDCE3"
+                    }
                 }
             }
         }
     }
+    Item {
+        id: action
+        anchors { right: parent.right; rightMargin: 18 }
+        y: 17; width: card.small ? 132 : 156; height: 50
+        PixelBox { anchors.fill: parent; tone: card.d.installed ? "control" : "primary"; hot: mouse.containsMouse; down: mouse.pressed }
+        Row {
+            anchors.centerIn: parent; spacing: 8
+            PixelIcon { name: card.d.installed ? "confirmar-branco" : "instalar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
+            T { text: card.d.installed ? "Instalado" : "Instalar"; font.pixelSize: 16; font.weight: Font.DemiBold }
+        }
+    }
+    T {
+        id: dateLabel
+        anchors.right: action.right; y: 97
+        text: card.d.updated ? "Atualizado em " + card.d.updated : ""
+        color: "#B1BDB7"; font.pixelSize: card.small ? 12 : 14
+    }
     MouseArea {
-        id: ma
-        anchors.fill: bg
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        id: mouse
+        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
         onClicked: card.open()
     }
 }
