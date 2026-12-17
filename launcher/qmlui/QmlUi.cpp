@@ -30,6 +30,7 @@
 #include "Discover.h"
 #include "LibraryModel.h"
 #include "QmlAccounts.h"
+#include "SkinView3D.h"
 #include "QmlNewInstance.h"
 #include "QmlPrefs.h"
 #include "QmlInstanceExtras.h"
@@ -348,6 +349,7 @@ bool QmlUi::show()
         ctx->setContextProperty("Installs", InstallCenter::instance());
         // [etapa contas/nova/config] contas e skins, tarefas com progresso, ações da instância, configurações gerais
         qmlRegisterType<SkinsData>("PrismFork", 1, 0, "SkinsData");
+        qmlRegisterType<SkinView3D>("PrismFork", 1, 0, "SkinView3D");
         qmlRegisterType<NewInstanceData>("PrismFork", 1, 0, "NewInstanceData");
         qmlRegisterType<InstanceExtras>("PrismFork", 1, 0, "InstanceExtras");
         m_engine->addImageProvider("accountface", new AccountFaceProvider);

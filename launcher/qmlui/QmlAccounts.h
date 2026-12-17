@@ -11,6 +11,7 @@
 #include <QHash>
 #include <QImage>
 #include <QPointer>
+#include <QTemporaryDir>
 #include <QQuickImageProvider>
 #include <memory>
 
@@ -138,15 +139,15 @@ class SkinsData : public QAbstractListModel {
     Q_INVOKABLE int indexOfKey(const QString& key) const;
     // URL de imagem da prévia (frente/costas) pra QML: skin no tamanho real, quem amplia é a tela sem suavizar
     Q_INVOKABLE QString viewUrl(const QString& key, const QString& side, const QString& model, const QString& capeId) const;
+    Q_INVOKABLE QUrl localUrl(const QString& path) const { return QUrl::fromLocalFile(path); }
     Q_INVOKABLE QString browseFile();                    // escolhe PNG e copia pra pasta de skins; devolve a chave
     Q_INVOKABLE void importUrl(const QString& url);       // baixa PNG de um link
-    Q_INVOKABLE void importUser(const QString& name);     // copia a skin de outro jogador pelo nome
+    Q_INVOKABLE void importUser(const QString& name);
+    Q_INVOKABLE void confirmUser();
     Q_INVOKABLE bool removeSkin(const QString& key);
     Q_INVOKABLE bool renameSkin(const QString& key, const QString& name);
-    Q_INVOKABLE void setSkinModel(const QString& key, const QString& model);
-    Q_INVOKABLE void setSkinCape(const QString& key, const QString& capeId);
-    Q_INVOKABLE void apply(const QString& key);           // envia skin (+capa) pra conta
-    Q_INVOKABLE void resetSkin();                         // volta pra skin padrão da Mojang
+    Q_INVOKABLE void apply(const QString& key, const QString& model, const QString& capeId);
+    Q_INVOKABLE void resetSkin();
     Q_INVOKABLE void openFolder();
     Q_INVOKABLE void reload();
 
@@ -157,6 +158,8 @@ class SkinsData : public QAbstractListModel {
     void capesChanged();
     void busyChanged();
     void message(const QString& text);
+    void applied();
+    void found(const QString& name, const QString& path, const QString& model);
     void imported(const QString& key);
 
    private:
@@ -164,6 +167,9 @@ class SkinsData : public QAbstractListModel {
     void rebuild();
     void loadCapes();
     void setBusy(bool b, const QString& text = {});
+    QTemporaryDir m_temp;
+    QString m_user, m_variant;
+    QString addImage(const QImage& img, const QString& base, const QString& variant = {});
     QString skinsDir() const;
     QString m_accountId;
     bool m_active = false;

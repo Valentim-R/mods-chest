@@ -41,6 +41,7 @@
         <file alias="TaskCard.qml">qml/TaskCard.qml</file>
         <file alias="Modal.qml">qml/Modal.qml</file>
         <file alias="IconPicker.qml">qml/IconPicker.qml</file>
+        <file alias="SkinsPage.qml">qml/SkinsPage.qml</file>
         <file alias="AccountsPage.qml">qml/AccountsPage.qml</file>
         <file alias="NewInstancePage.qml">qml/NewInstancePage.qml</file>
         <file alias="PrefsPage.qml">qml/PrefsPage.qml</file>
@@ -55,6 +56,7 @@
     </qresource>
     <!-- ícones do design system Pixel (issue #2) -->
     <qresource prefix="/qmlui/pixel">
+        <file alias="cenario.png">pixel/cenario.png</file>
         <file alias="ajustes-branco.png">pixel/ajustes-branco.png</file>
         <file alias="ajustes.png">pixel/ajustes.png</file>
         <file alias="atualizar-branco.png">pixel/atualizar-branco.png</file>
