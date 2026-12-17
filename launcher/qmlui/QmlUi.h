@@ -18,11 +18,13 @@ class QmlTheme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantMap c READ colors NOTIFY changed)
     Q_PROPERTY(QString font READ font CONSTANT)
+    Q_PROPERTY(QString pixelFont READ pixelFont CONSTANT)
     Q_PROPERTY(bool fromCaelestia READ fromCaelestia NOTIFY changed)
    public:
     explicit QmlTheme(QObject* parent = nullptr);
     QVariantMap colors() const { return m_colors; }
     QString font() const { return m_font; }
+    QString pixelFont() const { return m_pixelFont; }
     bool fromCaelestia() const { return m_fromCaelestia; }
     static QString schemePath();
 
@@ -34,6 +36,7 @@ class QmlTheme : public QObject {
     void rewatch();
     QVariantMap m_colors;
     QString m_font;
+    QString m_pixelFont;
     bool m_fromCaelestia = false;
     QFileSystemWatcher m_watcher;
 };

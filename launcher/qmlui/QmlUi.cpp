@@ -46,57 +46,48 @@
 // ---------------------------------------------------------------- tema
 
 namespace {
-// Cores de reserva (as mesmas do protótipo opcao-c-v2.html, um esquema escuro do Caelestia).
-const QList<QPair<const char*, const char*>> kFallback = {
-    { "background", "#0d0e12" },
-    { "surfaceContainerLow", "#121318" },
-    { "surfaceContainer", "#181920" },
-    { "surfaceContainerHigh", "#1d1f26" },
-    { "surfaceContainerHighest", "#23252e" },
-    { "surfaceBright", "#2a2c34" },
-    { "onSurface", "#e4e5f0" },
-    { "onSurfaceVariant", "#a9aab5" },
-    { "outline", "#73757f" },
-    { "outlineVariant", "#464850" },
-    { "primary", "#b9c5ee" },
-    { "onPrimary", "#333f61" },
-    { "primaryContainer", "#455174" },
-    { "onPrimaryContainer", "#dbe2ff" },
-    { "secondary", "#c0c6dd" },
-    { "secondaryContainer", "#353b4d" },
-    { "tertiary", "#f2deff" },
-    { "tertiaryContainer", "#57426a" },
-    { "success", "#B5CCBA" },
-    { "successContainer", "#374B3E" },
-    { "error", "#fa746f" },
-    { "errorContainer", "#871f21" },
-    { "onError", "#490106" },
-    { "onErrorContainer", "#ffdad6" },
-    { "onSecondaryContainer", "#dce2f9" },
-    { "onTertiaryContainer", "#f2deff" },
+// Design system "Pixel Minecraft" (issue #2 do mods-chest).
+const QList<QPair<const char*, const char*>> kPixel = {
+    { "background", "#000000" },
+    { "surfaceContainerLowest", "#000000" },
+    { "surfaceContainerLow", "#0E0E0E" },
+    { "surfaceContainer", "#1D1D1D" },
+    { "surfaceContainerHigh", "#222222" },
+    { "surfaceContainerHighest", "#272727" },
+    { "surfaceBright", "#3A3A3A" },
+    { "onSurface", "#EFF1EA" },
+    { "onSurfaceVariant", "#B1BDB7" },
+    { "outline", "#66636A" },
+    { "outlineVariant", "#303030" },
+    { "primary", "#BB99FF" },
+    { "onPrimary", "#080619" },
+    { "primaryContainer", "#32275C" },
+    { "onPrimaryContainer", "#EEEAFD" },
+    { "secondary", "#B8B2D1" },
+    { "secondaryContainer", "#29234D" },
+    { "onSecondaryContainer", "#EEEAFD" },
+    { "tertiary", "#FFCC53" },
+    { "tertiaryContainer", "#554292" },
+    { "onTertiaryContainer", "#EEEAFD" },
+    { "success", "#9FEB75" },
+    { "successContainer", "#243A20" },
+    { "error", "#FFAAA0" },
+    { "errorContainer", "#51232B" },
+    { "onError", "#1F0B0B" },
+    { "onErrorContainer", "#FFDAD6" },
 };
 }  // namespace
 
 QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
 {
-    const QStringList wanted = { "JetBrains Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono" };
-    const auto families = QFontDatabase::families();
-    for (const auto& f : wanted) {
-        if (families.contains(f)) {
-            m_font = f;
-            break;
-        }
-    }
-    if (m_font.isEmpty()) {
-        // sem JetBrains Mono no sistema (Windows, outras distros): usa a cópia embutida
-        for (const auto* w : { "Regular", "Bold", "ExtraBold" }) {
-            int id = QFontDatabase::addApplicationFont(QString(":/qmlui/fonts/JetBrainsMono-%1.ttf").arg(w));
-            if (id >= 0 && m_font.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty())
-                m_font = QFontDatabase::applicationFontFamilies(id).first();
-        }
-    }
-    if (m_font.isEmpty())
-        m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    // fontes do design system, sempre embutidas: Inter no texto, Prism Bits nos títulos de seção
+    auto load = [](const char* file) {
+        int id = QFontDatabase::addApplicationFont(QString(":/qmlui/fonts/%1.ttf").arg(file));
+        auto families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        return families.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont).family() : families.first();
+    };
+    m_font = load("Inter");
+    m_pixelFont = load("PrismBits");
 
     // o Caelestia troca o arquivo inteiro ao mudar o papel de parede, então vigiamos a pasta também
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { reload(); rewatch(); });
@@ -131,12 +122,13 @@ void QmlTheme::rewatch()
 void QmlTheme::reload()
 {
     QVariantMap out;
-    for (const auto& [k, v] : kFallback)
+    for (const auto& [k, v] : kPixel)
         out.insert(k, QColor(v));
     bool caelestia = false;
 
+    // o tema Pixel tem cores próprias; seguir um esquema do Caelestia só quando pedido por PRISMFORK_SCHEME
     QFile f(schemePath());
-    if (f.open(QIODevice::ReadOnly)) {
+    if (qEnvironmentVariableIsSet("PRISMFORK_SCHEME") && f.open(QIODevice::ReadOnly)) {
         auto doc = QJsonDocument::fromJson(f.readAll());
         auto colours = doc.object().value("colours").toObject();
         // segue 100% o esquema do Caelestia (claro ou escuro)

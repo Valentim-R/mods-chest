@@ -1,6 +1,9 @@
-// Título de seção do tema Pixel (a fonte pixelada entra aqui).
+// Título de seção na fonte pixelada do design system (Prism Bits 24 px).
 import QtQuick
 
 T {
-    font.pixelSize: 20
+    font.family: Theme.pixelFont
+    font.pixelSize: 24
+    font.letterSpacing: 1
+    color: "#EFF1EA"
 }
