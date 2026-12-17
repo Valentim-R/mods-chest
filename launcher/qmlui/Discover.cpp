@@ -121,7 +121,7 @@ static QDateTime parseDate(const QString& iso)
 
 static QString updatedDate(const QString& iso)
 {
-    const auto date = parseDate(iso).date();
+    const auto date = parseDate(iso).toLocalTime().date();
     if (!date.isValid())
         return {};
     static const QLocale pt(QLocale::Portuguese, QLocale::Brazil);
@@ -895,6 +895,12 @@ void SearchModel::merge()
             const auto& b = right.buffer.first().extra;
             pick = m_sort == 1 ? a.value("downloads").toDouble() < b.value("downloads").toDouble()
                                : a.value("timestamp").toDateTime() < b.value("timestamp").toDateTime();
+        } else if (const auto wanted = m_query.simplified(); !wanted.isEmpty()) {
+            // buscando por nome: quem tem o nome procurado passa na frente do outro site
+            const bool a = left.buffer.first().pack->name.contains(wanted, Qt::CaseInsensitive);
+            const bool b = right.buffer.first().pack->name.contains(wanted, Qt::CaseInsensitive);
+            if (a != b)
+                pick = b;
         }
         publish(m_feeds[pick].buffer.takeFirst());
         m_next = 1 - pick;
