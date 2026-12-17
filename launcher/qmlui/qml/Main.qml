@@ -118,7 +118,7 @@ Window {
         function onSelectedIdChanged() { win.refresh() }
     }
     property bool ready: false
-    Component.onCompleted: { refresh(); ready = true; }
+    Component.onCompleted: { refresh(); ready = true; shelf.forceActiveFocus(); }
 
     readonly property var heroPal: sel.name && Prefs.heroTint ? paletteFor(sel.name) : palettes[0]
 
