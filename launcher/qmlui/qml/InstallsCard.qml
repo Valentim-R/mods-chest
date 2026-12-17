@@ -12,22 +12,20 @@ Column {
 
     Repeater {
         model: Installs
-        delegate: Rectangle {
+        delegate: Item {
             id: card
             required property var watcher
             required property int index
             width: ic.width
             height: col.implicitHeight + 24
-            radius: 12
-            color: Theme.c.surfaceContainerHigh
-            border.color: Theme.c.outlineVariant
+            PixelBox { anchors.fill: parent; px: 5 }
             Row {
                 id: col
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                 spacing: 12
                 PackIcon {
                     width: 44; height: 44
-                    radius: 8
+                    radius: 0
                     source: card.watcher ? card.watcher.icon : ""
                     name: card.watcher ? card.watcher.title : ""
                 }

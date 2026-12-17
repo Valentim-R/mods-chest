@@ -83,6 +83,7 @@ class SearchModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString provider READ provider WRITE setProvider NOTIFY filtersChanged)
     Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY filtersChanged)
+    Q_PROPERTY(bool hideInstalled READ hideInstalled WRITE setHideInstalled NOTIFY hideInstalledChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY filtersChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY filtersChanged)
     Q_PROPERTY(QString mcVersion READ mcVersion WRITE setMcVersion NOTIFY filtersChanged)
@@ -143,6 +144,8 @@ class SearchModel : public QAbstractListModel {
     QVariantList categories() const { return m_categories; }
     QStringList mcVersions() const { return m_mcVersions; }
     bool loading() const { return m_loading; }
+    bool hideInstalled() const { return m_hideInstalled; }
+    void setHideInstalled(bool hide);
     bool canLoadMore() const { return m_canLoadMore && !m_loading; }
     QString error() const { return m_error; }
     int count() const { return static_cast<int>(m_rows.size()); }
@@ -161,6 +164,7 @@ class SearchModel : public QAbstractListModel {
     QVariantMap installedInfo(const ModPlatform::IndexedPack& pack) const;
 
    signals:
+    void hideInstalledChanged();
     void filtersChanged();
     void instanceChanged();
     void categoriesChanged();
@@ -182,6 +186,9 @@ class SearchModel : public QAbstractListModel {
     int m_generation = 0;
     bool m_loading = false;
     bool m_canLoadMore = false;
+    bool m_hideInstalled = false;
+    void rebuildVisibleRows();
+    QList<Row> m_allPacks;
     QList<Row> m_rows;
     QVariantList m_categories;
     QString m_categoriesFor;

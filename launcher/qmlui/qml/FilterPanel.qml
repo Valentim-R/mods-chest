@@ -1,5 +1,112 @@
 import QtQuick
 
-// provisório: combinado entre as duas partes do tema Pixel
-Item {
+Rectangle {
+    id: panel
+    required property var search
+    property bool expanded: false
+    color: "#101010"
+    Rectangle { width: 3; height: parent.height; color: "#303030" }
+
+    function clearFilters() {
+        search.hideInstalled = false
+        search.mcVersion = ""
+        search.loader = ""
+        search.category = ""
+        expanded = false
+        scroll.contentY = 0
+    }
+
+    PixelTitle { x: 26; y: 31; text: "Filtros" }
+    T {
+        anchors { right: parent.right; rightMargin: 28 }
+        y: 37
+        text: "Limpar"
+        font.pixelSize: 15; font.weight: Font.DemiBold
+        color: "#BB99FF"
+        MouseArea {
+            anchors.fill: parent; anchors.margins: -10
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.clearFilters()
+        }
+    }
+    component Heading: T {
+        width: parent.width
+        height: 52
+        topPadding: 22
+        font.pixelSize: 17; font.weight: Font.DemiBold
+    }
+    Flickable {
+        id: scroll
+        anchors { fill: parent; topMargin: 84; bottomMargin: 10; leftMargin: 26; rightMargin: 16 }
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        contentHeight: choices.height + 18
+        Column {
+            id: choices
+            width: scroll.width
+            topPadding: 16
+            FilterCheck {
+                width: choices.width
+                label: "Ocultar instalados"
+                checked: panel.search.hideInstalled
+                onClicked: panel.search.hideInstalled = !checked
+            }
+            Heading { text: "Versão do Minecraft" }
+            Repeater {
+                model: panel.expanded ? panel.search.mcVersions : panel.search.mcVersions.slice(0, 6)
+                FilterCheck {
+                    required property string modelData
+                    width: choices.width
+                    label: modelData
+                    checked: panel.search.mcVersion === modelData
+                    onClicked: panel.search.mcVersion = checked ? "" : modelData
+                }
+            }
+            T {
+                visible: panel.search.mcVersions.length > 6
+                text: panel.expanded ? "Ver menos" : "Ver mais"
+                leftPadding: 34; height: 32; verticalAlignment: Text.AlignVCenter
+                color: "#BB99FF"; font.pixelSize: 15
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: panel.expanded = !panel.expanded
+                }
+            }
+            Heading { text: "Carregador" }
+            Repeater {
+                model: ["Fabric", "Forge", "NeoForge", "Quilt"]
+                FilterCheck {
+                    required property string modelData
+                    width: choices.width
+                    icon: modelData.toLowerCase()
+                    label: modelData
+                    checked: panel.search.loader === icon
+                    onClicked: panel.search.loader = checked ? "" : icon
+                }
+            }
+            Heading { text: "Categoria" }
+            Repeater {
+                model: panel.search.categories
+                FilterCheck {
+                    required property var modelData
+                    width: choices.width
+                    label: modelData.label
+                    checked: panel.search.category === modelData.id
+                    onClicked: panel.search.category = checked ? "" : modelData.id
+                }
+            }
+            Heading { text: "Fonte" }
+            Repeater {
+                model: ["Modrinth", "CurseForge"]
+                FilterCheck {
+                    required property string modelData
+                    width: choices.width
+                    label: modelData
+                    checked: panel.search.provider === modelData.toLowerCase()
+                    onClicked: panel.search.provider = modelData.toLowerCase()
+                }
+            }
+        }
+    }
+    Scroll { target: scroll; anchors.rightMargin: -10 }
 }

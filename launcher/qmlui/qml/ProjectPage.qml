@@ -1,6 +1,5 @@
 // Página de um modpack (Descobrir): arte, descrição, galeria, versões e o botão Instalar com progresso.
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Window
 import PrismFork
 
@@ -28,6 +27,7 @@ Item {
         nameField.text = "";
         if (project) project.loadVersions(false);
         body.contentY = 0;
+        side.contentY = 0;
     }
     Connections {
         target: pp.project
@@ -51,8 +51,6 @@ Item {
         Item {
             id: headBg
             anchors.fill: parent
-            layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-            layer.effect: MultiEffect { maskEnabled: true; maskSource: headMask; maskThresholdMin: 0.5; maskSpreadAtMin: 1.0 }
             SmoothGradient {
                 anchors.fill: parent
                 horizontal: true
@@ -72,12 +70,11 @@ Item {
                 stops: [[0.0, pp.bga(0.0)], [0.45, pp.bga(0.55)], [1.0, pp.bga(0.94)]]
             }
         }
-        Item { id: headMask; anchors.fill: parent; visible: false; layer.enabled: true; Rectangle { anchors.fill: parent; radius: 14; color: "black" } }
 
         Item {
             width: backT.implicitWidth + 24; height: 30
             anchors { left: parent.left; top: parent.top; margins: 12 }
-            Rectangle { anchors.fill: parent; radius: 8; color: pp.bga(backMa.containsMouse ? 0.85 : 0.6) }
+            PixelBox { anchors.fill: parent; tone: "control"; hot: backMa.containsMouse; down: backMa.pressed }
             T { id: backT; anchors.centerIn: parent; text: "← Voltar pra busca"; font.pixelSize: 12 }
             MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pp.close() }
         }
@@ -86,7 +83,7 @@ Item {
             id: logo
             anchors { left: parent.left; leftMargin: 20; bottom: parent.bottom; bottomMargin: 20 }
             width: 96; height: 96
-            radius: 14
+            radius: 0
             source: pp.b.icon || ""
             name: pp.b.name || ""
         }
@@ -107,7 +104,7 @@ Item {
                     if (pp.b.author) p.push("por " + pp.b.author);
                     p.push("↓ " + (pp.b.downloadsText || "0") + " downloads");
                     if (pp.b.followers) p.push(pp.b.followers + " seguidores");
-                    if (pp.b.updated) p.push("atualizado " + pp.b.updated);
+                    if (pp.b.updated) p.push("atualizado em " + pp.b.updated);
                     p.push(pp.b.provider === "curseforge" ? "CurseForge" : "Modrinth");
                     return p.join("  ·  ");
                 }
@@ -116,16 +113,23 @@ Item {
     }
 
     // ------------------------------------------------------------ coluna da direita: instalar
-    Rectangle {
-        id: side
+    PixelBox {
+        id: sideBox
         anchors { right: parent.right; top: head.bottom; topMargin: 14; bottom: parent.bottom }
-        width: 330
-        radius: 12
-        color: Theme.c.surfaceContainer
+        width: Math.min(330, Math.round(pp.width * 0.46))
+        px: 5
+    }
+    Flickable {
+        id: side
+        anchors { fill: sideBox; topMargin: 10; bottomMargin: 10 }
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        contentWidth: width
+        contentHeight: (linksCol.visible ? linksCol.y + linksCol.height : sideCol.y + sideCol.height) + 6
 
         Column {
             id: sideCol
-            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
+            anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16; topMargin: 6 }
             spacing: 10
 
             T { text: "INSTALAR"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
@@ -227,6 +231,7 @@ Item {
         }
         // links e licença (logo abaixo do bloco de instalar)
         Column {
+            id: linksCol
             anchors { left: parent.left; right: parent.right; top: sideCol.bottom; margins: 16; topMargin: 22 }
             spacing: 8
             visible: pp.project && pp.project.links.length > 0
@@ -242,6 +247,8 @@ Item {
             T { visible: !!pp.b.license; text: "Licença: " + (pp.b.license || ""); font.pixelSize: 11; color: Theme.c.outline }
         }
     }
+
+    Scroll { target: side; anchors.rightMargin: 6 }
 
     // ------------------------------------------------------------ abas
     Item {
@@ -339,7 +346,7 @@ Item {
                     id: shot
                     anchors { left: parent.left; right: parent.right; top: parent.top; rightMargin: 10 }
                     height: parent.height - 30
-                    radius: 8
+                    radius: 0
                     clip: true
                     color: Theme.c.surfaceContainer
                     border.width: gma.containsMouse ? 2 : 0
@@ -362,14 +369,14 @@ Item {
             spacing: 6
             model: pp.project ? pp.project.versions : []
             boundsBehavior: Flickable.StopAtBounds
-            delegate: Rectangle {
+            delegate: Item {
                 required property var modelData
                 required property int index
                 readonly property bool chosen: index === pp.version
                 width: vers.width - 12
                 height: 52
-                radius: 8
-                color: chosen ? Theme.c.secondaryContainer : (vma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+                PixelBox { anchors.fill: parent; tone: parent.chosen ? "primary" : "card"; hot: vma.containsMouse }
+                Rectangle { visible: parent.chosen; x: 4; y: 8; width: 3; height: parent.height - 16; color: "#BB99FF" }
                 MouseArea { id: vma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pp.version = index }
                 Column {
                     anchors { left: parent.left; leftMargin: 14; right: vtags.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
