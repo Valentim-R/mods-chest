@@ -58,8 +58,6 @@ FocusScope {
                         height: 58
                         color: "transparent"
                         PixelBox { anchors.fill: parent; hot: accMa.containsMouse; tone: acc.isDefault ? "primary" : "card" }
-                        border.width: isDefault ? 2 : 0
-                        border.color: Theme.c.primary
                         MouseArea { id: accMa; anchors.fill: parent; hoverEnabled: true; onClicked: if (!acc.isDefault) Accounts.setDefault(acc.accountId) }
                         Rectangle {
                             id: faceBox

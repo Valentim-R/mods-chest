@@ -15,6 +15,7 @@ FocusScope {
     property string variant: "classic"
     property string capeId: ""
     property bool standard: false
+    property bool touched: false        // a pessoa já escolheu algo: daí em diante a conta não mexe no rascunho
     readonly property bool dialogOpen: add.open || menu.open || removeDialog.open || rename.open
     property var result: null
     property string previousVariant: "classic"
@@ -32,7 +33,16 @@ FocusScope {
                                     (!!selected && (key !== skins.currentKey || variant !== skins.currentModel))
     readonly property bool canApply: skins.ready && !skins.busy && !result && changed
 
+    // a conta terminou de atualizar (ou mudou em outro lugar) e ninguém escolheu nada ainda: acompanha
+    function follow() {
+        if (visible && !touched && !result && !skins.busy) {
+            const text = notice
+            restore()
+            notice = text
+        }
+    }
     function restore() {
+        touched = false
         result = null
         standard = false
         key = skins.currentKey
@@ -41,6 +51,7 @@ FocusScope {
         notice = ""
     }
     function selectSkin(name) {
+        touched = true
         result = null
         standard = false
         key = name
@@ -104,7 +115,8 @@ FocusScope {
     SkinsData {
         id: skins
         onActiveChanged: if (active) page.owner = Accounts.defaultId
-        onListChanged: page.revision++
+        onListChanged: { page.revision++; Qt.callLater(page.follow) }
+        onAccountChanged: Qt.callLater(page.follow)
         onMessage: text => page.notice = text
         onImported: name => {
             const chosenModel = page.variant
@@ -240,7 +252,6 @@ FocusScope {
                     property double lt
                     onPressed: m => {
                         preview.forceActiveFocus()
-            Qt.callLater(page.revealSelected)
                         spin.stop()
                         preview.vyaw = preview.vpitch = 0
                         lx = m.x; ly = m.y; lt = Date.now()
@@ -284,14 +295,13 @@ FocusScope {
             x: page.small ? 14 : 25
             y: scene.y + scene.height + (card.height-scene.y-scene.height-height)/2
             spacing: 15
-            Image {
+            SkinView3D {
                 id: faceIcon
                 width: page.small ? 36 : 50; height: width
-                smooth: false
-                source: preview.skinPath ? skins.localUrl(preview.skinPath) : ""
-                sourceClipRect: Qt.rect(8,8,8,8)
-                Image { anchors.fill: parent; smooth: false; source: faceIcon.source; sourceClipRect: Qt.rect(40,8,8,8) }
-                SkinView3D { anchors.fill: parent; visible: !faceIcon.source.toString(); bust: true }
+                bust: true
+                skinPath: preview.skinPath
+                modelName: page.variant
+                revision: page.revision
             }
             Column {
                 width: card.width-2*parent.x-faceIcon.width-15
@@ -390,7 +400,7 @@ FocusScope {
                             activeFocusOnTab: true
                             Keys.onReturnPressed: clicked(null)
                             Keys.onSpacePressed: clicked(null)
-                            onClicked: { page.standard = false; page.variant = index ? "slim" : "classic" }
+                            onClicked: { page.touched = true; page.standard = false; page.variant = index ? "slim" : "classic" }
                             Rectangle { anchors.fill: parent; visible: check.activeFocus; border.color: Theme.c.primary; color: "transparent" }
                         }
                         T { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: index ? "3 px" : "4 px"; color: "#C1BDCB"; font.pixelSize: 12 }
@@ -429,7 +439,7 @@ FocusScope {
                 width: grid.cellWidth-8
                 height: grid.cellHeight-5
                 onClicked: {
-                    if (page.capesTab) { page.standard = false; page.capeId = entry.id; page.notice = "" }
+                    if (page.capesTab) { page.touched = true; page.standard = false; page.capeId = entry.id; page.notice = "" }
                     else page.selectSkin(entry.key)
                 }
                 onActiveFocusChanged: if (activeFocus) grid.positionViewAtIndex(index,GridView.Contain)
@@ -512,7 +522,7 @@ FocusScope {
             Action { text: "Abrir pasta"; onClicked: skins.openFolder() },
             Action {
                 text: "Voltar à skin padrão"; visible: skins.ready
-                onClicked: { add.hide(); page.restore(); page.standard = true }
+                onClicked: { add.hide(); page.restore(); page.touched = true; page.standard = true }
             },
             Action { text: "Fechar"; onClicked: add.hide() }
         ]

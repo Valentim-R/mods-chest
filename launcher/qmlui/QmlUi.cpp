@@ -453,6 +453,20 @@ bool QmlUi::show()
                             }
                             return;
                         }
+                        // "DRAG x1 y1 x2 y2": arrasta em 12 passos de 16 ms e solta em movimento
+                        if (words.size() == 5 && words[0] == "DRAG") {
+                            const QPointF from(words[1].toDouble(), words[2].toDouble()), to(words[3].toDouble(), words[4].toDouble());
+                            for (int i = 0; i <= 13; ++i) {
+                                QTimer::singleShot(i * 16, this, [this, from, to, i] {
+                                    const QPointF pos = from + (to - from) * (qMin(i, 12) / 12.0);
+                                    const auto type = i == 0 ? QEvent::MouseButtonPress : i == 13 ? QEvent::MouseButtonRelease : QEvent::MouseMove;
+                                    QMouseEvent ev(type, pos, m_window->mapToGlobal(pos), i == 0 || i == 13 ? Qt::LeftButton : Qt::NoButton,
+                                                   i == 13 ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                                    QCoreApplication::sendEvent(m_window, &ev);
+                                });
+                            }
+                            return;
+                        }
                         QQmlExpression expr(qmlContext(m_window), m_window, what);
                         auto result = expr.evaluate();
                         qDebug() << "QML UI test step:" << what << "->" << result << (expr.hasError() ? expr.error().toString() : QString());
