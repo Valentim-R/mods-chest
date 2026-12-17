@@ -148,6 +148,19 @@ static QString relativeDate(const QString& iso)
     return y == 1 ? QObject::tr("há 1 ano") : QObject::tr("há %1 anos").arg(y);
 }
 
+static QString categoryKey(const QString& name)
+{
+    static const QHash<QString, QString> aliases = {
+        { "adventure and rpg", "adventure" }, { "adventure & rpg", "adventure" },
+        { "tech", "technology" }, { "small / light", "lightweight" }, { "small/light", "lightweight" },
+        { "combat / pvp", "combat" }, { "combat/pvp", "combat" }, { "mini game", "minigame" },
+        { "kitchen sink", "kitchen-sink" }, { "vanilla+", "vanilla-like" }, { "vanilla +", "vanilla-like" },
+        { "extra large", "extra-large" }, { "map based", "map-based" }, { "sci-fi", "science-fiction" }
+    };
+    const auto key = name.simplified().toLower();
+    return aliases.value(key, key);
+}
+
 static QString categoryLabel(QString id)
 {
     static const QHash<QString, QString> pt = {
@@ -169,6 +182,11 @@ static QString categoryLabel(QString id)
         { "reflections", "Reflexos" },      { "shadows", "Sombras" },         { "fantasy", "Fantasia" },
         { "semi-realistic", "Semi-realista" }, { "screenshot", "Pra prints" }, { "potato", "PC fraco" },
         { "low", "Leve" },                  { "medium", "Médio" },            { "high", "Pesado" },
+        { "extra-large", "Muito grande" }, { "map-based", "Baseado em mapa" }, { "science-fiction", "Ficção científica" },
+        { "skyblock", "Skyblock" }, { "hardcore", "Extremo" }, { "exploration", "Exploração" },
+        { "horror", "Terror" }, { "survival", "Sobrevivência" }, { "pvp", "PvP" }, { "rpg", "RPG" },
+        { "performance", "Desempenho" }, { "official", "Oficial" }, { "ftb official pack", "Pacote oficial FTB" },
+        { "relaxing", "Relaxante" }, { "education", "Educação" }, { "adventure maps", "Mapas de aventura" },
         { "core-shaders", "Core shaders" }, { "modded", "Com mods" },
     };
     auto key = id.toLower();
@@ -280,6 +298,7 @@ void TaskWatcher::abort()
 
 SearchModel::SearchModel(QObject* parent) : QAbstractListModel(parent)
 {
+    connect(this, &SearchModel::filtersChanged, this, &SearchModel::invalidate);
     connect(ModUpdateStore::instance(), &ModUpdateStore::changed, this, [this](const QString& id) {
         if (id == m_instanceId)
             refreshInstalled();
@@ -288,9 +307,36 @@ SearchModel::SearchModel(QObject* parent) : QAbstractListModel(parent)
 
 SearchModel::~SearchModel()
 {
-    m_generation++;
-    if (m_job && m_job->isRunning())
-        m_job->abort();
+    invalidate();
+}
+
+void SearchModel::invalidate()
+{
+    ++m_generation;  // inclusive durante a espera da digitação
+    m_canLoadMore = false;
+    for (auto& feed : m_feeds) {
+        if (feed.job && feed.job->isRunning())
+            feed.job->abort();
+        feed = Feed();
+    }
+}
+
+QString SearchModel::Row::key() const
+{
+    return providerName(pack->provider) + ":" + pack->addonId.toString();
+}
+
+QStringList SearchModel::Row::sources() const
+{
+    if (other)
+        return { "modrinth", "curseforge" };
+    return { providerName(pack->provider) };
+}
+
+QVariantMap SearchModel::rowInstallation(const Row& row) const
+{
+    auto info = installedInfo(*row.pack);
+    return info.isEmpty() && row.other ? installedInfo(*row.other->pack) : info;
 }
 
 QHash<int, QByteArray> SearchModel::roleNames() const
@@ -313,6 +359,7 @@ QHash<int, QByteArray> SearchModel::roleNames() const
         { HasUpdateRole, "hasUpdate" },
         { QueuedRole, "queued" },
         { WebsiteRole, "website" },
+        { SourcesRole, "sources" },
     };
 }
 
@@ -320,7 +367,11 @@ QVariant SearchModel::data(const QModelIndex& index, int role) const
 {
     if (!index.isValid() || index.row() < 0 || index.row() >= m_rows.size())
         return {};
-    const auto& r = m_rows.at(index.row());
+    return roleDataFor(m_rows.at(index.row()), role);
+}
+
+QVariant SearchModel::roleDataFor(const Row& r, int role) const
+{
     const auto& p = *r.pack;
     const QString key = providerName(p.provider) + ":" + p.addonId.toString();
     switch (role) {
@@ -349,13 +400,15 @@ QVariant SearchModel::data(const QModelIndex& index, int role) const
         case CategoriesRole:
             return r.extra.value("categories");
         case InstalledRole:
-            return m_installed.contains(key);
+            return !rowInstallation(r).isEmpty();
         case InstalledVersionRole:
-            return m_installed.value(key).value("version");
+            return rowInstallation(r).value("version");
         case HasUpdateRole:
             return m_installed.value(key).value("update").toBool();
         case QueuedRole:
             return m_queued.contains(key);
+        case SourcesRole:
+            return r.sources();
         case WebsiteRole:
             return p.websiteUrl;
     }
@@ -364,14 +417,17 @@ QVariant SearchModel::data(const QModelIndex& index, int role) const
 
 QVariantMap SearchModel::get(int row) const
 {
+    return row < 0 || row >= m_rows.size() ? QVariantMap{} : basicFor(m_rows.at(row));
+}
+
+QVariantMap SearchModel::basicFor(const Row& row) const
+{
     QVariantMap m;
-    if (row < 0 || row >= m_rows.size())
-        return m;
-    auto roles = roleNames();
+    const auto roles = roleNames();
     for (auto it = roles.begin(); it != roles.end(); ++it)
-        m.insert(QString::fromUtf8(it.value()), data(index(row), it.key()));
-    m.insert("provider", providerName(m_rows.at(row).pack->provider));
-    m.insert("key", providerName(m_rows.at(row).pack->provider) + ":" + m_rows.at(row).pack->addonId.toString());
+        m.insert(QString::fromUtf8(it.value()), roleDataFor(row, it.key()));
+    m.insert("provider", providerName(row.pack->provider));
+    m.insert("key", row.key());
     return m;
 }
 
@@ -399,7 +455,7 @@ void SearchModel::setSort(int s)
 
 void SearchModel::setProvider(const QString& p)
 {
-    auto v = p == "curseforge" ? QString("curseforge") : QString("modrinth");
+    auto v = p == "curseforge" || (p == "all" && m_kind == "modpack") ? p : QString("modrinth");
     if (m_provider == v)
         return;
     m_provider = v;
@@ -414,6 +470,8 @@ void SearchModel::setKind(const QString& k)
     if (m_kind == k)
         return;
     m_kind = k;
+    if (k != "modpack" && m_provider == "all")
+        m_provider = "modrinth";
     m_category.clear();
     emit filtersChanged();
     loadCategories();
@@ -433,7 +491,12 @@ QVariantList SearchModel::sortOptions() const
 {
     // rótulos curtos em português; o índice é o da lista do motor
     QVariantList out;
-    if (providerFrom(m_provider) == ModPlatform::ResourceProvider::FLAME) {
+    if (m_provider == "all") {
+        // CurseForge não oferece relevância textual. Usamos Popularity (2), não Featured (1).
+        out << QVariantMap{ { "label", tr("Relevância") }, { "modrinth", 1 }, { "curseforge", 2 } }
+            << QVariantMap{ { "label", tr("Downloads") }, { "modrinth", 2 }, { "curseforge", 6 } }
+            << QVariantMap{ { "label", tr("Atualizados recentemente") }, { "modrinth", 5 }, { "curseforge", 3 } };
+    } else if (providerFrom(m_provider) == ModPlatform::ResourceProvider::FLAME) {
         out << QVariantMap{ { "label", tr("Populares") }, { "index", 2 } } << QVariantMap{ { "label", tr("Destaques") }, { "index", 1 } }
             << QVariantMap{ { "label", tr("Mais baixados") }, { "index", 6 } }
             << QVariantMap{ { "label", tr("Atualizados") }, { "index", 3 } } << QVariantMap{ { "label", tr("Nome") }, { "index", 4 } };
@@ -482,7 +545,7 @@ void SearchModel::rebuildVisibleRows()
     beginResetModel();
     m_rows = m_allPacks;
     if (m_hideInstalled)
-        m_rows.removeIf([this](const Row& row) { return !installedInfo(*row.pack).isEmpty(); });
+        m_rows.removeIf([this](const Row& row) { return !rowInstallation(row).isEmpty(); });
     endResetModel();
     emit stateChanged();
 }
@@ -565,47 +628,89 @@ void SearchModel::setLoading(bool on)
     emit stateChanged();
 }
 
+static ModPlatform::ResourceProvider siteProvider(int site)
+{
+    return site == 0 ? ModPlatform::ResourceProvider::MODRINTH : ModPlatform::ResourceProvider::FLAME;
+}
+
 void SearchModel::search()
 {
-    request(false);
-    if (m_categoriesFor != m_provider + "/" + m_kind)
+    invalidate();
+    beginResetModel();
+    m_rows.clear();
+    m_allPacks.clear();
+    m_matches.clear();
+    m_packIndex.clear();
+    m_next = 0;
+    endResetModel();
+    if (m_categoriesFor != m_provider + "/" + m_kind) {
         loadCategories();
+    } else if (!m_error.isEmpty()) {
+        for (int site : { 0, 1 })
+            if (m_categoryIds[site].isEmpty() && m_catJobs[site] && !m_catJobs[site]->isRunning() &&
+                (m_provider == "all" || providerFrom(m_provider) == siteProvider(site)))
+                fetchCategories(site, m_categoryGeneration);
+    }
+    m_error.clear();
+    m_warning.clear();
+    for (int site : { 0, 1 }) {
+        m_feeds[site].more = m_provider == "all" ? (m_category.isEmpty() || m_categoryIds[site].contains(m_category))
+                                                : providerFrom(m_provider) == siteProvider(site);
+    }
+    m_canLoadMore = true;
+    m_loading = false;
+    loadMore();
 }
 
 void SearchModel::loadMore()
 {
-    if (!m_canLoadMore || m_loading)
+    if (!canLoadMore())
         return;
-    request(true);
+    m_canLoadMore = false;
+    setLoading(true);
+    for (int site : { 0, 1 }) {
+        const auto& feed = m_feeds[site];
+        if (feed.more && feed.buffer.isEmpty() && !feed.pending && !feed.unavailable())
+            request(site);
+    }
+    merge();
 }
 
-void SearchModel::request(bool more)
+void SearchModel::retry()
 {
-    if (m_job && m_job->isRunning()) {
-        m_generation++;
-        m_job->abort();
+    for (int site : { 0, 1 }) {
+        auto& feed = m_feeds[site];
+        if (!feed.unavailable())
+            continue;
+        if (m_categoryIds[site].isEmpty() && (!m_catJobs[site] || !m_catJobs[site]->isRunning()))
+            fetchCategories(site, m_categoryGeneration);
+        ++feed.serial;
+        if (feed.job && feed.job->isRunning())
+            feed.job->abort();
+        request(site);
     }
-    const int gen = ++m_generation;
-    if (!more) {
-        beginResetModel();
-        m_allPacks.clear();
-        m_rows.clear();
-        m_offset = 0;
-        endResetModel();
-    }
-    m_error.clear();
-    m_canLoadMore = false;
+    merge();
+}
 
-    auto prov = providerFrom(m_provider);
+void SearchModel::request(int site)
+{
+    auto& feed = m_feeds[site];
+    feed.pending = true;
+    feed.slow = false;
+    feed.error.clear();
+    const int gen = m_generation;
+    const int serial = ++feed.serial;
+    auto prov = siteProvider(site);
     auto* a = api(prov);
     ResourceAPI::SearchArgs args;
     args.type = typeFrom(m_kind);
-    args.offset = m_offset;
+    args.offset = feed.offset;
     if (!m_query.trimmed().isEmpty())
         args.search = QString::fromUtf8(QUrl::toPercentEncoding(m_query.trimmed()));
     auto sorts = a->getSortingMethods();
     auto opts = sortOptions();
-    int wantIndex = opts.value(qBound(0, m_sort, static_cast<int>(opts.size()) - 1)).toMap().value("index").toInt();
+    const auto option = opts.value(qBound(0, m_sort, static_cast<int>(opts.size()) - 1)).toMap();
+    const int wantIndex = option.value(m_provider == "all" ? providerName(prov) : QString("index")).toInt();
     for (const auto& s : sorts)
         if (static_cast<int>(s.index) == wantIndex)
             args.sorting = s;
@@ -621,46 +726,61 @@ void SearchModel::request(bool more)
             args.loaders = l;
     }
     if (!m_category.isEmpty())
-        args.categoryIds = QStringList{ m_category };
+        args.categoryIds = QStringList{ m_provider == "all" ? m_categoryIds[site].value(m_category) : m_category };
 
     auto url = a->getSearchURL(args);
     if (!url.has_value()) {
-        m_error = tr("Busca não suportada aqui.");
-        setLoading(false);
+        fail(site, tr("Busca não suportada aqui."));
         return;
     }
     auto job = makeShared<NetJob>("QmlUi::Search", APPLICATION->network());
     job->setAskRetry(false);
     auto [action, response] = Net::ApiDownload::makeByteArray(QUrl(url.value()));
     job->addNetAction(action);
-    connect(job.get(), &Task::succeeded, this, [this, response, prov, gen] {
-        if (gen != m_generation)
-            return;
-        parseHits(*response, prov, gen);
+    auto current = [this, gen, site, serial] {
+        const auto& f = m_feeds[site];
+        return gen == m_generation && serial == f.serial && f.pending;
+    };
+    connect(job.get(), &Task::succeeded, this, [this, response, current, site] {
+        if (current())
+            parseHits(*response, site);
     });
-    connect(job.get(), &Task::failed, this, [this, gen](QString reason) {
-        if (gen != m_generation)
-            return;
-        m_error = tr("Sem resposta do site (%1). Confira a internet e tente de novo.").arg(reason.left(120));
-        setLoading(false);
+    connect(job.get(), &Task::failed, this, [this, current, site](QString reason) {
+        if (current())
+            fail(site, tr("Sem resposta do site (%1). Confira a internet e tente de novo.").arg(reason.left(120)));
     });
-    connect(job.get(), &Task::aborted, this, [this, gen] {
-        if (gen == m_generation)
-            setLoading(false);
+    connect(job.get(), &Task::aborted, this, [this, current, site] {
+        if (current())
+            fail(site, tr("Busca interrompida."));
     });
-    m_job = job;
-    setLoading(true);
+    if (m_provider == "all") {
+        QTimer::singleShot(5000, Qt::PreciseTimer, this, [this, current, site] {
+            if (current()) {
+                m_feeds[site].slow = true;
+                merge();  // deixa o pedido vivo para receber a resposta atrasada
+            }
+        });
+    }
+    feed.job = job;
     job->start();
 }
 
-void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvider prov, int gen)
+void SearchModel::fail(int site, const QString& reason)
 {
-    Q_UNUSED(gen);
+    auto& feed = m_feeds[site];
+    feed.pending = false;
+    feed.slow = false;
+    feed.error = reason;
+    merge();
+}
+
+void SearchModel::parseHits(const QByteArray& data, int site)
+{
+    const auto prov = siteProvider(site);
     QJsonParseError err{};
     auto doc = QJsonDocument::fromJson(data, &err);
-    if (err.error != QJsonParseError::NoError) {
-        m_error = tr("Resposta estranha do site.");
-        setLoading(false);
+    if (err.error != QJsonParseError::NoError || !doc.object()[site ? "data" : "hits"].isArray()) {
+        fail(site, tr("Resposta estranha do site."));
         return;
     }
     auto* a = api(prov);
@@ -677,6 +797,7 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
         }
         QVariantMap extra;
         const auto iso = obj[prov == ModPlatform::ResourceProvider::FLAME ? "dateModified" : "date_modified"].toString();
+        extra["timestamp"] = parseDate(iso);
         extra["updated"] = m_kind == "modpack" ? updatedDate(iso) : relativeDate(iso);
         QStringList loaders, versions, cats;
         if (prov == ModPlatform::ResourceProvider::FLAME) {
@@ -686,7 +807,8 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
             if (!shots.isEmpty())
                 extra["art"] = shots.first().toObject()["url"].toString();
             for (auto c : obj["categories"].toArray())
-                cats << c.toObject()["name"].toString();
+                cats << (m_kind == "modpack" ? categoryLabel(categoryKey(c.toObject()["name"].toString()))
+                                              : c.toObject()["name"].toString());
             QSet<QString> seenL, seenV;
             for (auto f : obj["latestFilesIndexes"].toArray()) {
                 auto fo = f.toObject();
@@ -741,22 +863,123 @@ void SearchModel::parseHits(const QByteArray& data, ModPlatform::ResourceProvide
         extra["mcVersions"] = versions;
         extra["categories"] = cats.mid(0, 3);
         row.extra = extra;
-        // O deslocamento da API inclui os ocultos. get/open usam só as linhas visíveis.
-        if (m_kind == "modpack") {
-            m_allPacks << row;
-            if (m_hideInstalled && !installedInfo(*row.pack).isEmpty())
-                continue;
-        }
         fresh << row;
     }
-    m_canLoadMore = arr.size() >= 25;
-    m_offset += static_cast<int>(arr.size());
-    if (!fresh.isEmpty()) {
-        beginInsertRows({}, static_cast<int>(m_rows.size()), static_cast<int>(m_rows.size() + fresh.size()) - 1);
-        m_rows.append(fresh);
-        endInsertRows();
+    auto& feed = m_feeds[site];
+    feed.pending = false;
+    feed.slow = false;
+    feed.offset += static_cast<int>(arr.size());
+    const int total = site ? doc.object()["pagination"].toObject()["totalCount"].toInt(-1) : doc.object()["total_hits"].toInt(-1);
+    feed.more = !arr.isEmpty() && (total < 0 ? arr.size() >= 25 : feed.offset < total);
+    feed.buffer.append(fresh);
+    merge();
+}
+
+void SearchModel::merge()
+{
+    auto& left = m_feeds[0];
+    auto& right = m_feeds[1];
+    const bool sorted = m_provider == "all" && m_sort != 0;
+    // Uma cabeça ausente pode vencer a comparação na próxima página.
+    // Só ignoramos essa barreira se a fonte acabou, falhou ou ultrapassou os 5 s.
+    while (!left.buffer.isEmpty() || !right.buffer.isEmpty()) {
+        int pick = m_next;
+        if (left.buffer.isEmpty() || right.buffer.isEmpty()) {
+            const int empty = left.buffer.isEmpty() ? 0 : 1;
+            const auto& missing = m_feeds[empty];
+            if (missing.more && !missing.unavailable() && (sorted || pick == empty))
+                break;
+            pick = 1 - empty;
+        } else if (sorted) {
+            const auto& a = left.buffer.first().extra;
+            const auto& b = right.buffer.first().extra;
+            pick = m_sort == 1 ? a.value("downloads").toDouble() < b.value("downloads").toDouble()
+                               : a.value("timestamp").toDateTime() < b.value("timestamp").toDateTime();
+        }
+        publish(m_feeds[pick].buffer.takeFirst());
+        m_next = 1 - pick;
     }
-    setLoading(false);
+
+    QStringList issues;
+    bool waiting = false;
+    m_canLoadMore = false;
+    for (int site : { 0, 1 }) {
+        const auto& feed = m_feeds[site];
+        if (feed.unavailable())
+            issues << (site ? tr("CurseForge não respondeu") : tr("Modrinth não respondeu"));
+        else if (feed.pending)
+            waiting = true;
+        else if (feed.more && feed.buffer.isEmpty())
+            m_canLoadMore = true;
+    }
+    m_warning.clear();
+    m_error.clear();
+    if (m_provider != "all")
+        m_error = m_feeds[m_provider == "curseforge" ? 1 : 0].error;
+    else if (issues.size() == 2 && m_rows.isEmpty())
+        m_error = tr("Modrinth e CurseForge não responderam.");
+    else if (!issues.isEmpty())
+        m_warning = issues.size() == 2 ? tr("As duas fontes não responderam") : issues.first();
+    setLoading(waiting);
+}
+
+static QString matchKey(const ModPlatform::IndexedPack& pack)
+{
+    if (pack.authors.isEmpty())
+        return {};
+    auto normalize = [](QString text) {
+        static const QRegularExpression separators(R"([^\p{L}\p{N}])");
+        return text.toCaseFolded().normalized(QString::NormalizationForm_D).remove(separators);
+    };
+    const QString name = normalize(pack.name);
+    const QString author = normalize(pack.authors.first().name);
+    if (name.isEmpty() || author.isEmpty() || author == "unknown" || author == "anonymous")
+        return {};
+    return name + ":" + author;
+}
+
+void SearchModel::publish(Row row)
+{
+    if (m_kind == "modpack") {
+        const auto key = row.key();
+        if (m_packIndex.contains(key))
+            return;
+        const QString match = m_provider == "all" ? matchKey(*row.pack) : QString();
+        const int pos = m_matches.value(match, -1);
+        if (pos >= 0 && m_allPacks.at(pos).pack->provider != row.pack->provider) {
+            auto& original = m_allPacks[pos];
+            const auto previous = original.pack;
+            if (row.pack->provider == ModPlatform::ResourceProvider::MODRINTH)
+                std::swap(row, original);
+            original.other = std::make_shared<Row>(std::move(row));
+            m_packIndex.insert(key, pos);
+            m_matches.remove(match);
+            for (int i = 0; i < m_rows.size(); ++i) {
+                if (m_rows.at(i).pack != previous)
+                    continue;
+                if (m_hideInstalled && !rowInstallation(original).isEmpty()) {
+                    beginRemoveRows({}, i, i);
+                    m_rows.removeAt(i);
+                    endRemoveRows();
+                } else {
+                    m_rows[i] = original;
+                    emit dataChanged(index(i), index(i));
+                }
+                break;
+            }
+            return;
+        }
+        if (!match.isEmpty())
+            m_matches.insert(match, m_matches.contains(match) ? -1 : static_cast<int>(m_allPacks.size()));
+        m_packIndex.insert(key, static_cast<int>(m_allPacks.size()));
+        m_allPacks << row;
+        if (m_hideInstalled && !rowInstallation(row).isEmpty())
+            return;
+    }
+    const int i = count();
+    beginInsertRows({}, i, i);
+    m_rows.append(std::move(row));
+    endInsertRows();
 }
 
 void SearchModel::loadCategories()
@@ -767,7 +990,16 @@ void SearchModel::loadCategories()
     m_categoriesFor = want;
     m_categories.clear();
     emit categoriesChanged();
-    auto prov = providerFrom(m_provider);
+    m_categoryIds = {};
+    ++m_categoryGeneration;
+    for (int site : { 0, 1 })
+        if (m_provider == "all" || providerFrom(m_provider) == siteProvider(site))
+            fetchCategories(site, m_categoryGeneration);
+}
+
+void SearchModel::fetchCategories(int site, int generation)
+{
+    const auto prov = siteProvider(site);
     auto type = typeFrom(m_kind);
     std::pair<Task::Ptr, QByteArray*> req;
     if (prov == ModPlatform::ResourceProvider::FLAME)
@@ -775,32 +1007,52 @@ void SearchModel::loadCategories()
     else
         req = ModrinthAPI::getModCategories();  // /tag/category (todas; filtramos pelo tipo)
     auto [job, response] = req;
-    connect(job.get(), &Task::succeeded, this, [this, response, prov, want] {
-        if (want != m_categoriesFor)
-            return;
-        QList<ModPlatform::Category> cats;
-        if (prov == ModPlatform::ResourceProvider::FLAME) {
-            cats = FlameAPI::loadModCategories(*response);
-        } else {
-            static const QHash<QString, QString> mrType = {
-                { "modpack", "modpack" }, { "mod", "mod" }, { "shader", "shader" }, { "resourcepack", "resourcepack" }, { "datapack", "mod" }
-            };
-            cats = ModrinthAPI::loadCategories(*response, mrType.value(m_kind, "mod"));
-        }
-        QVariantList out;
-        for (const auto& c : cats) {
-            if (prov == ModPlatform::ResourceProvider::MODRINTH && c.id.isEmpty())
-                continue;
-            out << QVariantMap{ { "id", c.id }, { "label", prov == ModPlatform::ResourceProvider::FLAME ? c.name : categoryLabel(c.name) } };
-        }
-        std::sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
-            return QString::localeAwareCompare(a.toMap().value("label").toString(), b.toMap().value("label").toString()) < 0;
-        });
-        m_categories = out;
-        emit categoriesChanged();
+    connect(job.get(), &Task::succeeded, this, [this, response, site, generation] {
+        if (generation == m_categoryGeneration)
+            parseCategories(*response, site);
     });
-    m_catJob = job;
+    m_catJobs[site] = job;
     job->start();
+}
+
+void SearchModel::parseCategories(const QByteArray& data, int site)
+{
+    QList<ModPlatform::Category> cats;
+    if (siteProvider(site) == ModPlatform::ResourceProvider::FLAME) {
+        cats = FlameAPI::loadModCategories(data);
+    } else {
+        static const QHash<QString, QString> mrType = {
+            { "modpack", "modpack" }, { "mod", "mod" }, { "shader", "shader" }, { "resourcepack", "resourcepack" }, { "datapack", "mod" }
+        };
+        cats = ModrinthAPI::loadCategories(data, mrType.value(m_kind, "mod"));
+    }
+    QVariantList out = m_categories;
+    bool resume = false;
+    for (const auto& c : cats) {
+        if (c.id.isEmpty() || c.name.isEmpty())
+            continue;
+        const auto key = m_kind == "modpack" ? categoryKey(c.name) : c.name;
+        const auto id = m_provider == "all" ? key : c.id;
+        if (m_categoryIds[site].contains(id))
+            continue;
+        m_categoryIds[site].insert(id, c.id);
+        if (m_categoryIds[1 - site].contains(id)) {
+            resume |= m_category == id;
+            continue;
+        }
+        const auto label = m_kind != "modpack" && site ? c.name : categoryLabel(key);
+        out << QVariantMap{ { "id", id }, { "label", label } };
+    }
+    std::sort(out.begin(), out.end(), [](const QVariant& a, const QVariant& b) {
+        return QString::localeAwareCompare(a.toMap().value("label").toString(), b.toMap().value("label").toString()) < 0;
+    });
+    m_categories = out;
+    emit categoriesChanged();
+    if (resume && m_feeds[site].offset == 0 && !m_feeds[site].more) {
+        m_feeds[site].more = true;
+        request(site);
+        merge();
+    }
 }
 
 void SearchModel::loadMcVersions()
@@ -834,7 +1086,36 @@ QObject* SearchModel::open(int row)
 {
     if (row < 0 || row >= m_rows.size())
         return nullptr;
-    auto* p = new ProjectInfo(m_rows.at(row).pack, get(row), m_kind, this);
+    return makeProject(m_rows.at(row));
+}
+
+const SearchModel::Row* SearchModel::findPack(const QString& key) const
+{
+    const int pos = m_packIndex.value(key, -1);
+    return pos < 0 ? nullptr : &m_allPacks.at(pos);
+}
+
+QStringList SearchModel::sourcesFor(const QString& key) const
+{
+    const auto* row = findPack(key);
+    return row ? row->sources() : QStringList{};
+}
+
+QObject* SearchModel::openSource(const QString& key, const QString& source)
+{
+    const auto* row = findPack(key);
+    if (!row || !row->sources().contains(source))
+        return nullptr;
+    if (providerName(row->pack->provider) == source)
+        return makeProject(*row);
+    Row alternate = *row->other;
+    alternate.other = std::make_shared<Row>(*row);
+    return makeProject(alternate);
+}
+
+QObject* SearchModel::makeProject(const Row& row)
+{
+    auto* p = new ProjectInfo(row.pack, basicFor(row), m_kind, this);
     QQmlEngine::setObjectOwnership(p, QQmlEngine::JavaScriptOwnership);
     return p;
 }

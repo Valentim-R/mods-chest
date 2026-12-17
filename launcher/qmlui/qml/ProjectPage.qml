@@ -11,6 +11,8 @@ Item {
     property int version: -1             // índice escolhido em project.versions
     property var watcher: null           // instalação em andamento desta página
     property int viewing: -1             // imagem da galeria aberta
+    property var sources: []
+    signal sourcePicked(string source)
     signal close()
     signal openInstance(string id)
     signal toast(string msg)
@@ -134,6 +136,15 @@ Item {
 
             T { text: "INSTALAR"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
 
+            T { visible: pp.sources.length > 1; text: "Baixar de:"; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
+            Segmented {
+                visible: pp.sources.length > 1
+                options: ["Modrinth", "CurseForge"]
+                current: pp.b.provider === "curseforge" ? 1 : 0
+                onPicked: (i) => {
+                    if (i !== current) pp.sourcePicked(i === 1 ? "curseforge" : "modrinth")
+                }
+            }
             // escolha da versão
             T { text: "Versão do modpack"; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
             Dropdown {

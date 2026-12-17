@@ -5,6 +5,8 @@ Item {
     required property var d
     property bool selected: false
     readonly property bool small: width < 760
+    readonly property bool stacked: width < 920
+    implicitHeight: stacked ? 172 : 140
     signal open()
 
     PixelBox {
@@ -38,6 +40,7 @@ Item {
             id: labels
             y: 94; spacing: 8
             readonly property real available: parent.width - Math.max(0, dateLabel.width - action.width) - 8
+                                              - (card.stacked ? 0 : badges.width + 8)
             Repeater {
                 model: [card.d.categories?.[0] || "", card.d.loaders?.[0] || "", card.d.mcVersions?.[0] || ""]
                 Rectangle {
@@ -54,6 +57,31 @@ Item {
                         font.pixelSize: card.small ? 12 : 14
                         color: parent.index === 1 ? "#DACAFA" : "#DEDCE3"
                     }
+                }
+            }
+        }
+    }
+    Row {
+        id: badges
+        y: card.stacked ? 128 : 94
+        anchors.left: card.stacked ? logo.right : undefined
+        anchors.leftMargin: card.small ? 12 : 21
+        anchors.right: card.stacked ? undefined : dateLabel.left
+        anchors.rightMargin: 18
+        spacing: 8
+        Repeater {
+            model: card.d.sources || []
+            Rectangle {
+                required property string modelData
+                height: 28
+                width: site.implicitWidth + 20
+                color: "#2B2B2B"
+                T {
+                    id: site
+                    anchors.centerIn: parent
+                    text: parent.modelData === "modrinth" ? "Modrinth" : "CurseForge"
+                    font.pixelSize: card.small ? 12 : 14
+                    color: "#DEDCE3"
                 }
             }
         }

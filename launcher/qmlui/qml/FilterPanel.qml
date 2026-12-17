@@ -8,6 +8,7 @@ Rectangle {
     Rectangle { width: 3; height: parent.height; color: "#303030" }
 
     function clearFilters() {
+        search.provider = "all"
         search.hideInstalled = false
         search.mcVersion = ""
         search.loader = ""
@@ -102,8 +103,13 @@ Rectangle {
                     required property string modelData
                     width: choices.width
                     label: modelData
-                    checked: panel.search.provider === modelData.toLowerCase()
-                    onClicked: panel.search.provider = modelData.toLowerCase()
+                    readonly property string site: modelData.toLowerCase()
+                    checked: panel.search.provider === "all" || panel.search.provider === site
+                    onClicked: {
+                        if (!checked) panel.search.provider = "all"
+                        else if (panel.search.provider === "all")
+                            panel.search.provider = site === "modrinth" ? "curseforge" : "modrinth"
+                    }
                 }
             }
         }
