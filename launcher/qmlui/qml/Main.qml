@@ -17,14 +17,14 @@ Window {
     property var sel: ({})                // dados da instância selecionada
     property bool menuOpen: false
     property bool pageOpen: false         // página da instância aberta
-    property string screen: ""            // tela inteira aberta por cima: "accounts", "new", "prefs" ("" = biblioteca)
+    property string screen: ""            // tela inteira aberta por cima: "accounts", "skins", "new", "prefs" ("" = biblioteca)
     function openScreen(name) {
         menuOpen = false;
         pageOpen = false;
         screen = name;
         if (name === "new") newPage.reset();
     }
-    // primeira abertura sem conta (o assistente antigo não aparece mais): leva direto pra "Conta e skin"
+    // primeira abertura sem conta (o assistente antigo não aparece mais): leva direto a Gerenciar contas
     Timer { running: true; interval: 600; onTriggered: if (Accounts.count === 0 && win.screen === "") win.openScreen("accounts") }
     readonly property bool discoverOpen: screen === "discover"   // [descobrir] tela Descobrir aberta
     function openDiscover() { openScreen("discover"); discover.forceActiveFocus(); }
@@ -33,7 +33,7 @@ Window {
     function goTab(i) {
         if (i === 0) { pageOpen = false; closeScreen(); }
         else if (i === 1) openDiscover();
-        else if (i === 2) openScreen("accounts");
+        else if (i === 2) openScreen("skins");
         else if (i === 3) openScreen("prefs");
     }
     // barra lateral: "home" | "discover" | "prefs" | "skins" | "new"
@@ -41,11 +41,11 @@ Window {
         if (page === "home") { pageOpen = false; closeScreen(); }
         else if (page === "discover") openDiscover();
         else if (page === "prefs") openScreen("prefs");
-        else if (page === "skins") openScreen("accounts");
+        else if (page === "skins") openScreen("skins");
         else if (page === "new") openScreen("new");
     }
     readonly property string sideCurrent: pageOpen ? "" : screen === "discover" ? "discover" : screen === "prefs" ? "prefs"
-                                          : screen === "accounts" ? "skins" : screen === "new" ? "new" : "home"
+                                          : screen === "skins" ? "skins" : screen === "accounts" ? "accounts" : screen === "new" ? "new" : "home"
     function loaderIcon(l) {
         var s = String(l || "").toLowerCase();
         if (s.indexOf("neoforge") >= 0) return "neoforge";
@@ -623,10 +623,17 @@ Window {
     }
 
     // ------------------------------------------------------------ telas inteiras (contas, nova instância, configurações)
+    SkinsPage {
+        id: skinsPage
+        objectName: "skinsPage"
+        anchors.fill: parent
+        visible: win.screen === "skins"
+        onBack: win.closeScreen()
+        onToast: (m) => toast.show(m)
+    }
     AccountsPage {
         id: accountsPage
         objectName: "accountsPage"
-        onGoTab: (i) => win.goTab(i)
         anchors.fill: parent
         visible: opacity > 0
         opacity: win.screen === "accounts" ? 1 : 0
