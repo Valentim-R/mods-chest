@@ -442,8 +442,15 @@ QVariantMap SearchModel::basicFor(const Row& row) const
 SETTER(setQuery, m_query, const QString&)
 SETTER(setMcVersion, m_mcVersion, const QString&)
 SETTER(setLoader, m_loader, const QString&)
-SETTER(setCategory, m_category, const QString&)
 #undef SETTER
+
+void SearchModel::setCategory(const QString& category)
+{
+    if (m_category == category || (m_categoriesStale && !category.isEmpty()))
+        return;  // os ids da lista antiga não valem no site novo
+    m_category = category;
+    emit filtersChanged();
+}
 
 void SearchModel::setSort(int s)
 {
@@ -993,9 +1000,13 @@ void SearchModel::loadCategories()
     auto want = m_provider + "/" + m_kind;
     if (m_categoriesFor == want)
         return;
+    // trocou só o site: mantém a lista na tela até a nova chegar (senão o painel encolhe e a rolagem pula)
+    m_categoriesStale = !m_categories.isEmpty() && m_categoriesFor.endsWith("/" + m_kind);
     m_categoriesFor = want;
-    m_categories.clear();
-    emit categoriesChanged();
+    if (!m_categoriesStale) {
+        m_categories.clear();
+        emit categoriesChanged();
+    }
     m_categoryIds = {};
     ++m_categoryGeneration;
     for (int site : { 0, 1 })
@@ -1017,6 +1028,14 @@ void SearchModel::fetchCategories(int site, int generation)
         if (generation == m_categoryGeneration)
             parseCategories(*response, site);
     });
+    connect(job.get(), &Task::failed, this, [this, site, generation] {
+        const auto& other = m_catJobs[1 - site];
+        if (generation != m_categoryGeneration || !m_categoriesStale || (m_provider == "all" && other && other->isRunning()))
+            return;
+        m_categoriesStale = false;
+        m_categories.clear();
+        emit categoriesChanged();
+    });
     m_catJobs[site] = job;
     job->start();
 }
@@ -1032,7 +1051,8 @@ void SearchModel::parseCategories(const QByteArray& data, int site)
         };
         cats = ModrinthAPI::loadCategories(data, mrType.value(m_kind, "mod"));
     }
-    QVariantList out = m_categories;
+    QVariantList out = m_categoriesStale ? QVariantList{} : m_categories;
+    m_categoriesStale = false;
     bool resume = false;
     for (const auto& c : cats) {
         if (c.id.isEmpty() || c.name.isEmpty())

@@ -14,6 +14,7 @@ Rectangle {
         search.loader = ""
         search.category = ""
         expanded = false
+        scroll.fromBottom = -1
         scroll.contentY = 0
     }
 
@@ -42,6 +43,15 @@ Rectangle {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         contentHeight: choices.height + 18
+        // a Fonte fica embaixo das categorias: quando a lista muda de tamanho, ela continua no mesmo lugar da tela
+        property real fromBottom: -1
+        function hold() { fromBottom = contentHeight - contentY }
+        function keep() {
+            if (fromBottom >= 0)
+                contentY = Math.max(0, Math.min(contentHeight - height, contentHeight - fromBottom))
+        }
+        onContentHeightChanged: Qt.callLater(keep)
+        onMovementStarted: fromBottom = -1
         Column {
             id: choices
             width: scroll.width
@@ -70,7 +80,7 @@ Rectangle {
                 color: "#BB99FF"; font.pixelSize: 15
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                    onClicked: panel.expanded = !panel.expanded
+                    onClicked: { scroll.fromBottom = -1; panel.expanded = !panel.expanded }
                 }
             }
             Heading { text: "Carregador" }
@@ -106,6 +116,7 @@ Rectangle {
                     readonly property string site: modelData.toLowerCase()
                     checked: panel.search.provider === "all" || panel.search.provider === site
                     onClicked: {
+                        scroll.hold()
                         if (!checked) panel.search.provider = "all"
                         else if (panel.search.provider === "all")
                             panel.search.provider = site === "modrinth" ? "curseforge" : "modrinth"

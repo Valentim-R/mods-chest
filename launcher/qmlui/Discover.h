@@ -221,6 +221,7 @@ class SearchModel : public QAbstractListModel {
     QHash<QString, int> m_packIndex;
     std::array<QHash<QString, QString>, 2> m_categoryIds;
     int m_categoryGeneration = 0;
+    bool m_categoriesStale = false;  // lista do site anterior, à mostra só até a nova chegar
     int m_generation = 0;
     bool m_loading = false;
     bool m_canLoadMore = false;
