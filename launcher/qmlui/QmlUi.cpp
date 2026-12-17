@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "QmlUi.h"
 
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QMouseEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -418,6 +421,34 @@ bool QmlUi::show()
                         if (what.startsWith("SNAP ")) {
                             m_window->grabWindow().save(what.mid(5).trimmed());
                             qDebug() << "QML UI test snap" << what.mid(5);
+                            return;
+                        }
+                        // "KEY <tecla>" (ex.: KEY Down) e "CLICK x y" / "DBL x y" / "MOVE x y": entrada de verdade
+                        if (what.startsWith("KEY ")) {
+                            const int key = QKeySequence(what.mid(4).trimmed())[0].key();
+                            for (auto type : { QEvent::KeyPress, QEvent::KeyRelease }) {
+                                QKeyEvent ev(type, key, Qt::NoModifier);
+                                QCoreApplication::sendEvent(m_window, &ev);
+                            }
+                            return;
+                        }
+                        const auto words = what.split(' ');
+                        if (words.size() == 3 && (words[0] == "CLICK" || words[0] == "DBL" || words[0] == "MOVE")) {
+                            const QPointF pos(words[1].toDouble(), words[2].toDouble());
+                            auto mouse = [this, pos](QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons) {
+                                QMouseEvent ev(type, pos, m_window->mapToGlobal(pos), button, buttons, Qt::NoModifier);
+                                QCoreApplication::sendEvent(m_window, &ev);
+                            };
+                            mouse(QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
+                            if (words[0] == "MOVE")
+                                return;
+                            mouse(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+                            mouse(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                            if (words[0] == "DBL") {
+                                mouse(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+                                mouse(QEvent::MouseButtonDblClick, Qt::LeftButton, Qt::LeftButton);
+                                mouse(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                            }
                             return;
                         }
                         QQmlExpression expr(qmlContext(m_window), m_window, what);

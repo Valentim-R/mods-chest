@@ -43,7 +43,7 @@ Item {
         function onModelReset() { bar.rebuild() }
     }
 
-    Rectangle { anchors.fill: parent; color: "#060415" }
+    Rectangle { anchors.fill: parent; color: Theme.c.surfaceContainerLow }
     Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 2; color: "#29234D" }
 
     // linha de navegação (ícone + nome); em modo compacto o nome vira dica ao lado
@@ -58,7 +58,7 @@ Item {
         width: bar.width - 10
         height: bar.rowH
         PixelBox { anchors.fill: parent; visible: row.selected; tone: "primary"; px: 2 }
-        Rectangle { anchors.fill: parent; visible: !row.selected && ma.containsMouse; color: "#161326" }
+        Rectangle { anchors.fill: parent; visible: !row.selected && ma.containsMouse; color: "#1D1D1D" }
         PixelIcon { x: 19; anchors.verticalCenter: parent.verticalCenter; name: row.icon; size: 32 }
         T {
             x: 63
@@ -163,7 +163,7 @@ Item {
                 height: bar.instH
                 visible: index < bar.maxInst   // some se não couber
                 PixelBox { anchors.fill: parent; visible: ir.sel; tone: "primary"; px: 2 }
-                Rectangle { anchors.fill: parent; visible: !ir.sel && irMa.containsMouse; color: "#161326" }
+                Rectangle { anchors.fill: parent; visible: !ir.sel && irMa.containsMouse; color: "#1D1D1D" }
                 Item {
                     x: 11; anchors.verticalCenter: parent.verticalCenter
                     width: 48; height: bar.tight ? 38 : 44
@@ -221,7 +221,7 @@ Item {
             x: 4; y: 8
             width: bar.width - 10
             height: parent.height - 8
-            Rectangle { anchors.fill: parent; visible: acctMa.containsMouse; color: "#161326" }
+            Rectangle { anchors.fill: parent; visible: acctMa.containsMouse; color: "#1D1D1D" }
             Item {
                 x: 11; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 46

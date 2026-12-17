@@ -22,26 +22,26 @@ Item {
         return placeholder;
     }
 
-    implicitWidth: row.implicitWidth + 26
+    implicitWidth: row.implicitWidth + 50
     implicitHeight: 38
 
     PixelBox { anchors.fill: parent; tone: dd.open ? "primary" : "control"; px: 4; hot: ma.containsMouse && !dd.open }
 
     Row {
         id: row
-        anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 6
-        T { visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 13; anchors.verticalCenter: parent.verticalCenter }
+        T { visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
         T {
             id: cur
-            width: Math.min(implicitWidth, dd.width - 40 - (dd.label !== "" ? 60 : 0))
+            width: Math.min(implicitWidth, dd.width - 54 - (dd.label !== "" ? 60 : 0))
             text: dd.currentLabel
-            font.pixelSize: 13
+            font.pixelSize: 15
             color: dd.value === "" || dd.value === undefined ? Theme.c.onSurfaceVariant : Theme.c.onSurface
             anchors.verticalCenter: parent.verticalCenter
         }
-        PixelIcon { name: "expandir-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
     }
+    PixelIcon { name: "expandir-branco"; size: 16; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
     MouseArea {
         id: ma
         anchors.fill: parent

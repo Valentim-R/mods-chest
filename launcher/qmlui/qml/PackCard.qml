@@ -65,7 +65,7 @@ Item {
         PixelBox { anchors.fill: parent; tone: card.d.installed ? "control" : "primary"; hot: mouse.containsMouse; down: mouse.pressed }
         Row {
             anchors.centerIn: parent; spacing: 8
-            PixelIcon { name: card.d.installed ? "confirmar-branco" : "instalar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
+            PixelIcon { name: card.d.installed ? "confirmar-branco" : "criar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
             T { text: card.d.installed ? "Instalado" : "Instalar"; font.pixelSize: 16; font.weight: Font.DemiBold }
         }
     }
