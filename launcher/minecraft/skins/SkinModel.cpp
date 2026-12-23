@@ -20,6 +20,7 @@
 #include "SkinModel.h"
 #include <QFileInfo>
 #include <QPainter>
+#include <algorithm>
 
 #include "FileSystem.h"
 
@@ -104,6 +105,60 @@ static QImage improveSkin(QImage skin)
         setAlpha(skin, p, 255);
     }
     return skin;
+}
+
+// Examine the unmodified PNG. improveSkin() fills the unused texels of
+// the base layer, which would otherwise make narrow arms look classic.
+SkinModel::Model SkinModel::armModel(const QImage& image)
+{
+    if (image.size() != QSize(64, 64))
+        return CLASSIC;
+    for (const QPoint origin : { QPoint(40, 16), QPoint(32, 48) }) {
+        for (int y = 0; y < 16; ++y) {
+            const int padding = y < 4 ? 10 : 14;
+            for (int x = padding; x < padding + 2; ++x) {
+                if (qAlpha(image.pixel(origin.x() + x, origin.y() + y)) != 0)
+                    return CLASSIC;
+            }
+        }
+    }
+    return SLIM;
+}
+
+QImage SkinModel::textureForModel(const QImage& image, Model target)
+{
+    if (image.width() != 64 || (image.height() != 32 && image.height() != 64))
+        return {};
+    const auto source = armModel(image);
+    const QImage original = improveSkin(image.convertToFormat(QImage::Format_ARGB32));
+    if (source == target)
+        return original;
+
+    const int from = source == SLIM ? 3 : 4;
+    const int to = target == SLIM ? 3 : 4;
+    QImage result = original;
+    // Each arm and sleeve has its own 16x16 region. Only the horizontal
+    // faces change width. The side faces keep their four pixels of depth.
+    for (const QPoint origin : { QPoint(40, 16), QPoint(40, 32), QPoint(32, 48), QPoint(48, 48) }) {
+        for (int y = 0; y < 16; ++y) {
+            const auto* src = reinterpret_cast<const QRgb*>(original.constScanLine(origin.y() + y)) + origin.x();
+            auto* dst = reinterpret_cast<QRgb*>(result.scanLine(origin.y() + y)) + origin.x();
+            std::fill_n(dst, 16, QRgb(0));
+            auto face = [&](int start, int end) {
+                for (int x = 0; x < to; ++x)
+                    dst[end + x] = src[start + (2 * x + 1) * from / (2 * to)];
+            };
+            face(4, 4);  // top or front
+            if (y < 4) {
+                face(4 + from, 4 + to);  // bottom
+            } else {
+                std::copy_n(src, 4, dst);
+                std::copy_n(src + 4 + from, 4, dst + 4 + to);
+                face(8 + from, 8 + to);  // back
+            }
+        }
+    }
+    return result;
 }
 
 static QImage getSkin(const QString path)

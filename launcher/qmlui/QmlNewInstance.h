@@ -109,7 +109,7 @@ class QmlActions : public QObject {
     Q_INVOKABLE void openFolder(const QString& id);
     Q_INVOKABLE QString exportZip(const QString& id);           // .zip do Prism (tudo menos logs/cache)
     Q_INVOKABLE void exportPack(const QString& id, const QString& kind);  // "modrinth"/"curseforge": diálogo antigo
-    Q_INVOKABLE QString setCover(const QString& id);            // escolhe imagem pra capa
+    Q_INVOKABLE QString setCover(const QString& id, const QString& biome = QString());
     Q_INVOKABLE void clearCover(const QString& id);
     Q_INVOKABLE bool hasCustomCover(const QString& id) const;
 

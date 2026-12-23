@@ -12,9 +12,9 @@ Item {
 
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: parent.top; bottom: footer.top; bottomMargin: 8 }
-        radius: 10
+        radius: 0
         color: Theme.c.surfaceContainer
-        border.width: 1
+        border.width: 3
         border.color: edit.activeFocus ? Theme.c.primary : Theme.c.outlineVariant
         Flickable {
             id: fl
@@ -30,7 +30,7 @@ Item {
                 selectionColor: Theme.c.primaryContainer
                 selectedTextColor: Theme.c.onPrimaryContainer
                 font.family: Theme.font
-                font.pixelSize: 13
+                font.pixelSize: 16
                 selectByMouse: true
             }
         }
@@ -45,7 +45,7 @@ Item {
     Item {
         id: footer
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 42
+        height: 50
         Row {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 8

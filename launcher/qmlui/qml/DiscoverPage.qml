@@ -7,23 +7,31 @@ FocusScope {
     property alias projectPage: projPage
     property var project: null          // ProjectInfo aberto (null = lista)
     signal back()
+    signal createInstance()
     signal openInstance(string id)
     signal goTab(int index)
     signal toast(string msg)
 
-    readonly property var palettes: [
-        [Theme.c.primaryContainer, Theme.c.primary],
-        [Theme.c.tertiaryContainer, Theme.c.tertiary],
-        [Theme.c.successContainer, Theme.c.success],
-        [Theme.c.secondaryContainer, Theme.c.secondary]
-    ]
-    function palFor(name) {
-        let h = 0;
-        for (let i = 0; i < (name || "").length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
-        return palettes[h % palettes.length];
-    }
     property bool filtersOpen: false
     property bool started: false
+
+    readonly property bool isMod: sm.kind === "mod"
+    // A busca global combina fontes para modpacks. Para mods, o motor aceita uma por vez.
+    property string packSource: "all"
+    property string modSource: "modrinth"
+    function switchKind(kind) {
+        if (kind === sm.kind) return
+        if (isMod) modSource = sm.provider
+        else packSource = sm.provider
+        sm.kind = kind
+        sm.provider = kind === "mod" ? modSource : packSource
+        sm.sort = 0
+        panel.resetScroll()
+        debounce.stop()
+        sm.search()
+        list.positionViewAtBeginning()
+        input.forceActiveFocus()
+    }
 
     function openRow(row) {
         if (row < 0 || row >= list.count) return
@@ -35,7 +43,9 @@ FocusScope {
         }
     }
     function closeProject() {
+        if (projPage.busy) return
         project = null
+        sm.instanceId = ""
         list.forceActiveFocus()
     }
     function start() {
@@ -50,7 +60,7 @@ FocusScope {
     Component.onCompleted: if (visible && !started) start()
     onVisibleChanged: if (visible) start()
     Keys.onEscapePressed: {
-        if (project) closeProject()
+        if (project) projPage.goBack()
         else if (filtersOpen) filtersOpen = false
         else back()
     }
@@ -82,21 +92,31 @@ FocusScope {
         readonly property int inset: page.width < 1050 ? 16 : 32
         anchors { fill: parent; leftMargin: inset; rightMargin: inset + (page.filtersOpen ? panel.width : 0); bottomMargin: 16 }
         T { y: 25; text: "Explorar"; font.pixelSize: 40; font.weight: Font.DemiBold }
+        Segmented {
+            anchors { right: parent.right; top: parent.top; topMargin: 27 }
+            navigation: true
+            width: 310
+            options: ["Modpacks", "Mods"]
+            current: sm.kind === "mod" ? 1 : 0
+            onPicked: i => page.switchKind(i ? "mod" : "modpack")
+        }
         Row {
-            anchors { right: parent.right; top: parent.top; topMargin: 33 }
+            id: warningRow
+            y: 91
             visible: sm.warning !== ""
             spacing: 12
             T {
                 anchors.verticalCenter: parent.verticalCenter
+                width: browse.width - retry.width - parent.spacing
                 text: sm.warning
                 color: "#B1BDB7"
             }
-            Btn { text: "Tentar de novo"; onClicked: sm.retry() }
+            Btn { id: retry; text: "Tentar de novo"; onClicked: sm.retry() }
         }
         Item {
             id: field
             anchors { left: parent.left; right: toggle.left; rightMargin: 12 }
-            y: 105; height: 56
+            y: warningRow.visible ? 138 : 105; height: 56
             PixelBox { anchors.fill: parent; tone: "field"; hot: input.activeFocus }
             PixelIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: "buscar-branco" }
             TextInput {
@@ -113,7 +133,7 @@ FocusScope {
             }
             T {
                 anchors.fill: input; visible: !input.text
-                text: "Buscar modpacks"; color: "#B1BDB7"; font.pixelSize: 17
+                text: page.isMod ? "Buscar mods" : "Buscar modpacks"; color: "#B1BDB7"; font.pixelSize: 17
             }
             TapHandler { onTapped: input.forceActiveFocus() }
         }
@@ -123,7 +143,7 @@ FocusScope {
             y: field.y; height: field.height; width: 160
             hoverEnabled: true; cursorShape: Qt.PointingHandCursor
             onClicked: page.filtersOpen = !page.filtersOpen
-            PixelBox { anchors.fill: parent; hot: toggle.containsMouse; down: toggle.pressed }
+            PixelBox { anchors.fill: parent; tone: page.filtersOpen ? "primary" : "control"; hot: toggle.containsMouse; down: toggle.pressed }
             Row {
                 anchors.centerIn: parent; spacing: 8
                 PixelIcon { name: page.filtersOpen ? "fechar-branco" : "filtros-branco" }
@@ -135,20 +155,20 @@ FocusScope {
             }
         }
         T {
-            y: 184
-            text: list.count === 1 ? "1 carregado" : list.count + " carregados"
+            y: field.y + 79
+            text: list.count === 1 ? "1 resultado" : list.count + " resultados"
             font.pixelSize: 17; font.weight: Font.DemiBold
         }
         Dropdown {
             anchors.right: parent.right
-            y: 174; width: 270; height: 42
+            y: field.y + 69; width: 270; height: 42
             value: sm.sort
             options: sm.sortOptions.map(function(o, i) { return { label: o.label, value: i } })
             onPicked: (v) => sm.sort = v
         }
         ListView {
             id: list
-            anchors { fill: parent; topMargin: 227 }
+            anchors { fill: parent; topMargin: field.y + 122 }
             clip: true
             model: sm
             spacing: 11
@@ -170,6 +190,7 @@ FocusScope {
                 required property var model
                 width: list.width; height: implicitHeight
                 d: model
+                isMod: page.isMod
                 selected: list.activeFocus && list.currentIndex === index
                 onOpen: page.openRow(index)
             }
@@ -186,7 +207,7 @@ FocusScope {
             Bar { visible: sm.loading; width: 220; anchors.horizontalCenter: parent.horizontalCenter }
             T {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
-                text: sm.loading ? "Procurando modpacks..." : sm.error || "Nada encontrado com esses filtros."
+                text: sm.loading ? (page.isMod ? "Procurando mods..." : "Procurando modpacks...") : sm.error || "Nada encontrado com esses filtros."
                 font.pixelSize: 14
                 color: sm.error ? Theme.c.error : "#B1BDB7"
             }
@@ -204,10 +225,10 @@ FocusScope {
     }
     ProjectPage {
         id: projPage
-        anchors { fill: parent; margins: 24 }
+        anchors { fill: parent; leftMargin: page.width < 902 ? 16 : 32; rightMargin: anchors.leftMargin; topMargin: page.height < 748 ? 14 : 24; bottomMargin: anchors.topMargin }
         visible: !!page.project
         project: page.project
-        pal: page.project ? page.palFor(page.project.basic.name) : page.palettes[0]
+        onCreateInstance: page.createInstance()
         onSourcePicked: (source) => {
             const next = sm.openSource(page.project.basic.key, source)
             if (next) page.project = next

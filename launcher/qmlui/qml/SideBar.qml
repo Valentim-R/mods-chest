@@ -5,6 +5,7 @@ import PrismFork
 
 Item {
     id: bar
+    required property var loaderIconFor
     property bool compact: false
     property string current: "home"
     property string currentInstance: ""        // instância aberta na página dela (fica marcada na lista)
@@ -29,7 +30,7 @@ Item {
         var l = [];
         for (var i = 0; i < Library.count; i++) {
             var d = Library.get(i);
-            if (d.instanceId) l.push({ id: d.instanceId, name: d.displayName, loader: d.loader, art: d.coverArt, iconKey: d.iconKey, last: d.lastLaunch || 0, pos: i });
+            if (d.instanceId) l.push({ id: d.instanceId, name: d.displayName, loader: d.mcVersion ? d.loader : "", art: d.coverArt, iconKey: d.iconKey, last: d.lastLaunch || 0, pos: i });
         }
         l.sort(function(a, b) { return b.last !== a.last ? b.last - a.last : a.pos - b.pos; });
         recent = l.slice(0, 3);
@@ -52,14 +53,14 @@ Item {
         property string icon: ""
         property string label: ""
         property bool selected: false
-        property bool light: false             // nome em cinza-claro (Criar instância)
+        readonly property real contentOpacity: selected || ma.containsMouse ? 1 : 0.75
         signal clicked()
         x: 4
         width: bar.width - 10
         height: bar.rowH
         PixelBox { anchors.fill: parent; visible: row.selected; tone: "primary"; px: 2 }
         Rectangle { anchors.fill: parent; visible: !row.selected && ma.containsMouse; color: "#1D1D1D" }
-        PixelIcon { x: 19; anchors.verticalCenter: parent.verticalCenter; name: row.icon; size: 32 }
+        PixelIcon { x: 19; anchors.verticalCenter: parent.verticalCenter; name: row.icon; size: 32; opacity: row.contentOpacity }
         T {
             x: 63
             width: Math.max(0, parent.width - 70)
@@ -67,8 +68,8 @@ Item {
             text: row.label
             font.pixelSize: 17
             font.weight: row.selected ? Font.DemiBold : Font.Normal
-            color: row.selected ? "#EEEAFD" : (row.light ? Theme.c.onSurfaceVariant : "#FFFFFF")
-            opacity: bar.compact ? 0 : 1
+            color: row.selected ? "#EEEAFD" : "#FFFFFF"
+            opacity: bar.compact ? 0 : row.contentOpacity
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.clicked() }
@@ -103,14 +104,21 @@ Item {
         width: bar.width - 10
         height: bar.tight ? 52 : 64
         clip: true
-        PixelIcon { x: 16; anchors.verticalCenter: parent.verticalCenter; name: "prism"; size: bar.tight ? 32 : 48 }   // provisório
-        Column {
-            x: (bar.tight ? 32 : 48) + 28
+
+        Image {
             anchors.verticalCenter: parent.verticalCenter
-            opacity: bar.compact ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-            T { text: "Mod's"; elide: Text.ElideNone; font.family: Theme.pixelFont; font.pixelSize: bar.tight ? 22 : 28; font.letterSpacing: 2; color: "#EEEAFD" }
-            T { text: "Chest"; elide: Text.ElideNone; font.family: Theme.pixelFont; font.pixelSize: bar.tight ? 18 : 24; font.letterSpacing: 1; color: "#BB99FF" }
+            x: bar.compact ? 11 : 19
+            width: bar.compact ? 48 : (bar.tight ? 164 : 191)
+            height: bar.compact ? 48 : Math.round(width * 256 / 872)
+            source: bar.compact ? "qrc:/io.github.modschest.ModsChest.svg" : "qrc:/qmlui/orbis.svg"
+            sourceSize: bar.compact ? Qt.size(256, 256) : Qt.size(872, 256)
+            fillMode: Image.PreserveAspectFit
+            smooth: false
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: bar.navigate("home")
         }
     }
     Divider { id: div1; y: brand.y + brand.height + (bar.tight ? 8 : 14) }
@@ -165,8 +173,8 @@ Item {
                 PixelBox { anchors.fill: parent; visible: ir.sel; tone: "primary"; px: 2 }
                 Rectangle { anchors.fill: parent; visible: !ir.sel && irMa.containsMouse; color: "#1D1D1D" }
                 Item {
-                    x: 11; anchors.verticalCenter: parent.verticalCenter
-                    width: 48; height: bar.tight ? 38 : 44
+                    x: bar.compact ? 8 : 16; anchors.verticalCenter: parent.verticalCenter
+                    width: 52; height: bar.tight ? 42 : 48
                     clip: true
                     Rectangle { anchors.fill: parent; color: "#384341" }
                     Image {
@@ -184,15 +192,23 @@ Item {
                         smooth: false; mipmap: false
                         fillMode: Image.PreserveAspectFit
                     }
+                    Rectangle {
+                        visible: !!ir.modelData.art && !!ir.modelData.loader
+                        anchors { right: parent.right; bottom: parent.bottom; margins: 2 }
+                        width: 20; height: 20
+                        color: "#EB171522"
+                        PixelIcon { anchors.centerIn: parent; name: bar.loaderIconFor(ir.modelData.loader); size: 16 }
+                    }
+                    Rectangle { anchors.fill: parent; color: "transparent"; border.width: 2; border.color: "#171717" }
                 }
                 Column {
-                    x: 71
-                    width: Math.max(0, parent.width - 78)
+                    x: 82
+                    width: Math.max(0, parent.width - 90)
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: bar.compact ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 120 } }
                     T { width: parent.width; text: ir.modelData.name; font.pixelSize: 17; font.weight: Font.DemiBold; color: "#EEEAFD" }
-                    T { width: parent.width; text: ir.modelData.loader; font.pixelSize: 14; color: "#B8B2D1" }
+                    T { width: parent.width; text: ir.modelData.loader || "Minecraft"; font.pixelSize: 14; color: "#B8B2D1" }
                 }
                 MouseArea { id: irMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.openInstance(ir.modelData.id) }
                 Tip { shown: bar.compact && irMa.containsMouse; text: ir.modelData.name }
@@ -202,7 +218,7 @@ Item {
     NavRow {
         id: createRow
         y: instList.y + Math.min(bar.recent.length, bar.maxInst) * bar.instH + bar.createGap
-        icon: "criar-branco"; label: "Criar instância"; light: true
+        icon: "criar-branco"; label: "Criar instância"
         selected: bar.current === "new"
         onClicked: bar.navigate("new")
     }
@@ -221,18 +237,24 @@ Item {
             x: 4; y: 8
             width: bar.width - 10
             height: parent.height - 8
-            Rectangle { anchors.fill: parent; visible: acctMa.containsMouse; color: "#1D1D1D" }
+            Rectangle {
+                anchors.fill: parent
+                visible: acctMa.containsMouse || bar.current === "accounts"
+                color: bar.current === "accounts" ? "#302651" : "#1D1D1D"
+                Rectangle { visible: bar.current === "accounts"; width: 4; height: parent.height; color: "#BB99FF" }
+            }
             Item {
                 x: 11; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 46
-                Rectangle { anchors.fill: parent; color: "#384341"; opacity: Launcher.accountName ? 0 : 1 }
+                PixelBox { anchors.fill: parent; tone: "primary"; px: 3; visible: face.status !== Image.Ready }
+                PixelIcon { anchors.centerIn: parent; name: "conta-branco"; size: 32; visible: face.status !== Image.Ready }
                 Pixel {
+                    id: face
                     anchors.fill: parent
-                    // rosto da skin da conta padrão; sem skin fica o quadrado liso
                     source: {
                         Accounts.revision;
                         var i = Accounts.indexOfId(Accounts.defaultId);
-                        return i >= 0 && Accounts.get(i).kind === "msa" ? Accounts.get(i).face : "";
+                        return i >= 0 ? Accounts.get(i).face : "";
                     }
                 }
             }

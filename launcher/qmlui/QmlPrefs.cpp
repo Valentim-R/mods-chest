@@ -35,7 +35,7 @@ const QStringList kPlain = {
     "SkinsDir",      "JavaDir",              "DownloadsDir", "ProxyType",    "ProxyAddr",         "ProxyPort",
     "ProxyUser",     "ProxyPass",            "MSAClientIDOverride", "FlameKeyOverride", "ModrinthToken", "Language",
     "NumberOfConcurrentDownloads", "MinecraftWinWidth", "MinecraftWinHeight", "LaunchMaximized",
-    "QmlCoverSize", "QmlNewsPosition", "QmlHeroTint",
+    "QmlCoverSize", "QmlHeroTint",
 };
 }  // namespace
 
@@ -44,10 +44,10 @@ void QmlPrefs::registerUiSettings()
     auto s = APPLICATION->settings();
     if (!s->contains("QmlCoverSize"))
         s->registerSetting("QmlCoverSize", "medium");
-    if (!s->contains("QmlNewsPosition"))
-        s->registerSetting("QmlNewsPosition", "bottom");
     if (!s->contains("QmlHeroTint"))
         s->registerSetting("QmlHeroTint", true);
+    if (!s->contains("OrbisFavorites"))
+        s->registerSetting("OrbisFavorites", QString());
 }
 
 QmlPrefs::QmlPrefs(QObject* parent) : QObject(parent)
@@ -64,11 +64,6 @@ QmlPrefs::QmlPrefs(QObject* parent) : QObject(parent)
 QString QmlPrefs::coverSize() const
 {
     return APPLICATION->settings()->get("QmlCoverSize").toString();
-}
-
-QString QmlPrefs::newsPosition() const
-{
-    return APPLICATION->settings()->get("QmlNewsPosition").toString();
 }
 
 bool QmlPrefs::heroTint() const

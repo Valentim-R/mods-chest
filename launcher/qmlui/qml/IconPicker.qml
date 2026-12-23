@@ -7,9 +7,9 @@ Modal {
     signal picked(string key)
     title: "Escolher ícone"
     cardWidth: 560
-    Column {
+    Item {
         width: parent.width
-        spacing: 10
+        height: fl.height
         Flickable {
             id: fl
             width: parent.width
@@ -27,11 +27,11 @@ Modal {
                         required property var modelData
                         readonly property bool chosen: modelData.key === ip.current
                         width: 56; height: 56
-                        radius: 8
+                        radius: 0
                         color: chosen ? Theme.c.primaryContainer : (ma.containsMouse ? Theme.c.surfaceContainerHighest : Theme.c.surfaceContainer)
                         border.width: chosen ? 2 : 0
                         border.color: Theme.c.primary
-                        PackIcon { anchors.centerIn: parent; width: 40; height: 40; source: "image://instanceicon/" + modelData.key; name: modelData.name }
+                        PackIcon { anchors.centerIn: parent; width: 40; height: 40; radius: 0; source: "image://instanceicon/" + modelData.key; name: modelData.name }
                         MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { ip.picked(modelData.key); ip.hide(); } }
                     }
                 }

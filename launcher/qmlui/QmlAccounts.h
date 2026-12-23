@@ -144,6 +144,7 @@ class SkinsData : public QAbstractListModel {
     Q_INVOKABLE void importUrl(const QString& url);       // baixa PNG de um link
     Q_INVOKABLE void importUser(const QString& name);
     Q_INVOKABLE void confirmUser();
+    Q_INVOKABLE void importOrbis(const QString& name, const QString& model);
     Q_INVOKABLE bool removeSkin(const QString& key);
     Q_INVOKABLE bool renameSkin(const QString& key, const QString& name);
     Q_INVOKABLE void apply(const QString& key, const QString& model, const QString& capeId);

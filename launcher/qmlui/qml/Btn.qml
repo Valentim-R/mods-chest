@@ -14,7 +14,14 @@ Item {
 
     readonly property int gap: 8
     implicitWidth: row.implicitWidth + (big ? 56 : 28)
-    implicitHeight: big ? 47 : 34
+    implicitHeight: big ? 54 : 44
+    activeFocusOnTab: enabledLook
+    Accessible.role: Accessible.Button
+    Accessible.name: text || icon
+    Accessible.onPressAction: if (enabledLook) clicked()
+    Keys.onReturnPressed: if (enabledLook) clicked()
+    Keys.onSpacePressed: if (enabledLook) clicked()
+    Rectangle { anchors.fill: parent; visible: b.activeFocus; z: 2; color: "transparent"; border.width: 2; border.color: "#BB99FF" }
     opacity: enabledLook ? 1 : 0.5
 
     PixelBox {
@@ -33,12 +40,12 @@ Item {
             visible: b.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
             name: b.icon !== "" ? b.icon + "-branco" : ""
-            size: b.big ? 32 : 16
+            size: b.big ? 28 : 20
         }
         T {
             id: label
             anchors.verticalCenter: parent.verticalCenter
-            font.pixelSize: b.big ? 17 : 13
+            font.pixelSize: b.big ? 17 : 15
             font.weight: Font.DemiBold
             elide: Text.ElideNone
         }

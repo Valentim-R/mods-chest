@@ -46,7 +46,7 @@ Modal {
         Rectangle {
             width: parent.width
             height: Math.min(list.contentHeight + 12, 320)
-            radius: 8
+            radius: 0
             color: Theme.c.surfaceContainer
             ListView {
                 id: list
@@ -58,8 +58,8 @@ Modal {
                     required property var modelData
                     required property int index
                     width: list.width
-                    height: 40
-                    radius: 6
+                    height: 52
+                    radius: 0
                     color: rma.containsMouse ? Theme.c.surfaceContainerHigh : "transparent"
                     MouseArea {
                         id: rma
@@ -76,8 +76,8 @@ Modal {
                     }
                     Column {
                         anchors { left: tg.right; leftMargin: 12; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                        T { width: parent.width; text: modelData.label; font.pixelSize: 12 }
-                        T { width: parent.width; visible: !!modelData.detail; text: modelData.detail || ""; font.pixelSize: 10; color: Theme.c.outline }
+                        T { width: parent.width; text: modelData.label; font.pixelSize: 15 }
+                        T { width: parent.width; visible: !!modelData.detail; text: modelData.detail || ""; font.pixelSize: 13; color: Theme.c.onSurfaceVariant }
                     }
                 }
             }

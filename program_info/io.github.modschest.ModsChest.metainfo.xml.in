@@ -4,12 +4,12 @@
   <name>@Launcher_DisplayName@</name>
   <summary>Launcher de Minecraft com biblioteca de modpacks</summary>
   <developer id="io.github.modschest">
-    <name>Mod's Chest (fork do Prism Launcher)</name>
+    <name>Orbis (fork do Prism Launcher)</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <description>
-    <p>Mod's Chest é um fork do Prism Launcher com interface nova: biblioteca de instâncias, modpacks do Modrinth e do CurseForge, mods, shaders, contas e skins.</p>
+    <p>Orbis é um fork do Prism Launcher com interface nova: biblioteca de instâncias, modpacks do Modrinth e do CurseForge, mods, shaders, contas e skins.</p>
     <p>Baseado no Prism Launcher (https://prismlauncher.org), que é baseado no PolyMC e no MultiMC. Licença GPL-3.0.</p>
   </description>
   <launchable type="desktop-id">@Launcher_AppID@.desktop</launchable>

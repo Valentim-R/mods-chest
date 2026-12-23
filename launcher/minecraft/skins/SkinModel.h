@@ -26,6 +26,9 @@ class SkinModel {
    public:
     enum Model { CLASSIC, SLIM };
 
+    static Model armModel(const QImage& image);
+    static QImage textureForModel(const QImage& image, Model target);
+
     SkinModel() = default;
     SkinModel(QString path);
     SkinModel(QDir skinDir, QJsonObject obj);

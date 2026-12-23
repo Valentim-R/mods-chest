@@ -91,7 +91,9 @@ struct Raster {
                 s *= b.q;
                 t *= c.q;
                 float q = r + s + t;
-                if (q <= z[x])
+                // As mangas e o casaco têm faces coplanares. Empates de profundidade
+                // mantêm a primeira face, inclusive com o erro de interpolação dos floats.
+                if (q <= z[x] + 1e-6f)
                     continue;
                 int u = int((r * a.u + s * b.u + t * c.u) / q), v = int((r * a.v + s * b.v + t * c.v) / q);
                 QRgb col = reinterpret_cast<const QRgb*>(texture.constScanLine(v))[u];
@@ -148,6 +150,7 @@ SkinView3D::SkinView3D()
     connect(this, &QQuickItem::visibleChanged, this, refresh);
     connect(this, &SkinView3D::poseChanged, this, refresh);
     connect(this, &SkinView3D::textureChanged, this, [this, refresh] {
+        m_source = {};
         m_skin = {};
         m_cape = {};
         refresh();
@@ -158,19 +161,28 @@ void SkinView3D::paint(QPainter* painter)
 {
     if (!isVisible() || width() < 1 || height() < 1)
         return;
-    if (m_skin.isNull()) {
-        if (!m_skinPath.isEmpty()) {
-            SkinModel skin(m_skinPath);  // Também expande e espelha o formato 64x32.
-            if (skin.isValid())
-                m_skin = skin.getTexture().convertToFormat(QImage::Format_ARGB32);
-        }
-        if (m_skin.isNull())
-            m_skin = fallback();
+    if (m_source.isNull()) {
+        if (!m_skinPath.isEmpty())
+            m_source = QImage(m_skinPath);
+        if (m_source.width() != 64 || (m_source.height() != 64 && m_source.height() != 32))
+            m_source = fallback();
         if (!m_capePath.isEmpty()) {
             QImage cape(m_capePath);
             if (cape.width() >= 64 && cape.height() >= cape.width() / 2)
                 m_cape = cape.convertToFormat(QImage::Format_ARGB32);
         }
+    }
+    if (m_skin.isNull() || m_renderedModel != m_model) {
+        m_skin = SkinModel::textureForModel(m_source, m_model == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC);
+        m_renderedModel = m_model;
+    }
+    if (m_faceOnly) {
+        // Rosto e camada do chapéu na mesma textura usada pela prévia.
+        const int size = m_skin.width() / 8;
+        painter->setRenderHint(QPainter::SmoothPixmapTransform, false);
+        for (int x : { 1, 5 })
+            painter->drawImage(boundingRect(), m_skin, QRect(x * size, size, size, size));
+        return;
     }
     Raster r(qRound(width()), qRound(height()), m_bust, m_yaw, m_pitch);
     int arm = m_model == "slim" ? 3 : 4;

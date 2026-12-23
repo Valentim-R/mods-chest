@@ -10,6 +10,7 @@ class SkinView3D : public QQuickPaintedItem {
     Q_PROPERTY(double yaw MEMBER m_yaw NOTIFY poseChanged)
     Q_PROPERTY(double pitch MEMBER m_pitch NOTIFY poseChanged)
     Q_PROPERTY(bool bust MEMBER m_bust NOTIFY poseChanged)
+    Q_PROPERTY(bool faceOnly MEMBER m_faceOnly NOTIFY poseChanged)
     Q_PROPERTY(int revision MEMBER m_revision NOTIFY textureChanged)
    public:
     SkinView3D();
@@ -20,8 +21,10 @@ class SkinView3D : public QQuickPaintedItem {
 
    private:
     QString m_skinPath, m_capePath, m_model;
-    QImage m_skin, m_cape;
+    QImage m_source, m_skin, m_cape;
+    QString m_renderedModel;
     double m_yaw = 0, m_pitch = .12;
     bool m_bust = false;
+    bool m_faceOnly = false;
     int m_revision = 0;
 };

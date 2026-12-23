@@ -7,10 +7,40 @@ FocusScope {
     id: page
     signal back()
     signal toast(string msg)
-    readonly property real unit: height / 900
-    readonly property real margin: Math.min(50, width * .043)
-    readonly property bool small: width < 830
+    signal openAccounts()
+
+    // A área de coleção absorve o espaço extra. Os controles têm como limite
+    // as medidas da prancheta de 1440 × 900 e só encolhem em janelas estreitas.
+    readonly property int inset: Math.min(48, Math.round(width * .05) - 10)
+    readonly property int gap: Math.min(44, Math.round(width * .05) - 14)
+    readonly property int available: width - 2 * inset - gap
+    readonly property int previewWidth: Math.min(640, Math.round(Math.min(available * .43, 442 + (available - 1030) * .24)))
+    readonly property int controlsWidth: Math.min(588, available - previewWidth)
+    readonly property bool small: controlsWidth < 480
+    readonly property int actionHeight: 56
+    function room(compact, normal) {
+        return Math.round(compact + (normal - compact) * Math.max(0, Math.min(1, (height - 620) / 280)))
+    }
     property bool capesTab: false
+    // A coleção incluída no programa é somente leitura. "Usar skin" guarda uma cópia pessoal.
+    readonly property var originals: [
+        ["Astra", "slim"],
+        ["Cedro", "classic"],
+        ["Kairo", "classic"],
+        ["Brasa", "slim"],
+        ["Neve", "classic"],
+        ["Eco", "classic"],
+        ["Vesper", "slim"],
+        ["Coral", "slim"],
+        ["Ravi", "classic"],
+        ["Sakura", "slim"]
+    ].map(pair => ({ key: "orbis/" + pair[0], title: pair[0], model: pair[1],
+                     path: ":/qmlui/pixel/skins/" + pair[0] + ".png" }))
+    property bool browseOriginals: false
+    property bool savingOriginal: false
+    readonly property bool showOriginals: browseOriginals || skins.count === 0
+    readonly property int originalIndex: originals.findIndex(s => s.key === key)
+    readonly property bool usingOriginal: !standard && originalIndex >= 0
     property string key: ""
     property string variant: "classic"
     property string capeId: ""
@@ -18,26 +48,27 @@ FocusScope {
     property bool touched: false        // a pessoa já escolheu algo: daí em diante a conta não mexe no rascunho
     readonly property bool dialogOpen: add.open || menu.open || removeDialog.open || rename.open
     property var result: null
-    property string previousVariant: "classic"
     property string notice: ""
     property string editing: ""
     property int revision: 0
     readonly property var selected: {
         revision
+        if (originalIndex >= 0) return originals[originalIndex]
         const i = skins.indexOfKey(key)
         return i < 0 ? null : skins.get(i)
     }
     readonly property var cape: skins.capes.find(c => c.id === capeId)
-    readonly property string displayName: result ? result.name : standard || !key ? "Padrão" : key
+    readonly property string displayName: standard || !key ? "Padrão" : key.startsWith("orbis/") ? key.slice(6) : key
     readonly property bool changed: standard || capeId !== skins.currentCape ||
                                     (!!selected && (key !== skins.currentKey || variant !== skins.currentModel))
-    readonly property bool canApply: skins.ready && !skins.busy && !result && changed
+    readonly property bool canApply: !skins.busy && !result && (usingOriginal ? !!skins.accountName : skins.ready && changed)
 
     // a conta terminou de atualizar (ou mudou em outro lugar) e ninguém escolheu nada ainda: acompanha
     function follow() {
         if (visible && !touched && !result && !skins.busy) {
-            const text = notice
+            const text = notice, browsing = browseOriginals
             restore()
+            browseOriginals = browsing
             notice = text
         }
     }
@@ -45,8 +76,9 @@ FocusScope {
         touched = false
         result = null
         standard = false
-        key = skins.currentKey
-        variant = skins.currentModel
+        browseOriginals = false
+        key = skins.accountName ? skins.currentKey : originals[0].key
+        variant = usingOriginal ? selected.model : skins.currentModel
         capeId = skins.currentCape
         notice = ""
     }
@@ -55,29 +87,31 @@ FocusScope {
         result = null
         standard = false
         key = name
+        browseOriginals = usingOriginal
         variant = selected ? selected.model : "classic"
         notice = ""
     }
     function search() {
         if (!searchBtn.enabledLook) return
+        tab(false)
         notice = ""
-        leaveResult()
         skins.importUser(nick.text)
     }
     function leaveResult() {
-        if (!result) return
         result = null
-        variant = previousVariant
     }
     function revealSelected() {
         if (!visible) return
-        const i = capesTab ? skins.capes.findIndex(c => c.id === capeId) : skins.indexOfKey(key)
+        grid.forceLayout()
+        const i = capesTab ? (capeId ? skins.capes.findIndex(c => c.id === capeId) : skins.capes.length)
+                           : showOriginals ? originalIndex : skins.indexOfKey(key)
         if (i >= 0) grid.positionViewAtIndex(i,GridView.Contain)
         else grid.positionViewAtBeginning()
     }
     function tab(showCapes) {
-        if (capesTab === showCapes) return
+        if (capesTab === showCapes) { leaveResult(); return }
         leaveResult()
+        notice = ""
         capesTab = showCapes
         Qt.callLater(page.revealSelected)
         preview.face(showCapes ? Math.PI : 0)
@@ -119,19 +153,15 @@ FocusScope {
         onAccountChanged: Qt.callLater(page.follow)
         onMessage: text => page.notice = text
         onImported: name => {
-            const chosenModel = page.variant
-            const fromSearch = !!page.result
+            const importedModel = page.result?.model || (page.savingOriginal ? page.variant : "")
             page.selectSkin(name)
-            if (fromSearch) page.variant = chosenModel
-            grid.positionViewAtIndex(skins.indexOfKey(name),GridView.Contain)
+            if (importedModel) page.variant = importedModel
+            preview.face(0)
+            Qt.callLater(page.revealSelected)
         }
         onFound: (name,path,model) => {
-            if (!page.visible) return
-            page.previousVariant = page.variant
-            page.result = {name:name, path:path, model:model}
-            page.standard = false
-            page.variant = model
-            preview.face(0)
+            if (page.visible && !page.capesTab)
+                page.result = {name, path, model}
         }
         onApplied: {
             page.restore()
@@ -159,37 +189,33 @@ FocusScope {
     component Hint: T {
         width: parent.width
         color: "#B6BAB5"
-        font.pixelSize: page.small ? 11 : 13
+        font.pixelSize: page.small ? 12 : 13
     }
 
     T {
-        x: page.margin; y: 41 * page.unit
+        x: page.inset; y: page.room(20, 41)
         text: "Skins e capas"
-        font.pixelSize: Math.min(40, 43 * page.unit)
-        font.bold: true
+        font.pixelSize: page.small ? 29 : 40
+        font.weight: Font.DemiBold
     }
-    PixelBox {
+    Item {
         id: card
         enabled: !page.dialogOpen
-        x: page.margin; y: 130 * page.unit
-        width: Math.min(page.width * (page.small ? .357 : .376), page.height * .6)
-        height: 714 * page.unit
+        x: page.inset; y: page.room(86, 126)
+        width: page.previewWidth
+        height: panel.y + panel.height - y - 10
         Item {
             id: scene
             HoverHandler { id: hover }
-            anchors { fill: parent; margins: 7; bottomMargin: 119 * page.unit }
+            anchors { left: parent.left; right: parent.right; top: parent.top; bottom: profile.top }
             clip: true
-            Image { anchors.fill: parent; source: "pixel/cenario.png"; fillMode: Image.PreserveAspectCrop; smooth: false }
-            Rectangle { anchors.fill: parent; color: "#730B0B18" }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * .875; width: parent.width * .43; height: parent.height * .05
-                radius: width; color: "#65000000"
-            }
             SkinView3D {
                 id: preview
-                anchors.fill: parent
-                skinPath: page.result ? page.result.path : page.selected && !page.standard ? page.selected.path : ""
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: 8
+                width: parent.width
+                height: Math.min(parent.height, (width - (page.small ? 78 : 110)) * 1.94, 860)
+                skinPath: page.selected && !page.standard ? page.selected.path : ""
                 revision: page.revision
                 modelName: page.variant
                 capePath: page.cape ? page.cape.path : ""
@@ -283,114 +309,182 @@ FocusScope {
                 model: 2
                 Action {
                     required property int index
-                    width: page.small ? 32 : 46; height: width
-                    x: index ? scene.width-width-10 : 10
+                    width: page.small ? 40 : 48; height: width
+                    readonly property int inset: page.small ? 2 : 20
+                    x: index ? scene.width-width-inset : inset
                     anchors.verticalCenter: parent.verticalCenter
-                    text: index ? "❯" : "❮"
+                    icon: index ? "avancar" : "voltar"
+                    Accessible.name: index ? "Girar para a direita" : "Girar para a esquerda"
                     onClicked: preview.turn(index ? Math.PI : -Math.PI)
                 }
             }
         }
-        Row {
-            x: page.small ? 14 : 25
-            y: scene.y + scene.height + (card.height-scene.y-scene.height-height)/2
-            spacing: 15
+        PixelBox {
+            id: profile
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: Math.min(parent.width, 440); height: page.room(86, 124)
+            px: 5
             SkinView3D {
                 id: faceIcon
-                width: page.small ? 36 : 50; height: width
-                bust: true
+                anchors.verticalCenter: parent.verticalCenter
+                x: page.small ? 16 : 24
+                width: page.small ? 40 : 56; height: width
+                faceOnly: true
                 skinPath: preview.skinPath
-                modelName: page.variant
                 revision: page.revision
             }
             Column {
-                width: card.width-2*parent.x-faceIcon.width-15
+                anchors { left: faceIcon.right; leftMargin: page.small ? 12 : 18; right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                 spacing: 5
-                T { width: parent.width; text: skins.accountName || "Sem conta"; font.bold: true; font.pixelSize: page.small ? 16 : 19 }
-                Hint { text: page.displayName + "  ·  " + (page.cape ? page.cape.alias : "Sem capa") }
+                T { width: parent.width; text: skins.accountName || "Sem conta"; font.weight: Font.DemiBold; font.pixelSize: page.small ? 16 : 20 }
+                Hint { text: page.displayName + "  ·  " + (page.cape ? page.cape.alias : "Sem capa"); font.pixelSize: page.small ? 12 : 15 }
             }
         }
     }
 
     Item {
         id: panel
-        anchors { left: card.right; leftMargin: page.width*.0376; right: parent.right; rightMargin: page.margin; top: card.top; bottom: card.bottom }
+        anchors { left: card.right; leftMargin: page.gap; top: parent.top; topMargin: page.room(20, 57)
+                  right: parent.right; rightMargin: page.inset; bottom: parent.bottom; bottomMargin: page.room(20, 46) }
         enabled: !skins.busy && !page.dialogOpen
-        Row {
-            width: parent.width
-            Repeater {
-                model: ["Skins","Capas"]
-                Hit {
-                    required property int index
-                    required property string modelData
-                    readonly property bool chosen: page.capesTab === (index === 1)
-                    width: panel.width/2; height: 55*page.unit
-                    Rectangle { anchors.fill: parent; color: parent.chosen ? "#28213D" : parent.containsMouse ? "#242424" : "#181818" }
-                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 3; color: parent.chosen ? "#B997FF" : "#333333" }
-                    T { anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 16; font.bold: parent.chosen }
-                    onClicked: page.tab(index === 1)
-                }
-            }
-        }
+
         Item {
-            anchors.fill: parent
-            visible: !page.capesTab
-            Heading { y: 90*page.unit; text: "Buscar skin por nick" }
+            id: searchBar
+            anchors.right: parent.right
+            width: page.controlsWidth; height: page.actionHeight
             Field {
                 id: nick
-                y: 138*page.unit; height: 58*page.unit; width: panel.width-searchBtn.width-14
-                placeholder: "Nick do jogador"
+                anchors { left: parent.left; right: searchBtn.left; rightMargin: 13 }
+                height: parent.height
+                placeholder: "Buscar skin por nick"
+                placeholderColor: "#B1BDB7"
                 onEdited: { page.notice = ""; page.leaveResult() }
                 input.activeFocusOnTab: true
-                input.anchors.leftMargin: 40
+                input.anchors.leftMargin: page.small ? 36 : 52
+                input.font.pixelSize: page.small ? 14 : 16
                 onAccepted: page.search()
-                PixelIcon { x: 13; anchors.verticalCenter: parent.verticalCenter; name: "buscar-branco"; size: 18 }
+                PixelIcon { x: page.small ? 11 : 16; anchors.verticalCenter: parent.verticalCenter; name: "buscar-branco"; size: page.small ? 17 : 22 }
             }
             Action {
                 id: searchBtn
                 anchors.right: parent.right
-                y: nick.y; width: Math.max(88,panel.width*.26); height: nick.height
-                text: "Buscar"; primary: true
+                width: page.small ? 106 : 156; height: parent.height
+                text: "Buscar"; primary: true; big: true
                 enabledLook: !!skins.accountName && nick.text.trim().length > 0 && !skins.busy
                 onClicked: page.search()
             }
-            Hint {
-                y: 208*page.unit
-                text: page.notice || (page.result ? "Voltar às minhas skins" : "Digite o nick usado no Minecraft Java.")
-                color: page.notice ? Theme.c.error : page.result ? Theme.c.primary : "#B6BAB5"
-                Hit { anchors.fill: parent; visible: !!page.result; onClicked: { page.leaveResult() } }
+        }
+        Hint {
+            id: searchHint
+            visible: !!page.notice
+            anchors { top: searchBar.bottom; topMargin: 5; right: searchBar.right }
+            width: searchBar.width
+            text: page.notice; color: Theme.c.error
+        }
+        PixelBox {
+            id: resultCard
+            anchors { right: searchBar.right; top: searchBar.bottom; topMargin: page.room(10, 25) + (searchHint.visible ? 22 : 0) }
+            visible: !!page.result
+            width: searchBar.width; height: page.room(84, 152)
+            px: 3
+            SkinView3D {
+                id: found
+                x: page.small ? 12 : 20; anchors.verticalCenter: parent.verticalCenter
+                width: Math.min(page.small ? 56 : 104, parent.height - 28); height: width
+                skinPath: page.result ? page.result.path : ""
+                faceOnly: true
             }
-            Heading { y: 268*page.unit; text: page.result ? "Skin encontrada" : "Minhas skins" }
-            Hit {
+            Column {
+                anchors { left: found.right; leftMargin: page.small ? 10 : 20; right: useSkin.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                spacing: 6
+                T { width: parent.width; text: page.result ? page.result.name : ""; font.weight: Font.DemiBold; font.pixelSize: page.small ? 16 : 20 }
+                Hint { text: "Minecraft Java"; font.pixelSize: page.small ? 12 : 16 }
+            }
+            Action {
+                id: useSkin
+                anchors { right: parent.right; rightMargin: page.small ? 12 : 23; verticalCenter: parent.verticalCenter }
+                width: page.small ? 118 : 170; height: page.actionHeight
+                big: true; text: "Usar skin"; primary: true
+                onClicked: skins.confirmUser()
+            }
+        }
+        Item {
+            id: collectionTitle
+            y: (resultCard.visible ? resultCard.y + resultCard.height + page.room(4, 41)
+                                   : searchBar.height + Math.max(page.room(6, 37), searchHint.visible ? 24 : 0))
+            width: page.controlsWidth; height: page.room(36, 40)
+            Heading {
+                anchors.verticalCenter: parent.verticalCenter
+                text: page.capesTab ? "Minhas capas" : page.showOriginals ? "Coleção Orbis" : "Minhas skins"
+            }
+            Item {
                 anchors.right: parent.right
-                y: 263*page.unit; width: 104; height: 34
-                visible: !page.result && !!skins.accountName
-                T { anchors.centerIn: parent; text: "+ Adicionar"; color: parent.containsMouse ? "white" : Theme.c.primary; font.bold: true }
-                onClicked: { link.text = ""; add.show() }
-            }
-            PixelBox {
-                visible: !!page.result
-                y: 320*page.unit; width: parent.width; height: 152*page.unit
-                SkinView3D { id: found; x: 15; anchors.verticalCenter: parent.verticalCenter; width: parent.height*.62; height: width; skinPath: preview.skinPath; modelName: page.variant; bust: true }
-                Column {
-                    x: found.x+found.width+12; width: parent.width-x-130
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 6
-                    T { width: parent.width; text: page.result ? page.result.name : ""; font.bold: true; font.pixelSize: 17 }
-                    Hint { text: "Minecraft Java" }
+                width: switchAction.width + addAction.width + (page.small ? 8 : 18)
+                height: parent.height
+                visible: !page.capesTab && !page.result
+                Hit {
+                    id: switchAction
+                    visible: skins.count > 0
+                    width: switchLabel.implicitWidth + 8; height: parent.height
+                    T {
+                        id: switchLabel
+                        anchors.centerIn: parent
+                        text: page.showOriginals ? "Minhas skins" : "Coleção Orbis"
+                        color: parent.containsMouse ? "white" : Theme.c.primary
+                        font.weight: Font.DemiBold; font.pixelSize: page.small ? 13 : 15
+                    }
+                    onClicked: {
+                        page.browseOriginals = !page.browseOriginals
+                        Qt.callLater(page.revealSelected)
+                    }
                 }
-                Action { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: "Usar skin"; primary: true; onClicked: skins.confirmUser() }
+                Hit {
+                    id: addAction
+                    anchors.right: parent.right
+                    width: addLabel.implicitWidth + 8; height: parent.height
+                    T {
+                        id: addLabel
+                        anchors.centerIn: parent
+                        text: skins.accountName ? "+ Adicionar" : "Entrar"
+                        color: parent.containsMouse ? "white" : Theme.c.primary
+                        font.weight: Font.DemiBold; font.pixelSize: page.small ? 13 : 15
+                    }
+                    onClicked: {
+                        if (!skins.accountName) { page.openAccounts(); return }
+                        link.text = ""; add.show()
+                    }
+                }
             }
-            Heading { y: 511*page.unit; text: "Modelo dos braços" }
+        }
+        Segmented {
+            id: tabs
+            anchors { top: collectionTitle.bottom; topMargin: page.room(2, 5) }
+            navigation: true
+            width: page.controlsWidth
+            options: ["Skins", "Capas"]
+            current: page.capesTab ? 1 : 0
+            onPicked: i => page.tab(i === 1)
+        }
+        Item {
+            anchors.fill: parent
+            visible: !page.capesTab
+            Heading {
+                id: armsTitle
+                anchors { bottom: arms.top; bottomMargin: page.room(8, 20) }
+                text: "Modelo dos braços"
+            }
             Row {
-                y: 558*page.unit; spacing: 12
+                id: arms
+                y: divider.y - height - page.room(12, 26)
+                spacing: 12
                 Repeater {
                     model: ["Clássico","Fino"]
                     PixelBox {
                         required property int index
                         required property string modelData
-                        width: (panel.width-12)/2; height: 60*page.unit
-                        tone: check.checked ? "primary" : "control"
+                        width: (page.controlsWidth - 12) / 2; height: 60
+                        tone: check.checked ? "primary" : "card"
                         hot: check.containsMouse
                         FilterCheck {
                             id: check
@@ -403,44 +497,62 @@ FocusScope {
                             onClicked: { page.touched = true; page.standard = false; page.variant = index ? "slim" : "classic" }
                             Rectangle { anchors.fill: parent; visible: check.activeFocus; border.color: Theme.c.primary; color: "transparent" }
                         }
-                        T { anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter } text: index ? "3 px" : "4 px"; color: "#C1BDCB"; font.pixelSize: 12 }
+                        T { anchors { right: parent.right; rightMargin: page.small ? 12 : 40; verticalCenter: parent.verticalCenter } text: index ? "3 px" : "4 px"; color: "#C1BDCB"; font.pixelSize: page.small ? 12 : 15 }
                     }
                 }
             }
         }
         Item {
             anchors.fill: parent; visible: page.capesTab
-            Heading { y: 101*page.unit; text: "Minhas capas" }
-            Hint { y: 148*page.unit; text: "Escolha uma capa da sua conta ou use a skin sem capa." }
-            Heading { y: 480*page.unit; text: "Capa selecionada" }
-            T { y: 525*page.unit; width: parent.width; text: page.cape ? page.cape.alias : "Sem capa"; font.bold: true }
+            Heading {
+                id: selectedCape
+                anchors { bottom: capeName.top; bottomMargin: 10 }
+                text: "Capa selecionada"
+            }
+            T {
+                id: capeName
+                y: divider.y - height - 20; width: parent.width
+                text: page.cape ? page.cape.alias : "Sem capa"
+                font.pixelSize: 16; font.bold: true
+            }
         }
 
         GridView {
             id: grid
-            visible: page.capesTab || !page.result
-            y: (page.capesTab ? 210 : 320)*page.unit
-            width: parent.width
-            height: (page.capesTab ? 216 : 158)*page.unit
-            cellWidth: width/4
-            cellHeight: height
+            // Redistribui as miniaturas por fileiras sem deslocar a prévia ou o rodapé.
+            readonly property int columns: Math.max(Math.min(4, Math.floor(width / 120)),
+                                                     Math.ceil(width / page.room(162, 256)))
+            readonly property int space: Math.max(1, (page.capesTab ? selectedCape.y : armsTitle.y) - y - page.room(6, 14))
+            readonly property int preferredHeight: cellWidth + 14
+            readonly property int rowsShown: Math.max(1, Math.min(Math.ceil(count / columns),
+                                                                  Math.floor((space + 12) / (preferredHeight * .91))))
+            y: tabs.y + tabs.height + 9
+            width: parent.width + 12
+            cellWidth: Math.floor(width / columns)
+            cellHeight: Math.min(preferredHeight, Math.floor((space + 12) / rowsShown))
+            height: count ? rowsShown * cellHeight : Math.min(116, space)
+            onColumnsChanged: Qt.callLater(page.revealSelected)
+            onCellHeightChanged: Qt.callLater(page.revealSelected)
+            onCellWidthChanged: Qt.callLater(page.revealSelected)
+            onHeightChanged: Qt.callLater(page.revealSelected)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             snapMode: GridView.SnapToRow
-            model: page.capesTab ? skins.capes.concat([{id:"",alias:"Sem capa",image:""}]) : skins
+            model: page.capesTab ? skins.capes.concat([{id:"",alias:"Sem capa",image:""}]) : page.showOriginals ? page.originals.length : skins.count
             delegate: Hit {
                 id: tile
                 required property int index
                 readonly property var entry: {
                     page.revision
-                    return page.capesTab ? (skins.capes[index] || {id:"",alias:"Sem capa",image:""}) : skins.get(index)
+                    if (page.capesTab) return skins.capes[index] || {id:"",alias:"Sem capa",image:""}
+                    return page.showOriginals ? (page.originals[index] || {}) : skins.get(index)
                 }
                 readonly property bool chosen: page.capesTab ? page.capeId === entry.id : !page.standard && page.key === entry.key
-                width: grid.cellWidth-8
-                height: grid.cellHeight-5
+                width: grid.cellWidth - 12
+                height: grid.cellHeight - 12
                 onClicked: {
                     if (page.capesTab) { page.touched = true; page.standard = false; page.capeId = entry.id; page.notice = "" }
-                    else page.selectSkin(entry.key)
+                    else if (entry.key) page.selectSkin(entry.key)
                 }
                 onActiveFocusChanged: if (activeFocus) grid.positionViewAtIndex(index,GridView.Contain)
                 PixelBox { anchors.fill: parent; tone: tile.chosen ? "primary" : "card"; hot: tile.containsMouse }
@@ -461,49 +573,59 @@ FocusScope {
                     }
                 }
                 T {
-                    anchors { left: parent.left; leftMargin: 6; right: parent.right; rightMargin: page.capesTab ? 6 : 24; bottom: parent.bottom; bottomMargin: page.small ? 7 : 10 }
+                    anchors { left: parent.left; leftMargin: page.capesTab || page.showOriginals ? 6 : 21; right: parent.right; rightMargin: anchors.leftMargin; bottom: parent.bottom; bottomMargin: page.small ? 7 : 10 }
                     horizontalAlignment: Text.AlignHCenter
-                    text: (page.capesTab ? tile.entry.alias : tile.entry.key) || ""
-                    font.pixelSize: page.small ? 11 : 13
+                    text: page.capesTab ? tile.entry.alias || "" : tile.entry.title || (tile.entry.key || "").replace(/^Orbis - /, "")
+                    font.pixelSize: page.small ? 12 : 14
+                    font.weight: Font.DemiBold
                 }
                 Hit {
-                    visible: !page.capesTab
+                    visible: !page.capesTab && !page.showOriginals
+                    Accessible.name: "Opções da skin " + tile.entry.key
                     anchors { right: parent.right; bottom: parent.bottom }
                     width: 26; height: page.small ? 26 : 34
-                    T { anchors.centerIn: parent; text: "⋯"; font.pixelSize: 17; color: parent.containsMouse ? Theme.c.primary : "white" }
+                    T { anchors.centerIn: parent; text: "⋯"; font.pixelSize: 16; color: parent.containsMouse ? Theme.c.primary : "white" }
                     onClicked: { page.editing = tile.entry.key; menu.show() }
                 }
             }
         }
         Scroll { target: grid; visible: grid.visible && grid.contentHeight > grid.height }
-        Hint {
-            visible: !page.capesTab && !page.result && skins.count === 0
-            y: 378*page.unit
-            text: skins.accountName ? "Adicione uma skin do computador ou por link." : "Entre em Gerenciar contas para começar."
+        Rectangle {
+            id: divider
+            anchors { bottom: applyBtn.top; bottomMargin: page.room(12, 22) }
+            width: parent.width; height: 2; color: "#303030"
         }
-        Rectangle { y: 644*page.unit; width: parent.width; height: 2; color: "#303030" }
         Hint {
-            y: 653*page.unit; height: 70*page.unit
-            width: panel.width-cancel.width-applyBtn.width-20
+            anchors { left: parent.left; right: cancel.left; rightMargin: 12; verticalCenter: cancel.verticalCenter }
+            height: cancel.height
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.WordWrap
-            text: skins.busy ? skins.busyText : page.capesTab && page.notice ? page.notice :
-                  !skins.ready ? "Use uma conta Microsoft para aplicar." : page.standard ? "Voltar ao padrão" : ""
+            text: skins.busy ? skins.busyText : !skins.accountName ? "Entre para usar uma skin."
+                  : page.usingOriginal ? "Salva em Minhas skins."
+                  : !skins.ready ? "Use uma conta Microsoft para aplicar."
+                  : page.standard ? "Voltar ao padrão" : ""
         }
         Action {
             id: cancel
-            anchors { right: applyBtn.left; rightMargin: 10 }
-            y: 668*page.unit; width: panel.width*.26; height: 55*page.unit
+            anchors { right: applyBtn.left; rightMargin: 12; bottom: parent.bottom }
+            width: page.small ? 104 : 152; height: page.actionHeight; big: !page.small
             text: "Cancelar"
             onClicked: { page.restore(); page.revealSelected(); nick.text = ""; preview.face(page.capesTab ? Math.PI : 0) }
         }
         Action {
             id: applyBtn
-            anchors.right: parent.right
-            y: cancel.y; width: Math.max(119,panel.width*.35); height: cancel.height
-            text: "Aplicar"; icon: "confirmar"; primary: true
+            anchors { right: parent.right; bottom: parent.bottom }
+            width: page.small ? 128 : 208; height: page.actionHeight; big: !page.small
+            text: page.usingOriginal ? "Usar skin" : "Aplicar"; icon: "confirmar"; primary: true
             enabledLook: page.canApply
-            onClicked: page.standard ? skins.resetSkin() : skins.apply(page.key,page.variant,page.capeId)
+            onClicked: {
+                if (page.usingOriginal) {
+                    page.savingOriginal = true
+                    skins.importOrbis(page.selected.title, page.variant)
+                    page.savingOriginal = false
+                } else if (page.standard) skins.resetSkin()
+                else skins.apply(page.key, page.variant, page.capeId)
+            }
         }
     }
     Modal {

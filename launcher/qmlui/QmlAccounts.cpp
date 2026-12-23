@@ -420,7 +420,14 @@ QImage AccountFaceProvider::requestImage(const QString& id, QSize* size, const Q
         if (acc->internalId() != accId)
             continue;
         QImage skin;
-        if (skin.loadFromData(acc->accountData()->minecraftProfile.skin.data, "PNG") && skin.width() >= 64) {
+        skin.loadFromData(acc->accountData()->minecraftProfile.skin.data, "PNG");
+        if (skin.isNull() && acc->accountType() == AccountType::Offline) {
+            // Avatar local estável para distinguir perfis sem textura. Não altera a skin do jogo.
+            static const QStringList portraits{ "Astra", "Cedro", "Kairo", "Brasa", "Neve", "Eco", "Vesper", "Coral", "Ravi", "Sakura" };
+            const auto& name = portraits.at(qHash(acc->profileName(), 0) % portraits.size());
+            skin.load(QStringLiteral(":/qmlui/pixel/skins/%1.png").arg(name));
+        }
+        if (skin.width() >= 64) {
             int k = skin.width() / 64;  // skins HD
             face = QImage(8 * k, 8 * k, QImage::Format_ARGB32);
             face.fill(Qt::transparent);
@@ -834,8 +841,8 @@ QString SkinsData::addImage(const QImage& img, const QString& base, const QStrin
         return {};
     }
     SkinModel skin(path);
-    if (!variant.isEmpty())
-        skin.setModel(variant == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC);
+    skin.setModel(variant.isEmpty() ? SkinModel::armModel(img)
+                                    : (variant == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC));
     m_list->updateSkin(&skin);
     emit imported(key);
     return key;
@@ -931,6 +938,28 @@ void SkinsData::confirmUser()
         addImage(QImage(m_temp.filePath(m_user + ".png")), m_user, m_variant);
 }
 
+void SkinsData::importOrbis(const QString& name, const QString& model)
+{
+    if (!m_list || m_busy || !QRegularExpression("^[a-zA-Z]{1,16}$").match(name).hasMatch())
+        return;
+    const QImage image(QStringLiteral(":/qmlui/pixel/skins/%1.png").arg(name));
+    if (image.isNull()) {
+        emit message(tr("Não deu para abrir esta skin do Orbis."));
+        return;
+    }
+    // Reutiliza a cópia da coleção mesmo que já exista uma skin pessoal de mesmo nome.
+    const QDir folder(m_list->getDir());
+    const QString base = QStringLiteral("Orbis - ") + name;
+    for (const auto& file : folder.entryList({ base + "*.png" }, QDir::Files)) {
+        const auto key = QFileInfo(file).completeBaseName();
+        if (indexOfKey(key) >= 0 && QImage(folder.filePath(file)) == image) {
+            emit imported(key);
+            return;
+        }
+    }
+    addImage(image, base, model);
+}
+
 bool SkinsData::removeSkin(const QString& key)
 {
     if (!m_list)
@@ -980,8 +1009,24 @@ void SkinsData::apply(const QString& key, const QString& model, const QString& c
     }
     NetJob::Ptr job{ new NetJob(tr("Trocar skin"), APPLICATION->network(), 1) };
     job->setAskRetry(false);
-    if (upload)
-        job->addNetAction(SkinUpload::make(acc->accessToken(), skin->getPath(), model.toUpper()));
+    if (upload) {
+        auto uploadPath = skin->getPath();
+        const QImage original(uploadPath);
+        const auto target = model == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC;
+        if (original.isNull()) {
+            emit message(tr("Não deu para ler a skin."));
+            return;
+        }
+        // Keep the original file intact even after multiple model changes.
+        if (SkinModel::armModel(original) != target) {
+            uploadPath = m_temp.filePath(QStringLiteral("orbis-arms.png"));
+            if (!m_temp.isValid() || !SkinModel::textureForModel(original, target).save(uploadPath, "PNG")) {
+                emit message(tr("Não deu para preparar os braços da skin."));
+                return;
+            }
+        }
+        job->addNetAction(SkinUpload::make(acc->accessToken(), uploadPath, model.toUpper()));
+    }
     if (capeId != currentCape())
         job->addNetAction(CapeChange::make(acc->accessToken(), capeId));
     const auto path = skin ? skin->getPath() : QString();

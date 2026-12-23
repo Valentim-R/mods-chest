@@ -1,4 +1,3 @@
-// Interface nova - tela "Biblioteca" (Opção C, variação B: novidades embaixo, capas grandes)
 import QtQuick
 import QtQuick.Window
 import PrismFork
@@ -9,7 +8,7 @@ Window {
     height: 760
     minimumWidth: 960
     minimumHeight: 620
-    title: Launcher.appName
+    title: Qt.application.displayName
     color: Theme.c.background
 
     // ------------------------------------------------------------ estado
@@ -24,8 +23,6 @@ Window {
         screen = name;
         if (name === "new") newPage.reset();
     }
-    // primeira abertura sem conta (o assistente antigo não aparece mais): leva direto a Gerenciar contas
-    Timer { running: true; interval: 600; onTriggered: if (Accounts.count === 0 && win.screen === "") win.openScreen("accounts") }
     readonly property bool discoverOpen: screen === "discover"   // [descobrir] tela Descobrir aberta
     function openDiscover() { openScreen("discover"); discover.forceActiveFocus(); }
     function closeDiscover() { closeScreen(); }
@@ -129,7 +126,8 @@ Window {
         objectName: "sidebar"
         z: 40
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-        compact: win.discoverOpen && discover.filtersOpen
+        loaderIconFor: win.loaderIcon
+        compact: win.discoverOpen && discover.filtersOpen && !discover.project
         current: win.sideCurrent
         currentInstance: win.pageOpen ? Launcher.selectedId : ""
         onNavigate: (page) => win.navigate(page)
@@ -142,47 +140,67 @@ Window {
         id: content
         anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
 
+    Rectangle {
+        anchors.fill: parent
+        visible: accountsPage.visible
+        color: "#07060E"
+        Image {
+            width: parent.width
+            height: Math.min(290, parent.height * .36)
+            source: "qrc:/qmlui/pixel/ceu-orbis.png"
+            sourceClipRect: Qt.rect(0, 0, 1160, 174)
+            smooth: false
+            opacity: .44
+            Rectangle {
+                anchors.fill: parent
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#0007060E" }
+                    GradientStop { position: 1; color: "#07060E" }
+                }
+            }
+        }
+    }
+
+    // Céu compartilhado entre biblioteca, busca e skins.
+    Item {
+        id: stars
+        visible: (libraryView.visible && !libraryView.empty) || skinsPage.visible || discover.visible || instPage.visible || newPage.visible || prefsPage.visible || accountsPage.visible
+        anchors.fill: parent
+        readonly property var list: {
+            var out = [], seed = 20241;
+            function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+            for (var i = 0; i < 116; i++) out.push({ fx: rnd(), fy: rnd(), kind: rnd() < 0.7 ? 0 : (rnd() < 0.6 ? 1 : 2), a: 0.3 + rnd() * 0.5 });
+            return out;
+        }
+        Repeater {
+            model: stars.list
+            delegate: Item {
+                required property var modelData
+                x: Math.round(modelData.fx * (stars.width - 8)); y: Math.round(modelData.fy * (stars.height - 8))
+                readonly property color tint: modelData.kind === 2 ? "#FFE9BE" : modelData.fy < 0.5 ? "#D5C2FF" : "#FFFFFF"
+                opacity: modelData.a
+                Rectangle { visible: modelData.kind < 2; width: modelData.kind === 0 ? 1 : 2; height: width; color: parent.tint }
+                Rectangle { visible: modelData.kind === 2; x: -3; y: 0; width: 8; height: 2; color: parent.tint }
+                Rectangle { visible: modelData.kind === 2; x: 0; y: -3; width: 2; height: 8; color: parent.tint }
+            }
+        }
+    }
+
     // ------------------------------------------------------------ tela Início
     Item {
         id: libraryView
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.pageOpen || win.screen !== "" ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 180 } }
+        visible: !win.pageOpen && win.screen === ""
 
-        readonly property int pad: 44
+        readonly property bool empty: !win.sel.instanceId
+        readonly property int pad: width < 840 ? 26 : 46
         readonly property int gap: 16
         readonly property int infoH: 84                       // parte de baixo do cartão (nome, versão, ícone do loader)
-        readonly property bool newsBottom: Prefs.newsPosition === "bottom"
-        readonly property int newsH: newsBottom ? 34 + 12 : 0
-        readonly property int prefCoverH: Prefs.coverSize === "small" ? 120 : Prefs.coverSize === "large" ? 200 : 164
-        // o que sobra pro destaque (240 a 500); se faltar espaço, a capa dos cartões encolhe (mínimo 90)
-        readonly property int fixedBelow: 40 + infoH + 10 + 36 + 12 + newsH
-        readonly property int coverH: Math.max(90, Math.min(prefCoverH, height - 240 - fixedBelow))
-        readonly property int heroH: Math.max(240, Math.min(500, height - (fixedBelow + coverH)))
-
-        // estrelinhas fixas (pontos e cruzes de 1 a 2 px), sem animação
-        Item {
-            id: stars
-            anchors.fill: parent
-            readonly property var list: {
-                var out = [], seed = 20241;
-                function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
-                for (var i = 0; i < 80; i++) out.push({ fx: rnd(), fy: rnd(), kind: rnd() < 0.7 ? 0 : (rnd() < 0.6 ? 1 : 2), a: 0.3 + rnd() * 0.5 });
-                return out;
-            }
-            Repeater {
-                model: stars.list
-                delegate: Item {
-                    required property var modelData
-                    x: Math.round(modelData.fx * (stars.width - 8)); y: Math.round(modelData.fy * (stars.height - 8))
-                    opacity: modelData.a
-                    Rectangle { visible: modelData.kind < 2; width: modelData.kind === 0 ? 1 : 2; height: width; color: "#FFFFFF" }
-                    Rectangle { visible: modelData.kind === 2; x: -2; y: 0; width: 5; height: 1; color: "#FFFFFF" }
-                    Rectangle { visible: modelData.kind === 2; x: 0; y: -2; width: 1; height: 5; color: "#FFFFFF" }
-                }
-            }
-        }
+        readonly property int prefCoverH: Prefs.coverSize === "small" ? 120 : Prefs.coverSize === "large" ? 200 : Math.min(196, Math.round(shelfBox.cardW * 0.54))
+        readonly property int shelfGap: height < 720 ? 16 : 26
+        readonly property int fixedBelow: shelfGap + 46 + infoH + 10 + (shelfBox.pages > 1 ? 46 : 24)
+        readonly property int coverH: Math.max(90, Math.min(prefCoverH, height - 250 - fixedBelow))
+        readonly property int heroH: empty ? height : Math.max(250, Math.min(640, height - fixedBelow - coverH))
 
         // ------------------------------------------------------------ destaque (instância selecionada)
         Item {
@@ -195,10 +213,24 @@ Window {
                 anchors.fill: parent
                 color: Qt.tint("#0E0E0E", Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.55))
             }
+            // A capa do modpack sempre tem prioridade sobre o cenário da biblioteca.
+            Item {
+                anchors.fill: parent
+                visible: heroImg.opacity < 1
+                Image {
+                    anchors.fill: parent
+                    source: "qrc:/qmlui/pixel/ceu-orbis.png"
+                    smooth: false
+                    fillMode: Image.PreserveAspectCrop
+                    horizontalAlignment: Image.AlignRight
+                    verticalAlignment: Image.AlignVCenter
+                }
+                Rectangle { anchors.fill: parent; color: win.heroPal[0]; opacity: !libraryView.empty && Prefs.heroTint ? 0.26 : 0 }
+            }
             Image {
                 id: heroImg
                 anchors.fill: parent
-                source: sel.heroArt || ""
+                source: sel.heroArt || sel.coverArt || ""
                 fillMode: Image.PreserveAspectCrop
                 verticalAlignment: Image.AlignTop
                 smooth: true
@@ -207,71 +239,60 @@ Window {
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
             }
-            // escurece a esquerda (onde ficam título e botões) e a base
+            // O cenário de boas-vindas já traz o degradê da prancheta.
             Rectangle {
+                visible: !libraryView.empty
                 anchors.fill: parent
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: "#C8000000" }
-                    GradientStop { position: 0.55; color: "#40000000" }
+                    GradientStop { position: 0.0; color: "#DE080612" }
+                    GradientStop { position: 0.42; color: "#98090715" }
+                    GradientStop { position: 0.72; color: "#10090715" }
                     GradientStop { position: 1.0; color: "#00000000" }
                 }
             }
             Rectangle {
                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                height: parent.height * 0.5
+                visible: !libraryView.empty
+                height: parent.height * 0.58
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "#00000000" }
                     GradientStop { position: 1.0; color: "#B0000000" }
                 }
             }
-            // borda de baixo em degrau (2 tons)
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 4; color: "#161616" }
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom; bottomMargin: 4 } height: 4; color: "#2A2A2A" }
+            Rectangle { visible: !libraryView.empty; anchors.bottom: parent.bottom; width: parent.width; height: 4; color: "#25232C" }
 
-            // ícone da instância no canto (como o raposinho do desenho)
             Item {
                 id: heroIcon
-                // some quando a caixa de novidades do canto passaria por cima (janela baixa)
-                visible: !!sel.iconKey && !(newsCorner.visible && newsCorner.height + 20 + 10 + height + 28 > heroBox.height)
-                anchors { right: parent.right; bottom: parent.bottom; rightMargin: 40; bottomMargin: 28 }
-                width: 96; height: 96
+                visible: !!win.sel.mcVersion
+                anchors { right: parent.right; bottom: parent.bottom; rightMargin: libraryView.pad; bottomMargin: 24 }
+                width: heroBox.height < 330 ? 60 : 72
+                height: width
                 PixelBox { anchors.fill: parent; tone: "card"; px: 4 }
-                Image {
-                    anchors { fill: parent; margins: 12 }
-                    source: sel.iconKey ? "image://instanceicon/" + sel.iconKey : ""
-                    smooth: false; mipmap: false
-                    fillMode: Image.PreserveAspectFit
-                }
+                PixelIcon { anchors.centerIn: parent; name: win.loaderIcon(win.sel.loader); size: 48 }
             }
 
             Column {
                 id: hero
-                anchors { left: parent.left; bottom: parent.bottom; leftMargin: libraryView.pad; bottomMargin: 28 }
-                width: Math.min(parent.width * 0.62, 760, parent.width - libraryView.pad - (newsCorner.visible ? 250 + 24 + 24 : (heroIcon.visible ? 96 + 40 + 24 : 24)))
-                spacing: 10
+                anchors.left: parent.left
+                anchors.leftMargin: libraryView.pad
+                y: libraryView.empty ? Math.round((parent.height - height) * 0.51) : parent.height - height - (parent.height < 330 ? 20 : 42)
+                width: Math.min(730, parent.width - 2 * libraryView.pad - (heroIcon.visible ? heroIcon.width + 20 : 0),
+                                Math.max(480, parent.width * 0.57))
+                spacing: libraryView.empty ? 16 : 10
 
-                Row {
-                    spacing: 8
-                    visible: !!sel.instanceId
-                    Tag {
-                        text: sel.running ? "Jogando agora" : (sel.lastLaunch > 0 ? "Jogou " + sel.lastPlayed : "Nunca jogada")
-                        live: sel.running || sel.lastLaunch > 0
-                        color: Theme.c.successContainer
-                        fg: Theme.c.success
-                    }
-                    Tag { visible: !!sel.group; text: "Grupo: " + (sel.group || "") }
-                    Tag {
-                        visible: !!sel.crashed
-                        text: "fechou com erro da última vez"
-                        color: Theme.c.errorContainer
-                        fg: Theme.c.error
-                    }
+                Tag {
+                    visible: !!sel.instanceId && (sel.running || sel.crashed)
+                    text: sel.running ? "Jogando agora" : "O jogo fechou com erro"
+                    live: !!sel.running
+                    color: sel.running ? Theme.c.successContainer : Theme.c.errorContainer
+                    fg: sel.running ? Theme.c.success : Theme.c.error
                 }
                 T {
                     width: parent.width
-                    text: sel.displayName || "Nenhuma instância ainda"
-                    font.pixelSize: heroBox.height < 320 ? 30 : 39
+                    text: sel.displayName || "Bem-vindo ao Orbis"
+                    color: "#F8F6FF"
+                    font.pixelSize: libraryView.empty ? (heroBox.width < 830 ? 38 : 46) : (heroBox.height < 330 ? 30 : 39)
                     font.weight: Font.DemiBold
                     maximumLineCount: 2
                     wrapMode: Text.WordWrap
@@ -279,36 +300,51 @@ Window {
                 }
                 T {
                     width: parent.width
-                    text: sel.instanceId ? ("Minecraft " + sel.mcVersion + "  ·  " + sel.loader) : "Crie a primeira em \"Criar instância\", na barra ao lado."
+                    text: libraryView.empty ? "Crie sua primeira instância ou explore os modpacks."
+                                            : (sel.mcVersion ? "Minecraft " + sel.mcVersion + (sel.loader ? "  ·  " + sel.loader : "") : "Minecraft")
                     font.pixelSize: 18
-                    color: Theme.c.onSurfaceVariant
+                    color: "#DDD9EB"
+                    maximumLineCount: 2
+                    wrapMode: Text.WordWrap
+                    elide: Text.ElideRight
                 }
                 Row {
-                    spacing: 12
-                    topPadding: 4
+                    spacing: libraryView.empty ? 10 : 5
+                    topPadding: heroBox.height < 330 ? 2 : 12
                     Btn {
                         visible: !!sel.instanceId
                         primary: true
                         big: true
+                        width: 139; height: 63
                         text: sel.running ? "Parar" : "Jogar"
                         onClicked: sel.running ? Launcher.stop(sel.instanceId) : Launcher.play(sel.instanceId)
                     }
                     Btn {
                         visible: !!sel.instanceId
                         big: true
-                        text: "Abrir página"
-                        onClicked: win.openPage(sel.instanceId)
+                        width: 181; height: 63
+                        text: "Configurar"
+                        onClicked: win.openPage(sel.instanceId, "settings")
                     }
                     Btn {
                         visible: !sel.instanceId
                         primary: true
                         big: true
                         icon: "criar"
+                        width: 209; height: 63
                         text: "Criar instância"
                         onClicked: win.openScreen("new")
                     }
                     Btn {
+                        visible: libraryView.empty
+                        big: true
+                        width: 214; height: 63
+                        text: "Explorar modpacks"
+                        onClicked: win.openDiscover()
+                    }
+                    Btn {
                         id: moreBtn
+                        width: 67; height: 63
                         big: true
                         icon: "mais"
                         text: ""
@@ -318,66 +354,13 @@ Window {
             }
         }
 
-        // ------------------------------------------------------------ novidades (embaixo, no canto ou nunca: Configurações > Aparência)
-        readonly property var newsItems: [
-            { tag: "Novo", text: "Contas e skins na tela nova" },
-            { tag: "", text: "Nova instância com Fabric, Quilt, NeoForge e Forge" },
-            { tag: "", text: "Menu ⋯: copiar, renomear, capa, grupo, exportar" }
-        ]
-        Item {
-            id: newsbar
-            visible: libraryView.newsBottom
-            anchors { left: parent.left; right: parent.right; top: heroBox.bottom; leftMargin: libraryView.pad; rightMargin: libraryView.pad; topMargin: 12 }
-            height: 34
-            clip: true
-            PixelBox { anchors.fill: parent; tone: "card"; px: 4 }
-            Row {
-                anchors { left: parent.left; leftMargin: 18; verticalCenter: parent.verticalCenter }
-                spacing: 22
-                T { text: "Novidades"; font.pixelSize: 12; font.weight: Font.DemiBold; elide: Text.ElideNone }
-                Repeater {
-                    model: libraryView.newsItems
-                    delegate: Row {
-                        required property var modelData
-                        spacing: 6
-                        Tag { visible: !!modelData.tag; text: modelData.tag; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer; anchors.verticalCenter: parent.verticalCenter }
-                        T { text: modelData.text; font.pixelSize: 12; elide: Text.ElideNone; color: modelData.tag ? Theme.c.onSurface : Theme.c.onSurfaceVariant }
-                    }
-                }
-            }
-        }
-        Item {
-            id: newsCorner
-            visible: Prefs.newsPosition === "corner"
-            z: 2
-            anchors { right: parent.right; top: parent.top; rightMargin: 24; topMargin: 20 }
-            width: 250
-            height: newsCol.implicitHeight + 28
-            PixelBox { anchors.fill: parent; tone: "card"; px: 5 }
-            Column {
-                id: newsCol
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 16 }
-                spacing: 9
-                T { text: "Novidades"; font.pixelSize: 12; font.weight: Font.DemiBold }
-                Repeater {
-                    model: libraryView.newsItems
-                    delegate: Column {
-                        required property var modelData
-                        width: newsCol.width
-                        spacing: 4
-                        Tag { visible: !!modelData.tag; text: modelData.tag; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer }
-                        T { width: parent.width; text: modelData.text; font.pixelSize: 12; wrapMode: Text.WordWrap; elide: Text.ElideNone; color: modelData.tag ? Theme.c.onSurface : Theme.c.onSurfaceVariant }
-                    }
-                }
-            }
-        }
-
         // ------------------------------------------------------------ minhas instâncias (cartões, uma "página" por vez)
         Item {
             id: shelfBox
-            anchors { left: parent.left; right: parent.right; top: heroBox.bottom; bottom: parent.bottom; leftMargin: libraryView.pad; rightMargin: libraryView.pad; topMargin: 8 + libraryView.newsH }
+            visible: !libraryView.empty
+            anchors { left: parent.left; right: parent.right; top: heroBox.bottom; bottom: parent.bottom; leftMargin: libraryView.pad; rightMargin: libraryView.pad; topMargin: libraryView.empty ? 0 : libraryView.shelfGap }
             clip: true
-            readonly property int perPage: Math.max(1, Math.floor((width + libraryView.gap) / (270 + libraryView.gap)))
+            readonly property int perPage: Math.max(1, Math.min(5, Math.floor((width + libraryView.gap) / (274 + libraryView.gap))))
             readonly property int pages: Math.max(1, Math.ceil(Library.count / perPage))
             readonly property real cardW: (width - (perPage - 1) * libraryView.gap) / perPage
             property int pageIdx: 0
@@ -393,13 +376,13 @@ Window {
             }
             T {
                 anchors { right: parent.right; verticalCenter: shelfLab.verticalCenter }
-                text: Library.count + (Library.count === 1 ? " instância" : " instâncias")
+                text: "Ordem de uso recente"
                 font.pixelSize: 15
                 color: Theme.c.onSurfaceVariant
             }
             Item {
                 id: shelf
-                anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 40 }
+                anchors { left: parent.left; right: parent.right; top: parent.top; topMargin: 46 }
                 height: libraryView.coverH + libraryView.infoH + 10
                 clip: true
                 focus: true
@@ -443,7 +426,7 @@ Window {
                         Component {
                             id: tileFace
                             Item {
-                                PixelBox { anchors.fill: parent; tone: tile.selected ? "primary" : "card"; px: 5; hot: tileMa.containsMouse && !tile.selected }
+                                PixelBox { anchors.fill: parent; tone: "card"; px: 5; hot: tileMa.containsMouse }
                                 Cover {
                                     id: tileCover
                                     x: 5; y: 5
@@ -463,15 +446,16 @@ Window {
                                         fg: Theme.c.success
                                     }
                                 }
-                                Rectangle { x: 5; y: 5 + libraryView.coverH; width: parent.width - 10; height: 3; color: tile.selected ? Theme.c.primary : "#2B2B2B" }
+                                Rectangle { x: 5; y: 5 + libraryView.coverH; width: parent.width - 10; height: 3; color: tile.selected ? "#575757" : "#2B2B2B" }
                                 Column {
                                     anchors { left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16 + 48 + 8; top: tileCover.bottom; topMargin: 14 }
                                     spacing: 2
                                     T { width: parent.width; text: tile.displayName; font.pixelSize: 20; font.weight: Font.DemiBold }
-                                    T { width: parent.width; text: tile.loader + "  ·  " + tile.mcVersion; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
+                                    T { width: parent.width; text: tile.mcVersion ? tile.loader + "  ·  " + tile.mcVersion : "Minecraft"; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
                                 }
                                 PixelIcon {
                                     anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter; verticalCenterOffset: (libraryView.coverH + 4) / 2 }
+                                    visible: !!tile.mcVersion
                                     name: win.loaderIcon(tile.loader)
                                     size: 48
                                 }
@@ -487,6 +471,8 @@ Window {
                                 Btn {
                                     anchors { horizontalCenter: tileCover.horizontalCenter; bottom: tileCover.bottom; bottomMargin: 12 }
                                     primary: true
+                                    big: true
+                                    width: 139; height: Math.min(63, tileCover.height - 32)
                                     text: tile.running ? "Parar" : "Jogar"
                                     opacity: tileMa.containsMouse || hovered ? 1 : 0
                                     enabled: opacity > 0
@@ -586,11 +572,8 @@ Window {
         id: instPage
         objectName: "instPage"
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.pageOpen ? 1 : 0
-        enabled: win.pageOpen
-        transform: Translate { y: win.pageOpen ? 0 : 6; Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        visible: win.pageOpen
+        enabled: visible
         info: win.sel
         pal: win.heroPal
         onBack: win.closePage()
@@ -602,12 +585,10 @@ Window {
         id: discover
         objectName: "discover"
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.discoverOpen ? 1 : 0
-        enabled: win.discoverOpen
-        transform: Translate { y: win.discoverOpen ? 0 : 6; Behavior on y { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } } }
-        Behavior on opacity { NumberAnimation { duration: 220 } }
+        visible: win.discoverOpen
+        enabled: visible
         onBack: win.closeDiscover()
+        onCreateInstance: win.openScreen("new")
         onGoTab: (i) => win.goTab(i)
         onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); }
         onToast: (m) => toast.show(m)
@@ -628,6 +609,7 @@ Window {
         objectName: "skinsPage"
         anchors.fill: parent
         visible: win.screen === "skins"
+        onOpenAccounts: win.openScreen("accounts")
         onBack: win.closeScreen()
         onToast: (m) => toast.show(m)
     }
@@ -635,10 +617,9 @@ Window {
         id: accountsPage
         objectName: "accountsPage"
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.screen === "accounts" ? 1 : 0
-        enabled: win.screen === "accounts"
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        visible: win.screen === "accounts"
+        enabled: visible
+        onOpenSkins: win.openScreen("skins")
         onBack: win.closeScreen()
         onToast: (m) => toast.show(m)
     }
@@ -646,10 +627,8 @@ Window {
         id: newPage
         objectName: "newPage"
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.screen === "new" ? 1 : 0
-        enabled: win.screen === "new"
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        visible: win.screen === "new"
+        enabled: visible
         onBack: win.closeScreen()
         onToast: (m) => toast.show(m)
     }
@@ -658,10 +637,8 @@ Window {
         objectName: "prefsPage"
         onGoTab: (i) => win.goTab(i)
         anchors.fill: parent
-        visible: opacity > 0
-        opacity: win.screen === "prefs" ? 1 : 0
-        enabled: win.screen === "prefs"
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        visible: win.screen === "prefs"
+        enabled: visible
         onBack: win.closeScreen()
         onToast: (m) => toast.show(m)
     }
@@ -685,19 +662,18 @@ Window {
     }
 
     // avisos rápidos
-    Rectangle {
+    PixelBox {
         id: toast
         z: 20
-        anchors { horizontalCenter: parent.horizontalCenter; top: parent.top; topMargin: 20 }
-        width: toastText.implicitWidth + 28
-        height: 36
-        radius: 10
-        color: Theme.c.surfaceContainerHighest
-        border.color: Theme.c.outlineVariant
+        y: 20
+        x: accountsPage.visible ? parent.width - width - accountsPage.inset : (parent.width - width) / 2
+        width: Math.min(accountsPage.visible ? accountsPage.noticeWidth : parent.width - 32, toastText.implicitWidth + 48)
+        height: Math.max(52, toastText.implicitHeight + 32)
+        tone: "control"
         opacity: 0
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 200 } }
-        T { id: toastText; anchors.centerIn: parent; font.pixelSize: 12 }
+        T { id: toastText; width: parent.width - 48; anchors.centerIn: parent; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 15; wrapMode: Text.Wrap; maximumLineCount: 4 }
         Timer { id: toastTimer; interval: 3500; onTriggered: toast.opacity = 0 }
         function show(msg) { toastText.text = msg; opacity = 1; toastTimer.restart(); }
     }

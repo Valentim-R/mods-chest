@@ -12,13 +12,13 @@ Item {
         id: bar
         spacing: 8
         Btn { text: tab.extras && tab.extras.following ? "Pausar" : "Continuar"; onClicked: tab.extras.following = !tab.extras.following }
-        Btn { text: "Copiar tudo"; onClicked: { tab.extras.copyLog(); tab.toast("Log copiado."); } }
+        Btn { primary: true; icon: "duplicar"; text: "Copiar tudo"; onClicked: { tab.extras.copyLog(); tab.toast("Log copiado."); } }
         Btn { text: "Limpar"; onClicked: tab.extras.clearLog() }
         Btn { text: "Pasta de logs"; onClicked: tab.extras.openLogsFolder() }
     }
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: bar.bottom; topMargin: 10; bottom: parent.bottom }
-        radius: 10
+        radius: 0; border.width: 3; border.color: "#2b2b2b"
         color: Theme.c.surfaceContainerLow
         clip: true
         ListView {

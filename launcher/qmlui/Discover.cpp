@@ -2,6 +2,9 @@
 #include "Discover.h"
 #include "FriendlyStatus.h"
 
+#include <QTemporaryDir>
+#include "archive/ArchiveReader.h"
+#include "net/ChecksumValidator.h"
 #include <QDateTime>
 #include <QLocale>
 #include <QDir>
@@ -610,6 +613,8 @@ void SearchModel::refreshInstalled()
             m_installed.insert(key, { { "version", ver }, { "fileName", res->fileinfo().fileName() }, { "update", updates.contains(key) } });
         }
     }
+    if (previous != m_installed)
+        emit installedChanged();
     if (!m_rows.isEmpty())
         emit dataChanged(index(0), index(static_cast<int>(m_rows.size()) - 1), { InstalledRole, InstalledVersionRole, HasUpdateRole });
 }
@@ -1148,10 +1153,42 @@ QObject* SearchModel::makeProject(const Row& row)
 
 // ---------------------------------------------------------------- ProjectInfo
 
+static bool isInstalledVersion(const QVariantMap& installed, const ModPlatform::IndexedVersion& version)
+{
+    const auto number = installed.value("version").toString();
+    const auto file = installed.value("fileName").toString();
+    return (!number.isEmpty() && (number == version.version_number || number == version.fileId.toString())) ||
+           (!file.isEmpty() && file == version.fileName);
+}
+
 ProjectInfo::ProjectInfo(ModPlatform::IndexedPack::Ptr pack, const QVariantMap& basic, const QString& kind, SearchModel* search)
     : m_pack(std::move(pack)), m_basic(basic), m_kind(kind), m_search(search)
 {
+    // Folder metadata can arrive after the provider's version list.
+    if (m_search && m_kind == "mod") {
+        connect(m_search, &SearchModel::installedChanged, this, [this] {
+            auto installed = m_search->installedInfo(*m_pack);
+            bool changed = false;
+            for (qsizetype i = 0; i < m_versionsUi.size(); ++i) {
+                auto row = m_versionsUi.at(i).toMap();
+                const bool present = isInstalledVersion(installed, m_versions.at(i));
+                if (row.value("installed").toBool() != present) {
+                    row.insert("installed", present);
+                    m_versionsUi[i] = row;
+                    changed = true;
+                }
+            }
+            emit installationChanged();
+            if (changed)
+                emit versionsChanged();
+        });
+    }
     loadInfo();
+}
+
+bool ProjectInfo::alreadyInstalled() const
+{
+    return m_search && !m_search->installedInfo(*m_pack).isEmpty();
 }
 
 ProjectInfo::~ProjectInfo()
@@ -1162,10 +1199,31 @@ ProjectInfo::~ProjectInfo()
             j->abort();
 }
 
+bool ProjectInfo::favorite() const
+{
+    return APPLICATION->settings()->get("OrbisFavorites").toString().split(',').contains(m_basic.value("key").toString());
+}
+
+void ProjectInfo::setFavorite(bool on)
+{
+    auto settings = APPLICATION->settings();
+    auto keys = settings->get("OrbisFavorites").toString().split(',', Qt::SkipEmptyParts);
+    auto key = m_basic.value("key").toString();
+    if (key.isEmpty() || keys.contains(key) == on)
+        return;
+    if (on)
+        keys.append(key);
+    else
+        keys.removeAll(key);
+    settings->set("OrbisFavorites", keys.join(','));
+    emit favoriteChanged();
+}
+
 void ProjectInfo::openUrl(const QString& url)
 {
-    if (!url.isEmpty())
-        DesktopServices::openUrl(QUrl(url));
+    const QUrl link(url);
+    if (link.isValid() && !link.host().isEmpty() && (link.scheme() == "https" || link.scheme() == "http"))
+        DesktopServices::openUrl(link);
 }
 
 void ProjectInfo::loadInfo()
@@ -1220,7 +1278,7 @@ void ProjectInfo::loadInfo()
             addLink(tr("Discord"), m_pack->extraData.discordUrl);
             m_links = links;
             m_basic["followers"] = prettyCount(static_cast<qint64>(obj["followers"].toDouble()));
-            m_basic["license"] = obj["license"].toObject()["name"].toString(obj["license"].toObject()["id"].toString());
+            m_basic["license"] = obj["license"].toObject()["id"].toString(obj["license"].toObject()["name"].toString());
             emit infoChanged();
         });
         m_infoJob = job;
@@ -1278,11 +1336,36 @@ static bool versionFits(const ModPlatform::IndexedVersion& v, const QString& mc,
     return true;
 }
 
+void ProjectInfo::loadForInstance(const QString& id)
+{
+    if (!m_search || m_kind != "mod")
+        return;
+    m_targetId = id;
+    m_search->setInstanceId(id);
+    m_search->refreshInstalled();
+    loadVersions(!id.isEmpty());
+}
+
+// Recheck the live profile both before resolving dependencies and before writing files.
+bool ProjectInfo::targetMatches(MinecraftInstance* inst, const ModPlatform::IndexedVersion& ver) const
+{
+    if (!inst || inst->id() != m_targetId || inst->isRunning() || !m_search || m_search->instance() != inst)
+        return false;
+    auto profile = inst->getPackProfile();
+    auto mc = profile->getComponentVersion("net.minecraft");
+    auto loaders = profile->getSupportedModLoaders();
+    return !mc.isEmpty() && loaders && *loaders && versionFits(ver, mc, loaders) && m_search->installedInfo(*m_pack).isEmpty();
+}
+
 void ProjectInfo::loadVersions(bool onlyCompatible)
 {
     const int gen = ++m_versionsGen;
     if (m_versionsJob && m_versionsJob->isRunning())
         m_versionsJob->abort();
+    m_versions.clear();
+    m_versionsUi.clear();
+    m_best = -1;
+    m_versionError.clear();
     m_versionsLoading = true;
     emit versionsChanged();
 
@@ -1293,6 +1376,14 @@ void ProjectInfo::loadVersions(bool onlyCompatible)
     QString mc;
     std::optional<ModPlatform::ModLoaderTypes> loaders;
     MinecraftInstance* inst = m_search ? m_search->instance() : nullptr;
+    if (!m_targetId.isEmpty() && (!inst || inst->id() != m_targetId ||
+        inst->getPackProfile()->getComponentVersion("net.minecraft").isEmpty() ||
+        !inst->getPackProfile()->getSupportedModLoaders().has_value())) {
+        m_versionsLoading = false;
+        m_versionError = tr("Selecione uma instância com carregador de mods.");
+        emit versionsChanged();
+        return;
+    }
     if (inst && m_kind != "modpack") {
         mc = inst->getPackProfile()->getComponentVersion("net.minecraft");
         if (m_kind == "mod")
@@ -1339,10 +1430,15 @@ void ProjectInfo::loadVersions(bool onlyCompatible)
             QString type = v.version_type == ModPlatform::IndexedVersionType::Beta    ? "beta"
                            : v.version_type == ModPlatform::IndexedVersionType::Alpha ? "alpha"
                                                                                        : "release";
-            bool isInstalled = installed.contains("version") &&
-                               (installed.value("version").toString() == v.version_number ||
-                                installed.value("version").toString() == v.fileId.toString() ||
-                                installed.value("fileName").toString() == v.fileName);
+            // Alguns projetos publicam uma prévia como release. Prefira a estável para a recomendação.
+            if (!self->m_targetId.isEmpty() && type == "release") {
+                static const QRegularExpression preview(R"((?:^|[-+._ ])(alpha|beta|rc)[-.0-9 ]*(?:$|[+_-]))",
+                                                        QRegularExpression::CaseInsensitiveOption);
+                const auto match = preview.match(v.version_number);
+                if (match.hasMatch())
+                    type = match.captured(1).toLower();
+            }
+            const bool isInstalled = isInstalledVersion(installed, v);
             ui << QVariantMap{ { "name", v.version },
                                { "number", v.version_number },
                                { "type", type },
@@ -1366,14 +1462,17 @@ void ProjectInfo::loadVersions(bool onlyCompatible)
         if (!self || gen != self->m_versionsGen)
             return;
         self->m_versionsLoading = false;
-        self->m_error = tr("Não deu pra carregar as versões.");
+        self->m_versionError = tr("Não foi possível carregar as versões.");
         emit self->versionsChanged();
         emit self->infoChanged();
     };
-    cb.on_abort = [] {};
+    auto fail = cb.on_fail;
+    cb.on_abort = [fail] { fail({}, 0); };
     m_versionsJob = a->getProjectVersions(std::move(args), std::move(cb));
     if (m_versionsJob)
         m_versionsJob->start();
+    else
+        fail({}, 0);
 }
 
 bool ProjectInfo::versionAt(int index, ModPlatform::IndexedVersion& out) const
@@ -1625,6 +1724,11 @@ bool DownloadQueue::add(QObject* project, int versionIndex)
         emit message(tr("Esse arquivo só pode ser baixado pelo site do CurseForge."));
         return false;
     }
+    if (!p->targetId().isEmpty() && !p->targetMatches(instance(), ver)) {
+        emit message(tr("Confira se o jogo está fechado e se o mod já está instalado nesta instância."));
+        return false;
+    }
+    m_targetProject = p->targetId().isEmpty() ? nullptr : p;
     auto pack = p->pack();
     Item it;
     it.key = providerName(pack->provider) + ":" + pack->addonId.toString();
@@ -1767,17 +1871,138 @@ void DownloadQueue::review()
         auto warns = task->warnings();
         if (!warns.isEmpty())
             emit message(warns.join(" "));
-        setStage("review");
+        checkFabricManifest();
     });
     setStage("resolving");
     task->start();
 }
 
+void DownloadQueue::reviewFailed(const QString& reason)
+{
+    back();
+    emit message(reason);
+}
+
+// Modrinth may name a required project without pinning a file. The latest release for
+// the game is not necessarily in the series requested by an older Fabric mod.
+void DownloadQueue::checkFabricManifest()
+{
+    if (!m_targetProject || m_items.size() < 2 || !(m_items.first().version.loaders & ModPlatform::Fabric)) {
+        setStage("review");
+        return;
+    }
+    const auto& ver = m_items.first().version;
+    const auto hashType = ver.hash_type.toLower();
+    if (ver.hash.isEmpty() || (hashType != "sha512" && hashType != "sha1")) {
+        setStage("review");
+        return;
+    }
+    auto temp = std::make_shared<QTemporaryDir>();
+    if (!temp->isValid()) {
+        reviewFailed(tr("Não foi possível criar a pasta temporária."));
+        return;
+    }
+    auto job = makeShared<NetJob>("Orbis::FabricManifest", APPLICATION->network());
+    job->setAskRetry(false);
+    auto action = Net::ApiDownload::makeFile(QUrl(ver.downloadUrl), temp->filePath("manifest.jar"));
+    action->addValidator(new Net::ChecksumValidator(hashType == "sha512" ? QCryptographicHash::Sha512 : QCryptographicHash::Sha1, ver.hash));
+    job->addNetAction(action);
+    m_depTask = job;
+    m_watcher->watch(job, tr("Verificando compatibilidade"));
+    connect(job.get(), &Task::finished, this, [this, temp, raw = job.get()]() mutable {
+        if (m_stage != "resolving" || m_depTask.get() != raw)
+            return;
+        if (!raw->wasSuccessful()) {
+            reviewFailed(tr("Não foi possível verificar o arquivo do mod."));
+            return;
+        }
+        QVariantMap requirements;
+        {
+            MMCZip::ArchiveReader zip(temp->filePath("manifest.jar"));
+            if (auto file = zip.goToFile("fabric.mod.json"))
+                requirements = QJsonDocument::fromJson(file->readAll()).object()["depends"].toObject().toVariantMap();
+        }
+        temp.reset();
+        resolveFabricRange(1, requirements);
+    });
+    job->start();
+}
+
+void DownloadQueue::resolveFabricRange(int index, const QVariantMap& requirements)
+{
+    static const QRegularExpression wildcard(R"(^([0-9]+(?:\.[0-9]+)*)\.[xX*]$)");
+    for (; index < m_items.size(); ++index) {
+        const auto& item = m_items.at(index);
+        if (!item.dependency || !item.enabled)
+            continue;
+        const auto rule = requirements.value(item.pack->slug);
+        const auto alternatives = rule.typeId() == QMetaType::QVariantList ? rule.toStringList() : QStringList{ rule.toString() };
+        QStringList prefixes;
+        for (const auto& alternative : alternatives) {
+            const auto match = wildcard.match(alternative.trimmed());
+            if (match.hasMatch())
+                prefixes << QRegularExpression::escape(match.captured(1));
+        }
+        if (prefixes.isEmpty() || prefixes.size() != alternatives.size())
+            continue;
+        const QRegularExpression series("(^|[-_])(?:" + prefixes.join('|') + R"()\.[0-9]+)");
+        if (series.match(item.version.version_number).hasMatch())
+            continue;
+        auto* inst = instance();
+        if (!inst) {
+            reviewFailed(tr("Instância indisponível."));
+            return;
+        }
+        const auto mc = inst->getPackProfile()->getComponentVersion("net.minecraft");
+        const auto loaders = inst->getPackProfile()->getSupportedModLoaders();
+        ResourceAPI::VersionSearchArgs args;
+        args.pack = item.pack;
+        args.resourceType = ModPlatform::ResourceType::Mod;
+        args.mcVersions = std::vector<Version>{ Version(mc) };
+        args.loaders = loaders;
+        ResourceAPI::Callback<QVector<ModPlatform::IndexedVersion>> cb;
+        QPointer<DownloadQueue> self(this);
+        const auto error = tr("Não foi possível obter %1 %2. Escolha outra versão do mod.").arg(item.pack->name, alternatives.join(" / "));
+        cb.on_succeed = [self, index, series, requirements, mc, loaders, error](QVector<ModPlatform::IndexedVersion>& list) {
+            if (!self || self->m_stage != "resolving" || index >= self->m_items.size())
+                return;
+            for (const auto& candidate : list) {
+                if (!series.match(candidate.version_number).hasMatch() || candidate.downloadUrl.isEmpty() ||
+                    !versionFits(candidate, mc, loaders) || candidate.version_type != ModPlatform::IndexedVersionType::Release)
+                    continue;
+                self->m_items[index].version = candidate;
+                self->resolveFabricRange(index + 1, requirements);
+                return;
+            }
+            self->reviewFailed(error);
+        };
+        cb.on_fail = [self, error](const QString&, int) {
+            if (self && self->m_stage == "resolving")
+                self->reviewFailed(error);
+        };
+        cb.on_abort = [self] { if (self && self->m_stage == "resolving") self->back(); };
+        m_depTask = api(item.pack->provider)->getProjectVersions(std::move(args), std::move(cb));
+        if (!m_depTask) {
+            reviewFailed(error);
+            return;
+        }
+        m_watcher->watch(m_depTask, tr("Conferindo dependências"));
+        m_depTask->start();
+        return;
+    }
+    setStage("review");
+}
+
 void DownloadQueue::confirm()
 {
-    auto* m = instance();
-    if (!m)
+    if (m_stage != "review" || m_items.isEmpty())
         return;
+    auto* m = instance();
+    if (!m || (m_targetProject && !m_targetProject->targetMatches(m, m_items.first().version))) {
+        emit message(tr("A instância mudou, está em uso ou o mod já foi instalado. Confira o destino."));
+        back();
+        return;
+    }
     bool indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
     auto tasks = makeShared<ConcurrentTask>(tr("Baixando"), APPLICATION->settings()->get("NumberOfConcurrentDownloads").toInt());
     QSet<QString> kinds;
@@ -1821,6 +2046,7 @@ void DownloadQueue::confirm()
         }
         for (const auto& k : kinds)
             emit installedSomething(k);
+        emit completed(tasks->wasSuccessful());
         setStage("");
     });
     setStage("downloading");

@@ -5,7 +5,7 @@ MouseArea {
     required property string label
     required property bool checked
     property string icon: ""
-    implicitHeight: 33
+    implicitHeight: 40
     hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     Rectangle {

@@ -7,6 +7,7 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QImageReader>
+#include <QSaveFile>
 #include <QMimeDatabase>
 #include <QUrl>
 
@@ -402,6 +403,7 @@ QVariantMap QmlActions::info(const QString& id) const
              { "iconKey", inst->iconKey() },
              { "root", inst->instanceRoot() },
              { "running", inst->isRunning() },
+             { "biome", QImageReader(coverPath(inst->instanceRoot())).text(QStringLiteral("OrbisBiome")) },
              { "customCover", hasCustomCover(id) } };
 }
 
@@ -560,15 +562,22 @@ bool QmlActions::hasCustomCover(const QString& id) const
     return inst && QFileInfo::exists(coverPath(inst->instanceRoot()));
 }
 
-QString QmlActions::setCover(const QString& id)
+QString QmlActions::setCover(const QString& id, const QString& biome)
 {
     auto inst = APPLICATION->instances()->getInstanceById(id);
     if (!inst)
         return tr("Instância não encontrada.");
-    auto path = QFileDialog::getOpenFileName(nullptr, tr("Escolher imagem da capa"), QDir::homePath(),
-                                             tr("Imagens (*.png *.jpg *.jpeg *.webp *.bmp)"));
-    if (path.isEmpty())
-        return QStringLiteral("-");
+    QString path;
+    if (biome.isEmpty()) {
+        path = QFileDialog::getOpenFileName(nullptr, tr("Escolher imagem da capa"), QDir::homePath(),
+                                            tr("Imagens (*.png *.jpg *.jpeg *.webp *.bmp)"));
+        if (path.isEmpty())
+            return QStringLiteral("-");
+    } else {
+        if (QFileInfo(biome).fileName() != biome)
+            return tr("Bioma inválido.");
+        path = QStringLiteral(":/qmlui/pixel/biomas/%1.png").arg(biome);
+    }
     QImageReader reader(path);
     reader.setAutoTransform(true);
     QImage img = reader.read();
@@ -579,7 +588,9 @@ QString QmlActions::setCover(const QString& id)
         img = img.scaled(1024, 1024, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     auto dst = coverPath(inst->instanceRoot());
     FS::ensureFilePathExists(dst);
-    if (!img.save(dst, "PNG"))
+    img.setText(QStringLiteral("OrbisBiome"), biome);
+    QSaveFile out(dst);
+    if (!out.open(QIODevice::WriteOnly) || !img.save(&out, "PNG") || !out.commit())
         return tr("Não deu pra salvar a capa.");
     emit coverChanged(id);
     return {};

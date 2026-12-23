@@ -172,6 +172,7 @@ class SearchModel : public QAbstractListModel {
 
    signals:
     void hideInstalledChanged();
+    void installedChanged();
     void filtersChanged();
     void instanceChanged();
     void categoriesChanged();
@@ -244,7 +245,10 @@ class SearchModel : public QAbstractListModel {
 // Página de um projeto: descrição, galeria, versões; instalar modpack.
 class ProjectInfo : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QVariantMap basic READ basic CONSTANT)
+    Q_PROPERTY(QVariantMap basic READ basic NOTIFY infoChanged)
+    Q_PROPERTY(bool favorite READ favorite WRITE setFavorite NOTIFY favoriteChanged)
+    Q_PROPERTY(bool alreadyInstalled READ alreadyInstalled NOTIFY installationChanged)
+    Q_PROPERTY(QString versionError READ versionError NOTIFY versionsChanged)
     Q_PROPERTY(QString kind READ kind CONSTANT)
     Q_PROPERTY(QString body READ body NOTIFY infoChanged)
     Q_PROPERTY(QVariantList gallery READ gallery NOTIFY infoChanged)
@@ -268,7 +272,14 @@ class ProjectInfo : public QObject {
     int bestVersion() const { return m_best; }
     QString error() const { return m_error; }
 
+    bool favorite() const;
+    bool alreadyInstalled() const;
+    void setFavorite(bool on);
+    QString versionError() const { return m_versionError; }
+    Q_INVOKABLE void loadForInstance(const QString& id);
     Q_INVOKABLE void loadVersions(bool onlyCompatible);
+    QString targetId() const { return m_targetId; }
+    bool targetMatches(MinecraftInstance* instance, const ModPlatform::IndexedVersion& version) const;
     Q_INVOKABLE QObject* installModpack(int versionIndex, const QString& name);  // TaskWatcher
     Q_INVOKABLE void openUrl(const QString& url);
 
@@ -278,6 +289,8 @@ class ProjectInfo : public QObject {
 
    signals:
     void infoChanged();
+    void favoriteChanged();
+    void installationChanged();
     void versionsChanged();
 
    private:
@@ -286,7 +299,7 @@ class ProjectInfo : public QObject {
     QVariantMap m_basic;
     QString m_kind;
     QPointer<SearchModel> m_search;
-    QString m_body, m_error;
+    QString m_body, m_error, m_versionError, m_targetId;
     QVariantList m_gallery, m_links, m_versionsUi;
     QList<ModPlatform::IndexedVersion> m_versions;
     bool m_infoLoading = false, m_versionsLoading = false;
@@ -358,6 +371,7 @@ class DownloadQueue : public QObject {
     void changed();
     void message(const QString& text);
     void installedSomething(const QString& kind);
+    void completed(bool success);
 
    private:
     struct Item {
@@ -374,9 +388,13 @@ class DownloadQueue : public QObject {
     MinecraftInstance* instance() const;
     ResourceFolderModel* folderFor(const QString& kind);
     void setStage(const QString& s);
+    void checkFabricManifest();
+    void resolveFabricRange(int index, const QVariantMap& requirements);
+    void reviewFailed(const QString& reason);
     QString m_instanceId;
     QList<Item> m_items;
     QString m_stage;
+    QPointer<ProjectInfo> m_targetProject;
     QPointer<TaskWatcher> m_watcher;
     Task::Ptr m_depTask;
     int m_world = 0;

@@ -4,6 +4,7 @@ Item {
     id: card
     required property var d
     property bool selected: false
+    property bool isMod: false
     readonly property bool small: width < 760
     readonly property bool stacked: width < 920
     implicitHeight: stacked ? 172 : 140
@@ -64,10 +65,9 @@ Item {
     Row {
         id: badges
         y: card.stacked ? 128 : 94
-        anchors.left: card.stacked ? logo.right : undefined
-        anchors.leftMargin: card.small ? 12 : 21
-        anchors.right: card.stacked ? undefined : dateLabel.left
-        anchors.rightMargin: 18
+        // Uma única posição evita que a troca de âncoras fixe a largura da linha.
+        x: card.stacked ? logo.x + logo.width + (card.small ? 12 : 21)
+                        : dateLabel.x - 18 - implicitWidth
         spacing: 8
         Repeater {
             model: card.d.sources || []
@@ -93,14 +93,14 @@ Item {
         PixelBox { anchors.fill: parent; tone: card.d.installed ? "control" : "primary"; hot: mouse.containsMouse; down: mouse.pressed }
         Row {
             anchors.centerIn: parent; spacing: 8
-            PixelIcon { name: card.d.installed ? "confirmar-branco" : "criar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
-            T { text: card.d.installed ? "Instalado" : "Instalar"; font.pixelSize: 16; font.weight: Font.DemiBold }
+            PixelIcon { visible: !card.isMod; name: card.d.installed ? "confirmar-branco" : "criar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
+            T { text: card.isMod ? "Ver detalhes" : card.d.installed ? "Instalado" : "Instalar"; font.pixelSize: 16; font.weight: Font.DemiBold }
         }
     }
     T {
         id: dateLabel
         anchors.right: action.right; y: 97
-        text: card.d.updated ? "Atualizado em " + card.d.updated : ""
+        text: card.d.updated ? (card.isMod ? "Atualizado " : "Atualizado em ") + card.d.updated : ""
         color: "#B1BDB7"; font.pixelSize: card.small ? 12 : 14
     }
     MouseArea {

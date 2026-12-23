@@ -5,6 +5,7 @@ Item {
     id: f
     property alias text: input.text
     property string placeholder: ""
+    property color placeholderColor: Theme.c.outline
     property alias validator: input.validator
     property alias inputMethodHints: input.inputMethodHints
     property alias horizontalAlignment: input.horizontalAlignment
@@ -13,7 +14,7 @@ Item {
     signal edited()
 
     implicitWidth: 260
-    implicitHeight: 38
+    implicitHeight: 44
 
     PixelBox { anchors.fill: parent; tone: "field"; hot: hoverMa.containsMouse && !input.activeFocus }
     // foco: linha roxa na base
@@ -42,8 +43,8 @@ Item {
         horizontalAlignment: input.horizontalAlignment
         visible: input.text === "" && input.preeditText === ""
         text: f.placeholder
-        font.pixelSize: 14
-        color: Theme.c.outline
+        font.pixelSize: input.font.pixelSize
+        color: f.placeholderColor
     }
     MouseArea {
         id: hoverMa

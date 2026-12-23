@@ -8,11 +8,15 @@ Rectangle {
     Rectangle { width: 3; height: parent.height; color: "#303030" }
 
     function clearFilters() {
-        search.provider = "all"
+        search.provider = search.kind === "mod" ? "modrinth" : "all"
         search.hideInstalled = false
         search.mcVersion = ""
         search.loader = ""
         search.category = ""
+        resetScroll()
+    }
+
+    function resetScroll() {
         expanded = false
         scroll.fromBottom = -1
         scroll.contentY = 0
@@ -58,6 +62,7 @@ Rectangle {
             topPadding: 16
             FilterCheck {
                 width: choices.width
+                visible: panel.search.kind === "modpack"
                 label: "Ocultar instalados"
                 checked: panel.search.hideInstalled
                 onClicked: panel.search.hideInstalled = !checked
@@ -117,7 +122,8 @@ Rectangle {
                     checked: panel.search.provider === "all" || panel.search.provider === site
                     onClicked: {
                         scroll.hold()
-                        if (!checked) panel.search.provider = "all"
+                        if (panel.search.kind === "mod") panel.search.provider = site
+                        else if (!checked) panel.search.provider = "all"
                         else if (panel.search.provider === "all")
                             panel.search.provider = site === "modrinth" ? "curseforge" : "modrinth"
                     }

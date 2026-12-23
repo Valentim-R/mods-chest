@@ -8,9 +8,9 @@ if(UNIX)
     endif()
 endif()
 
-# [prism-fork] marca própria: Mod's Chest (fork do Prism Launcher, GPL-3). Pasta de dados = ~/.local/share/ModsChest
+# [prism-fork] marca própria: Orbis (fork do Prism Launcher, GPL-3). Pasta de dados = ~/.local/share/ModsChest
 set(Launcher_CommonName "ModsChest")
-set(Launcher_DisplayName "Mod's Chest")
+set(Launcher_DisplayName "Orbis")
 set(Launcher_AppID "io.github.modschest.ModsChest")
 set(Launcher_Domain "prismlauncher.org")
 set(Launcher_Git "https://github.com/PrismLauncher/PrismLauncher")
@@ -24,7 +24,7 @@ set(Launcher_Domain "${Launcher_Domain}" PARENT_SCOPE)
 set(Launcher_Git "${Launcher_Git}" PARENT_SCOPE)
 
 set(Launcher_SVGFileName "${Launcher_AppID}.svg")
-set(Launcher_Copyright "Mod's Chest: fork do Prism Launcher\\n© 2022-2026 Prism Launcher Contributors\\n© 2021-2022 PolyMC Contributors\\n© 2012-2021 MultiMC Contributors")
+set(Launcher_Copyright "Orbis: fork do Prism Launcher\\n© 2022-2026 Prism Launcher Contributors\\n© 2021-2022 PolyMC Contributors\\n© 2012-2021 MultiMC Contributors")
 set(Launcher_Copyright_Mac "© 2022-2026 Prism Launcher Contributors, © 2021-2022 PolyMC Contributors and © 2012-2021 MultiMC Contributors" PARENT_SCOPE)
 set(Launcher_Copyright "${Launcher_Copyright}" PARENT_SCOPE)
 set(Launcher_UserAgent "${Launcher_CommonName}/${Launcher_VERSION_NAME}" PARENT_SCOPE)

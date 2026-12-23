@@ -10,9 +10,10 @@ Rectangle {
     signal add()
     signal unqueue()
 
-    height: 70
-    radius: 10
-    color: selected ? Theme.c.secondaryContainer : (ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+    height: 88
+    radius: 0
+    color: "transparent"
+    PixelBox { anchors.fill: parent; tone: row.selected ? "primary" : "card"; hot: ma.containsMouse }
     Behavior on color { ColorAnimation { duration: 120 } }
 
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.picked() }
@@ -31,8 +32,8 @@ Rectangle {
         Row {
             width: parent.width
             spacing: 8
-            T { id: nm; width: Math.min(implicitWidth, parent.width - au.width - 8); text: row.d.name || ""; font.bold: true; color: row.selected ? Theme.c.onSecondaryContainer : Theme.c.onSurface }
-            T { id: au; anchors.baseline: nm.baseline; text: row.d.author ? "por " + row.d.author : ""; font.pixelSize: 11; color: Theme.c.onSurfaceVariant; width: Math.min(implicitWidth, 160) }
+            T { id: nm; width: Math.min(implicitWidth, parent.width - au.width - 8); text: row.d.name || ""; font.pixelSize: 16; font.weight: Font.DemiBold; color: row.selected ? Theme.c.onSecondaryContainer : Theme.c.onSurface }
+            T { id: au; anchors.baseline: nm.baseline; text: row.d.author ? "por " + row.d.author : ""; font.pixelSize: 11; color: Theme.c.onSurfaceVariant; width: row.width > 525 ? Math.min(implicitWidth, 140) : 0 }
         }
         T { width: parent.width; text: row.d.summary || ""; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
         T {
@@ -64,18 +65,18 @@ Rectangle {
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             visible: !row.d.installed || row.d.hasUpdate || row.d.queued
-            width: addT.implicitWidth + 20
-            height: 30
-            radius: 8
-            color: row.d.queued ? (addMa.containsMouse ? Theme.c.errorContainer : Theme.c.primaryContainer)
-                               : (addMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary)
+            width: addT.implicitWidth + 26
+            height: 44
+            radius: 0
+            color: "transparent"
+            PixelBox { anchors.fill: parent; tone: row.d.queued ? (addMa.containsMouse ? "danger" : "control") : "primary"; hot: addMa.containsMouse }
             T {
                 id: addT
                 anchors.centerIn: parent
-                font.pixelSize: 12
-                font.bold: true
+                font.pixelSize: 14
+                font.weight: Font.DemiBold
                 text: row.d.queued ? (addMa.containsMouse ? "Tirar" : "✓ Na fila") : (row.d.hasUpdate ? "Atualizar" : "+ Adicionar")
-                color: row.d.queued ? (addMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.onPrimaryContainer) : Theme.c.onPrimary
+                color: Theme.c.onSurface
             }
             MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.d.queued ? row.unqueue() : row.add() }
         }
