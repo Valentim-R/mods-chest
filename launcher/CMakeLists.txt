@@ -1346,6 +1346,8 @@ if(Launcher_ENABLE_QML_UI)
         qmlui/QmlTasks.h
         qmlui/QmlTasks.cpp
         qmlui/QmlAccounts.h
+        qmlui/SkinView3D.h
+        qmlui/SkinView3D.cpp
         qmlui/QmlAccounts.cpp
         qmlui/QmlNewInstance.h
         qmlui/QmlNewInstance.cpp

@@ -1,8 +1,12 @@
-# Mod's Chest
+# Orbis
 
-Launcher de Minecraft com interface nova (biblioteca de instâncias, modpacks do Modrinth/CurseForge, mods, shaders, contas e skins).
+O Orbis é um launcher de Minecraft com interface em pixel art. Gerencie instâncias e contas, encontre mods e modpacks no Modrinth e no CurseForge e personalize skins e capas.
 
-**Mod's Chest é um fork do [Prism Launcher](https://prismlauncher.org)** (que por sua vez veio do PolyMC e do MultiMC) e **não é
+[Baixar a versão estável para Windows e Linux](https://github.com/Valentim-R/mods-chest/releases/latest)
+
+Os nomes técnicos `ModsChest` e `modschest` continuam em uso nos pacotes, no executável e nas pastas de dados para manter a compatibilidade com as instalações anteriores.
+
+**Orbis (antes Mod's Chest) é um fork do [Prism Launcher](https://prismlauncher.org)** (que por sua vez veio do PolyMC e do MultiMC) e **não é
 afiliado** ao Prism Launcher, à Mojang nem à Microsoft. Todo o motor (contas, downloads, instalação de modpacks, lançamento do jogo)
 é o do Prism; a interface nova fica em `launcher/qmlui/`. As mudanças no motor estão marcadas com `[prism-fork]`.
 

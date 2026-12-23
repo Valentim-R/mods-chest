@@ -12,7 +12,6 @@
 class QmlPrefs : public QObject {
     Q_OBJECT
     Q_PROPERTY(QString coverSize READ coverSize NOTIFY uiChanged)        // "small" | "medium" | "large"
-    Q_PROPERTY(QString newsPosition READ newsPosition NOTIFY uiChanged)  // "corner" | "bottom" | "never"
     Q_PROPERTY(bool heroTint READ heroTint NOTIFY uiChanged)             // fundo do destaque muda com a instância
     Q_PROPERTY(QVariantList javas READ javas NOTIFY javasChanged)
     Q_PROPERTY(bool javasLoading READ javasLoading NOTIFY javasChanged)
@@ -27,7 +26,6 @@ class QmlPrefs : public QObject {
     static void registerUiSettings();  // chama antes de carregar o QML
 
     QString coverSize() const;
-    QString newsPosition() const;
     bool heroTint() const;
     QVariantList javas() const { return m_javas; }
     bool javasLoading() const { return m_javasLoading; }

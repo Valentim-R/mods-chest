@@ -41,7 +41,7 @@ Item {
     }
     T {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
-        font.pixelSize: 11
+        font.pixelSize: 13
         color: Theme.c.onSurfaceVariant
         text: !tab.servers ? "" : (tab.servers.locked ? "jogo aberto: lista só pra ver  ·  " : "")
               + tab.servers.count + (tab.servers.count === 1 ? " servidor" : " servidores")
@@ -52,8 +52,8 @@ Item {
         anchors { left: parent.left; right: parent.right; top: bar.bottom; topMargin: 10; bottom: parent.bottom }
         clip: true
         model: tab.servers
-        cellWidth: Math.floor(width / 2)
-        cellHeight: 88
+        cellWidth: width >= 1220 ? Math.floor(width / 2) : width
+        cellHeight: 96
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Item {
@@ -70,7 +70,7 @@ Item {
             height: grid.cellHeight
             Rectangle {
                 anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                radius: 8
+                radius: 0
                 color: row.asking ? Theme.c.errorContainer : (row.hot ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (!row.asking) joinBtn.clicked() }
 
@@ -101,7 +101,7 @@ Item {
                     anchors { left: iconBox.right; leftMargin: 14; right: btns.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 3
                     T { width: parent.width; text: row.asking ? "Remover \"" + row.name + "\"?" : row.name; font.bold: true; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
-                    T { width: parent.width; text: row.address; font.pixelSize: 11; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurfaceVariant }
+                    T { width: parent.width; text: row.address; font.pixelSize: 13; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurfaceVariant }
                     Row {
                         visible: !row.asking && (row.pinging || row.players > -2)
                         spacing: 6
@@ -111,7 +111,7 @@ Item {
                             color: row.pinging ? Theme.c.outline : row.players >= 0 ? Theme.c.success : Theme.c.error
                         }
                         T {
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             color: Theme.c.onSurfaceVariant
                             text: row.pinging ? "perguntando..." : row.players >= 0 ? row.players + (row.players === 1 ? " jogador online" : " jogadores online") : "não respondeu"
                         }
@@ -141,7 +141,7 @@ Item {
                     }
                     Rectangle {
                         visible: row.asking
-                        width: yesT.implicitWidth + 28; height: 32; radius: 8
+                        width: yesT.implicitWidth + 28; height: 42; radius: 0
                         color: yesMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
                         T { id: yesT; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 12; font.bold: true; color: Theme.c.onError }
                         MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

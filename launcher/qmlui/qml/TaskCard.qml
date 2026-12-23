@@ -2,16 +2,12 @@
 // Fica no canto de baixo, por cima de tudo, sem tampar a tela.
 import QtQuick
 
-Rectangle {
+PixelBox {
     id: card
     readonly property bool done: !Tasks.running && Tasks.result !== ""
     readonly property bool ok: Tasks.result === "ok"
     width: 380
     height: col.implicitHeight + 28
-    radius: 12
-    color: Theme.c.surfaceContainerHigh
-    border.width: 1
-    border.color: done ? (ok ? Theme.c.success : Theme.c.error) : Theme.c.outlineVariant
     opacity: Tasks.visible ? 1 : 0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -45,13 +41,13 @@ Rectangle {
         Rectangle {
             width: parent.width
             height: 6
-            radius: 3
+            radius: 0
             color: Theme.c.surfaceContainerHighest
             clip: true
             Rectangle {
                 visible: !(Tasks.running && Tasks.progress < 0)
                 height: parent.height
-                radius: 3
+                radius: 0
                 width: parent.width * (card.done ? 1 : Math.max(0, Tasks.progress))
                 color: card.done ? (card.ok ? Theme.c.success : Theme.c.error) : Theme.c.primary
                 Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -60,7 +56,7 @@ Rectangle {
                 id: sweep
                 visible: Tasks.running && Tasks.progress < 0
                 height: parent.height
-                radius: 3
+                radius: 0
                 width: parent.width * 0.3
                 color: Theme.c.primary
                 SequentialAnimation on x {
@@ -74,7 +70,7 @@ Rectangle {
             width: parent.width
             text: card.done ? Tasks.message : Tasks.status
             color: card.done && !card.ok ? Theme.c.error : Theme.c.onSurfaceVariant
-            font.pixelSize: 12
+            font.pixelSize: 15
             wrapMode: Text.WordWrap
             elide: Text.ElideNone
             maximumLineCount: 6
@@ -84,7 +80,7 @@ Rectangle {
             visible: !card.done && Tasks.details !== ""
             text: Tasks.details
             color: Theme.c.outline
-            font.pixelSize: 11
+            font.pixelSize: 13
         }
         Row {
             anchors.right: parent.right

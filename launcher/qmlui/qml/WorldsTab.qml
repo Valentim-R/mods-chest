@@ -19,7 +19,7 @@ Item {
     }
     T {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
-        font.pixelSize: 11
+        font.pixelSize: 13
         color: Theme.c.onSurfaceVariant
         text: tab.worlds ? tab.worlds.count + (tab.worlds.count === 1 ? " mundo" : " mundos") : ""
     }
@@ -29,8 +29,8 @@ Item {
         anchors { left: parent.left; right: parent.right; top: bar.bottom; topMargin: 10; bottom: parent.bottom }
         clip: true
         model: tab.worlds
-        cellWidth: Math.floor(width / 2)
-        cellHeight: 88
+        cellWidth: width >= 1220 ? Math.floor(width / 2) : width
+        cellHeight: 96
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Item {
@@ -47,7 +47,7 @@ Item {
             height: grid.cellHeight
             Rectangle {
                 anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                radius: 8
+                radius: 0
                 color: row.asking ? Theme.c.errorContainer : (ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true }
 
@@ -82,14 +82,14 @@ Item {
                     T { width: parent.width; text: row.asking ? "Apagar \"" + (row.name || row.folder) + "\"? Vai pra lixeira." : (row.name || row.folder); font.bold: true; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
                     T {
                         width: parent.width
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                         color: Theme.c.onSurfaceVariant
                         text: [row.mode, row.lastPlayed ? "jogou " + row.lastPlayed : "", row.size].filter(function (s) { return !!s }).join("  ·  ")
                     }
                     T {
                         width: parent.width
                         visible: row.folder !== row.name
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                         color: Theme.c.outline
                         text: "pasta: " + row.folder
                     }
@@ -126,7 +126,7 @@ Item {
                     Btn { visible: row.asking; text: "Cancelar"; onClicked: tab.confirmRow = -1 }
                     Rectangle {
                         visible: row.asking
-                        width: delT.implicitWidth + 28; height: 32; radius: 8
+                        width: delT.implicitWidth + 28; height: 42; radius: 0
                         color: delMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
                         T { id: delT; anchors.centerIn: parent; text: "Apagar"; font.pixelSize: 12; font.bold: true; color: Theme.c.onError }
                         MouseArea { id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

@@ -158,7 +158,7 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
             // capa escolhida pelo usuário (menu "⋯" > Trocar capa) vence a arte do modpack
             QFileInfo custom(QmlActions::coverPath(inst->instanceRoot()));
             if (custom.exists())
-                return QUrl::fromLocalFile(custom.absoluteFilePath()).toString() + "?v=" + QString::number(custom.lastModified().toSecsSinceEpoch());
+                return QUrl::fromLocalFile(custom.absoluteFilePath()).toString() + "?v=" + QString::number(custom.lastModified().toMSecsSinceEpoch());
             return m_art->artFor(inst).cover;
         }
         case HeroArtRole:

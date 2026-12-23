@@ -3,8 +3,9 @@
 import QtQuick
 import QtQuick.Window
 
-Rectangle {
+Item {
     id: dd
+    property bool customContent: false
     property var options: []
     property var value: ""
     property string label: ""           // texto antes do valor (ex.: "Versão")
@@ -22,28 +23,30 @@ Rectangle {
         return placeholder;
     }
 
-    implicitWidth: row.implicitWidth + 26
-    implicitHeight: 34
-    radius: 8
-    color: ma.containsMouse || open ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
-    border.width: 1
-    border.color: open ? Theme.c.primary : Theme.c.outlineVariant
+    implicitWidth: row.implicitWidth + 50
+    implicitHeight: 44
+    activeFocusOnTab: true
+    Keys.onSpacePressed: pop.show()
+    Keys.onReturnPressed: pop.show()
+
+    PixelBox { anchors.fill: parent; tone: dd.open || dd.activeFocus ? "primary" : dd.customContent ? "field" : "control"; px: 4; hot: ma.containsMouse && !dd.open }
 
     Row {
         id: row
-        anchors { left: parent.left; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+        visible: !dd.customContent
+        anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 6
-        T { visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+        T { visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
         T {
             id: cur
-            width: Math.min(implicitWidth, dd.width - 40 - (dd.label !== "" ? 60 : 0))
+            width: Math.min(implicitWidth, dd.width - 54 - (dd.label !== "" ? 60 : 0))
             text: dd.currentLabel
-            font.pixelSize: 12
+            font.pixelSize: 15
             color: dd.value === "" || dd.value === undefined ? Theme.c.onSurfaceVariant : Theme.c.onSurface
             anchors.verticalCenter: parent.verticalCenter
         }
-        T { text: "▾"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
     }
+    PixelIcon { name: "expandir-branco"; size: 16; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } }
     MouseArea {
         id: ma
         anchors.fill: parent
@@ -52,6 +55,8 @@ Rectangle {
         onClicked: dd.open ? pop.close() : pop.show()
     }
 
+    onVisibleChanged: if (!visible) pop.close()
+    onEnabledChanged: if (!enabled) pop.close()
     // camada por cima da janela inteira (fecha clicando fora)
     Item {
         id: pop
@@ -60,41 +65,45 @@ Rectangle {
         anchors.fill: parent
         z: 1000
         function show() {
+            if (!dd.options.length) return
             filter.text = "";
             var p = dd.mapToItem(pop.parent, 0, 0);
-            var h = Math.min(list.contentHeight + (dd.searchable ? 44 : 0) + 12, 360);
+            var h = Math.min(dd.options.length * 42 + (dd.searchable ? 46 : 0) + 16, 360);
             box.x = Math.min(p.x, pop.parent.width - dd.popupWidth - 8);
             box.y = (p.y + dd.height + 6 + h > pop.parent.height - 8) ? Math.max(8, p.y - h - 6) : p.y + dd.height + 6;
             box.height = h;
             visible = true;
+            forceActiveFocus();
             if (dd.searchable) filter.forceActiveFocus();
             var idx = 0;
             for (var i = 0; i < dd.options.length; i++) if (dd.valueOf(dd.options[i]) === dd.value) idx = i;
+            list.currentIndex = idx;
             list.positionViewAtIndex(idx, ListView.Center);
         }
         function close() { visible = false }
         MouseArea { anchors.fill: parent; onClicked: pop.close(); onWheel: (w) => w.accepted = true }
         Keys.onEscapePressed: pop.close()
+        Keys.onDownPressed: list.incrementCurrentIndex()
+        Keys.onUpPressed: list.decrementCurrentIndex()
+        Keys.onReturnPressed: if (list.currentIndex >= 0) { dd.picked(dd.valueOf(list.model[list.currentIndex])); pop.close() }
 
         Rectangle {
             id: box
             width: dd.popupWidth
-            radius: 10
-            color: Theme.c.surfaceContainerHigh
-            border.color: Theme.c.outlineVariant
+            PixelBox { anchors.fill: parent; tone: "card"; px: 5 }
             MouseArea { anchors.fill: parent }   // não fecha clicando dentro
             Field {
                 id: filter
                 visible: dd.searchable
-                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 6 }
-                height: 32
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                height: 34
                 placeholder: "Filtrar..."
                 Keys.onEscapePressed: pop.close()
-                onAccepted: if (list.count > 0) { dd.picked(dd.valueOf(list.model[0])); pop.close() }
+                onAccepted: if (list.count > 0) { dd.picked(dd.valueOf(list.model[Math.max(0, list.currentIndex)])); pop.close() }
             }
             ListView {
                 id: list
-                anchors { left: parent.left; right: parent.right; top: dd.searchable ? filter.bottom : parent.top; bottom: parent.bottom; margins: 6 }
+                anchors { left: parent.left; right: parent.right; top: dd.searchable ? filter.bottom : parent.top; bottom: parent.bottom; margins: 8 }
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: {
@@ -106,14 +115,14 @@ Rectangle {
                     required property var modelData
                     readonly property bool on: dd.valueOf(modelData) === dd.value
                     width: list.width
-                    height: 30
-                    radius: 6
-                    color: itemMa.containsMouse ? Theme.c.surfaceContainerHighest : (on ? Theme.c.secondaryContainer : "transparent")
+                    height: 42
+                    color: on ? Theme.c.primaryContainer : (itemMa.containsMouse || ListView.isCurrentItem ? Theme.c.surfaceContainerHighest : "transparent")
+                    Rectangle { visible: on; width: 3; height: parent.height; color: Theme.c.primary }
                     T {
                         anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                         text: dd.labelOf(modelData)
-                        font.pixelSize: 12
-                        color: on ? Theme.c.onSecondaryContainer : Theme.c.onSurface
+                        font.pixelSize: 15
+                        color: on ? Theme.c.onPrimaryContainer : Theme.c.onSurface
                     }
                     MouseArea {
                         id: itemMa

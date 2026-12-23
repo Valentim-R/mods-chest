@@ -6,8 +6,8 @@ Rectangle {
     property color fg: Theme.c.secondary
     property bool live: false
     color: Theme.c.secondaryContainer
-    radius: 4
-    implicitHeight: 20
+    radius: 0
+    implicitHeight: 22
     implicitWidth: row.implicitWidth + 12
 
     Row {
@@ -16,7 +16,7 @@ Rectangle {
         spacing: 6
         Rectangle {
             visible: t.live
-            width: 7; height: 7; radius: 4
+            width: 6; height: 6; radius: 0
             anchors.verticalCenter: parent.verticalCenter
             color: t.fg
             SequentialAnimation on opacity {
@@ -26,6 +26,6 @@ Rectangle {
                 NumberAnimation { to: 1; duration: 800 }
             }
         }
-        T { id: label; font.pixelSize: 10; color: t.fg }
+        T { id: label; font.pixelSize: 11; font.weight: Font.DemiBold; elide: Text.ElideNone; color: t.fg }
     }
 }

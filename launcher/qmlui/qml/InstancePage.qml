@@ -1,6 +1,5 @@
 // Página da instância (Opção C v2): cabeçalho com arte, números, abas Mods/Shaders/Resource packs/Mundos/Prints/Configurações.
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Window
 import PrismFork
 
@@ -17,8 +16,6 @@ FocusScope {
     signal back()
     signal toast(string msg)
 
-    readonly property color bgc: Theme.c.background
-    function bga(a) { return Qt.rgba(bgc.r, bgc.g, bgc.b, a) }
 
     InstanceData {
         id: inst
@@ -32,14 +29,14 @@ FocusScope {
     readonly property var tabs: [
         { id: "mods", label: "Mods", n: inst.mods.total },
         { id: "shaders", label: "Shaders", n: inst.shaders.total },
-        { id: "resourcepacks", label: "Resource packs", n: inst.resourcePacks.total },
+        { id: "resourcepacks", label: "Recursos", n: inst.resourcePacks.total },
         { id: "worlds", label: "Mundos", n: inst.worlds.count },
         { id: "datapacks", label: "Data packs", n: inst.dataPacks.total },
         { id: "servers", label: "Servidores", n: inst.servers.count },
-        { id: "shots", label: "Prints", n: inst.screenshots.count },
-        { id: "log", label: "Log", n: -1 },
+        { id: "shots", label: "Capturas", n: inst.screenshots.count },
+        { id: "log", label: "Console", n: -1 },
         { id: "notes", label: "Notas", n: -1 },
-        { id: "settings", label: "Configurações", n: -1 }
+        { id: "settings", label: page.width < 1200 ? "Ajustes" : "Configurações", n: -1 }
     ]
 
     Keys.onEscapePressed: {
@@ -52,35 +49,13 @@ FocusScope {
     onVisibleChanged: if (visible) { forceActiveFocus(); inst.refreshGameState(); }
 
     // ------------------------------------------------------------ topo
+    readonly property bool compact: width < 870 || height < 710
     Row {
         id: nav
-        anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 }
-        spacing: 20
-        height: 40
-        T {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Launcher.appName.toUpperCase()
-            color: Theme.c.primary
-            font.weight: Font.ExtraBold
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: page.back() }
-        }
-        Item {
-            width: backText.implicitWidth
-            height: 40
-            T {
-                id: backText
-                anchors.verticalCenter: parent.verticalCenter
-                text: "← Biblioteca"
-                color: backMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
-            }
-            MouseArea { id: backMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.back() }
-        }
-        Item {
-            width: Math.min(curText.implicitWidth, 520)
-            height: 40
-            T { id: curText; width: parent.width; anchors.verticalCenter: parent.verticalCenter; text: page.info.displayName || "" }
-            Rectangle { anchors { left: curText.left; right: curText.right; top: curText.bottom; topMargin: 3 } height: 2; color: Theme.c.primary }
-        }
+        x: 24; y: page.compact ? 8 : 15; height: 46; spacing: 14
+        Btn { text: "Instâncias"; icon: "voltar"; height: 46; onClicked: page.back() }
+        T { anchors.verticalCenter: parent.verticalCenter; text: "/"; color: Theme.c.onSurfaceVariant; font.pixelSize: 16 }
+        T { anchors.verticalCenter: parent.verticalCenter; width: page.width - 218; text: page.info.displayName || ""; font.pixelSize: 16 }
     }
 
     // [descobrir] baixar mods/shaders/packs (por cima da página)
@@ -106,194 +81,75 @@ FocusScope {
         opacity: page.downloading ? 0 : 1
         Behavior on opacity { NumberAnimation { duration: 180 } }
 
-        // ------------------------------------------------------------ cabeçalho
         Item {
             id: head
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 168
-
-            Item {
-                id: headBg
-                anchors.fill: parent
-                // cantos arredondados (no renderizador por software fica reto, igual às capas)
-                layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
-                layer.effect: MultiEffect {
-                    maskEnabled: true
-                    maskSource: headMask
-                    maskThresholdMin: 0.5
-                    maskSpreadAtMin: 1.0
+            width: parent.width; height: page.compact ? 80 : 112
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height - 8; width: page.compact ? 82 : 148
+                color: "#161616"
+                Cover {
+                    anchors.fill: parent; anchors.margins: 3
+                    art: page.info.coverArt || ""; iconKey: page.info.iconKey || ""
+                    radius: 0; iconSize: 54
+                    from: page.pal[0]; to: page.pal[1]
                 }
-                SmoothGradient {
-                    anchors.fill: parent
-                    visible: headImg.status !== Image.Ready
-                    horizontal: true
-                    stops: [
-                        [0.0, Qt.tint(page.bgc, Qt.rgba(page.pal[0].r, page.pal[0].g, page.pal[0].b, 0.85))],
-                        [1.0, Qt.tint(Theme.c.surfaceContainer, Qt.rgba(page.pal[1].r, page.pal[1].g, page.pal[1].b, 0.18))]
-                    ]
-                }
-                Image {
-                    id: headImg
-                    anchors.fill: parent
-                    source: page.info.heroArt || ""
-                    fillMode: Image.PreserveAspectCrop
-                    verticalAlignment: Image.AlignVCenter
-                    smooth: true
-                    mipmap: true
-                    asynchronous: true
-                    visible: status === Image.Ready
-                }
-                // escurecimento liso só embaixo, atrás do nome (sem véu na imagem toda)
-                SmoothGradient {
-                    visible: headImg.status === Image.Ready
-                    anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                    height: parent.height * 0.78
-                    stops: [[0.0, page.bga(0.0)], [0.45, page.bga(0.55)], [1.0, page.bga(0.92)]]
-                }
-            }
-            Item {
-                id: headMask
-                anchors.fill: parent
-                visible: false
-                layer.enabled: true
-                Rectangle { anchors.fill: parent; radius: 14; color: "black" }
-            }
-
-            Cover {
-                id: headCover
-                anchors { left: parent.left; leftMargin: 18; bottom: parent.bottom; bottomMargin: 18 }
-                width: 112; height: 112
-                radius: 10
-                iconKey: page.info.iconKey || ""
-                art: page.info.coverArt || ""
-                iconSize: 64
-                from: page.pal[0]
-                to: page.pal[1]
             }
             Column {
-                anchors { left: headCover.right; leftMargin: 18; right: headBtns.left; rightMargin: 18; bottom: headCover.bottom }
+                x: page.compact ? 96 : 170
+                width: tools.x - x - 12; anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
-                Row {
-                    spacing: 6
-                    Tag {
-                        visible: !!page.info.running
-                        text: "jogando agora"
-                        live: true
-                        color: Theme.c.successContainer
-                        fg: Theme.c.success
-                    }
-                    Tag {
-                        visible: !!page.info.crashed
-                        text: "fechou com erro da última vez"
-                        color: Theme.c.errorContainer
-                        fg: Theme.c.error
-                    }
-                    Tag { visible: !!page.info.group; text: "Grupo: " + (page.info.group || "") }
-                }
+                T { width: parent.width; text: page.info.displayName || ""; font.pixelSize: page.compact ? 23 : 34; font.weight: Font.DemiBold }
                 T {
-                    width: parent.width
-                    text: page.info.displayName || ""
-                    font.pixelSize: 28
-                    font.bold: true
-                }
-                T {
-                    width: parent.width
-                    color: Theme.c.onSurfaceVariant
-                    text: {
-                        var d = page.info;
-                        if (!d.instanceId) return "";
-                        var p = [];
-                        if (d.mcVersion) p.push("Minecraft " + d.mcVersion);
-                        p.push(d.loaderVersion ? d.loader + " " + d.loaderVersion : d.loader);
-                        return p.join("  ·  ");
-                    }
+                    width: parent.width; color: Theme.c.onSurfaceVariant; font.pixelSize: page.compact ? 14 : 16
+                    text: ["Minecraft " + (page.info.mcVersion || ""), page.info.loader, page.info.loaderVersion].filter(Boolean).join("  ·  ")
                 }
             }
             Row {
-                id: headBtns
-                anchors { right: parent.right; rightMargin: 18; bottom: headCover.bottom }
+                id: tools
+                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Btn { anchors.verticalCenter: parent.verticalCenter; text: "Pasta"; onClicked: inst.openFolder("root") }
-                Btn { anchors.verticalCenter: parent.verticalCenter; text: "Tela antiga"; onClicked: inst.openOldPage("") }
+                Btn { height: play.height; width: page.compact ? 46 : 54; icon: "pasta"; big: true; Accessible.name: "Abrir pasta"; onClicked: inst.openFolder("root") }
+                Btn { height: play.height; width: page.compact ? 46 : 54; icon: "mais"; big: true; Accessible.name: "Opções avançadas"; onClicked: inst.openOldPage("") }
                 Btn {
-                    primary: true
-                    big: true
-                    text: page.info.running ? "■ Parar" : "▶ Jogar"
+                    id: play
+                    width: page.compact ? 130 : 174; height: page.compact ? 50 : 58
+                    primary: true; big: true; danger: !!page.info.running
+                    text: page.info.running ? "Parar" : "Jogar"; icon: page.info.running ? "parar" : "jogar"
                     onClicked: page.info.running ? Launcher.stop(page.info.instanceId) : Launcher.play(page.info.instanceId)
                 }
             }
         }
-
-        // ------------------------------------------------------------ números
         Row {
             id: stats
-            anchors { left: parent.left; right: parent.right; top: head.bottom; topMargin: 12 }
-            spacing: 10
-            readonly property real cardW: (width - spacing * 3) / 4
+            y: head.height + 8
+            width: parent.width; height: page.compact ? 0 : 54; visible: !page.compact; spacing: 8
             Repeater {
                 model: [
-                    { k: "Tempo jogado", v: page.info.played || "nada ainda" },
-                    { k: "Último acesso", v: page.info.lastLaunch > 0 ? page.info.lastPlayed : "nunca" },
-                    { k: "Mods ligados", v: inst.mods.total > 0 ? inst.mods.enabledCount + " de " + inst.mods.total : "nenhum" },
-                    { k: "Shader no jogo", v: inst.shadersOn && inst.activeShader ? inst.activeShader.replace(/\.zip$/i, "") : "desligado" }
+                    ["Tempo jogado", page.info.played || "nada ainda"],
+                    ["Último acesso", page.info.lastLaunch > 0 ? page.info.lastPlayed : "nunca"],
+                    ["Mods ativos", inst.mods.enabledCount + " de " + inst.mods.total],
+                    ["Shader", inst.shadersOn && inst.activeShader ? inst.activeShader : "Desligado"]
                 ]
-                delegate: Rectangle {
+                PixelBox {
                     required property var modelData
-                    width: stats.cardW
-                    height: 58
-                    radius: 12
-                    color: Theme.c.surfaceContainer
+                    width: (stats.width - 24) / 4; height: 54; px: 3
                     Column {
-                        anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 14; rightMargin: 14 }
-                        spacing: 3
-                        T { text: modelData.k; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
-                        T { width: parent.width; text: modelData.v; font.pixelSize: 16; font.bold: true }
+                        anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
+                        width: parent.width - 28
+                        T { text: modelData[0]; font.pixelSize: 13; color: Theme.c.onSurfaceVariant }
+                        T { width: parent.width; text: modelData[1]; font.pixelSize: 15; font.weight: Font.DemiBold }
                     }
                 }
             }
         }
-
-        // ------------------------------------------------------------ abas
-        Item {
+        Segmented {
             id: tabBar
-            anchors { left: parent.left; right: parent.right; top: stats.bottom; topMargin: 14 }
-            height: 36
-            Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.c.outlineVariant }
-            Row {
-                spacing: 6
-                Repeater {
-                    model: page.tabs
-                    delegate: Item {
-                        required property var modelData
-                        readonly property bool on: page.tabId === modelData.id
-                        width: tabLabel.implicitWidth + 28
-                        height: 36
-                        Row {
-                            id: tabLabel
-                            anchors.centerIn: parent
-                            spacing: 7
-                            T {
-                                text: modelData.label
-                                color: parent.parent.on ? Theme.c.primary : (tabMa.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant)
-                            }
-                            T {
-                                visible: modelData.n > 0
-                                text: modelData.n
-                                font.pixelSize: 11
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: Theme.c.outline
-                            }
-                        }
-                        Rectangle {
-                            visible: parent.on
-                            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-                            height: 2
-                            color: Theme.c.primary
-                        }
-                        MouseArea { id: tabMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: page.tabId = modelData.id }
-                    }
-                }
-            }
+            anchors { left: parent.left; right: parent.right; top: stats.bottom; topMargin: page.compact ? 4 : 16 }
+            navigation: true
+            options: page.tabs.map(t => t.label)
+            current: page.tabs.findIndex(t => t.id === page.tabId)
+            onPicked: i => page.tabId = page.tabs[i].id
         }
 
         // ------------------------------------------------------------ conteúdo
@@ -422,14 +278,15 @@ FocusScope {
         Item {
             id: viewBar
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 24 }
-            height: 34
+            height: 46
             Row {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Btn { text: "←"; enabledLook: page.viewing > 0; onClicked: page.viewing-- }
-                Btn { text: "→"; enabledLook: page.viewing < inst.screenshots.count - 1; onClicked: page.viewing++ }
+                Btn { width: 48; icon: "voltar"; enabledLook: page.viewing > 0; onClicked: page.viewing-- }
+                Btn { width: 48; icon: "avancar"; enabledLook: page.viewing < inst.screenshots.count - 1; onClicked: page.viewing++ }
                 T {
                     anchors.verticalCenter: parent.verticalCenter
+                    width: Math.max(0, viewBar.width - viewerActions.width - 128)
                     text: (page.viewing + 1) + " de " + inst.screenshots.count + "  ·  " + (viewer.item.date || "") + "  ·  " + (big.implicitWidth > 0 ? big.implicitWidth + " x " + big.implicitHeight : "")
                     color: Theme.c.onSurfaceVariant
                     font.pixelSize: 12
@@ -438,7 +295,8 @@ FocusScope {
             Row {
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Btn { text: "Abrir no visualizador"; onClicked: inst.openFile(viewer.item.path) }
+                id: viewerActions
+                Btn { text: viewBar.width < 750 ? "Abrir" : "Abrir no visualizador"; onClicked: inst.openFile(viewer.item.path) }
                 Btn { text: "Abrir pasta"; onClicked: inst.openFolder("screenshots") }
                 Btn { primary: true; text: "Fechar (Esc)"; onClicked: page.viewing = -1 }
             }

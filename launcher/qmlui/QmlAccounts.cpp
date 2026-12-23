@@ -420,7 +420,14 @@ QImage AccountFaceProvider::requestImage(const QString& id, QSize* size, const Q
         if (acc->internalId() != accId)
             continue;
         QImage skin;
-        if (skin.loadFromData(acc->accountData()->minecraftProfile.skin.data, "PNG") && skin.width() >= 64) {
+        skin.loadFromData(acc->accountData()->minecraftProfile.skin.data, "PNG");
+        if (skin.isNull() && acc->accountType() == AccountType::Offline) {
+            // Avatar local estável para distinguir perfis sem textura. Não altera a skin do jogo.
+            static const QStringList portraits{ "Astra", "Cedro", "Kairo", "Brasa", "Neve", "Eco", "Vesper", "Coral", "Ravi", "Sakura" };
+            const auto& name = portraits.at(qHash(acc->profileName(), 0) % portraits.size());
+            skin.load(QStringLiteral(":/qmlui/pixel/skins/%1.png").arg(name));
+        }
+        if (skin.width() >= 64) {
             int k = skin.width() / 64;  // skins HD
             face = QImage(8 * k, 8 * k, QImage::Format_ARGB32);
             face.fill(Qt::transparent);
@@ -629,7 +636,7 @@ void SkinsData::rebuild()
         m_list.reset();
     }
     auto acc = account();
-    if (acc && m_active && acc->accountType() != AccountType::Offline && acc->hasProfile()) {
+    if (acc && m_active) {
         m_list = std::make_unique<SkinList>(nullptr, skinsDir(), acc);
         connect(m_list.get(), &QAbstractItemModel::modelReset, this, [this] {
             beginResetModel();
@@ -674,7 +681,7 @@ QString SkinsData::accountName() const
 
 QString SkinsData::currentKey() const
 {
-    if (!m_list)
+    if (!m_list || !ready())
         return {};
     int i = m_list->getSelectedAccountSkin();
     return i >= 0 ? m_list->data(m_list->index(i), Qt::UserRole).toString() : QString();
@@ -812,14 +819,32 @@ QString SkinsData::browseFile()
     auto path = QFileDialog::getOpenFileName(nullptr, tr("Escolher a skin (PNG 64x64)"), QString(), filter);
     if (path.isEmpty())
         return {};
-    auto err = m_list->installSkin(path, {});
-    if (!err.isEmpty()) {
-        emit message(tr("Essa imagem não é uma skin: use PNG de 64x64 ou 64x32."));
+    return addImage(QImage(path, "PNG"), QFileInfo(path).completeBaseName());
+}
+
+QString SkinsData::addImage(const QImage& img, const QString& base, const QString& variant)
+{
+    if (!m_list || img.width() != 64 || (img.height() != 64 && img.height() != 32)) {
+        emit message(tr("Use uma skin PNG de 64x64 ou 64x32."));
         return {};
     }
-    // a pasta é vigiada; força a leitura agora pra devolver a chave
-    auto key = QFileInfo(path).completeBaseName();
-    QMetaObject::invokeMethod(this, [this, key] { emit imported(key); }, Qt::QueuedConnection);
+    QString name = base.isEmpty() ? "skin" : base;
+    name.replace(QRegularExpression(R"([\\/:*?"<>|])"), "_");
+    auto dir = QDir(m_list->getDir());
+    auto key = name;
+    int n = 2;
+    while (dir.exists(key + ".png"))
+        key = QString("%1 (%2)").arg(name).arg(n++);
+    auto path = dir.filePath(key + ".png");
+    if (!img.save(path, "PNG")) {
+        emit message(tr("Não deu pra guardar a skin."));
+        return {};
+    }
+    SkinModel skin(path);
+    skin.setModel(variant.isEmpty() ? SkinModel::armModel(img)
+                                    : (variant == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC));
+    m_list->updateSkin(&skin);
+    emit imported(key);
     return key;
 }
 
@@ -841,22 +866,14 @@ void SkinsData::importUrl(const QString& raw)
             return;
         QImage img;
         auto bytes = reply->readAll();
-        if (reply->error() != QNetworkReply::NoError || !img.loadFromData(bytes) || img.width() != 64 ||
+        if (reply->error() != QNetworkReply::NoError || !img.loadFromData(bytes, "PNG") || img.width() != 64 ||
             (img.height() != 64 && img.height() != 32)) {
             emit message(reply->error() != QNetworkReply::NoError ? tr("Não deu pra baixar: %1").arg(reply->errorString())
                                                                   : tr("O link não é uma skin (PNG 64x64 ou 64x32)."));
             return;
         }
         auto base = QFileInfo(url.path()).completeBaseName();
-        if (base.isEmpty())
-            base = "skin";
-        auto path = FS::PathCombine(m_list->getDir(), base + ".png");
-        int n = 2;
-        while (QFileInfo::exists(path))
-            path = FS::PathCombine(m_list->getDir(), QString("%1 (%2).png").arg(base).arg(n++));
-        img.save(path, "PNG");
-        emit message(tr("Skin baixada."));
-        emit imported(QFileInfo(path).completeBaseName());
+        addImage(img, base);
     });
 }
 
@@ -865,6 +882,11 @@ void SkinsData::importUser(const QString& rawName)
     auto user = rawName.trimmed();
     if (!m_list || m_busy || user.isEmpty())
         return;
+    m_user.clear();
+    if (!QRegularExpression("^[a-zA-Z0-9_]{1,16}$").match(user).hasMatch()) {
+        emit message(tr("Nick inválido. Use até 16 letras, números ou _."));
+        return;
+    }
     setBusy(true, tr("Procurando %1...").arg(user));
     auto r1 = APPLICATION->network()->get(req(QUrl("https://api.minecraftservices.com/minecraft/profile/lookup/name/" + user)));
     connect(r1, &QNetworkReply::finished, this, [this, r1, user] {
@@ -872,7 +894,9 @@ void SkinsData::importUser(const QString& rawName)
         auto id = QJsonDocument::fromJson(r1->readAll()).object().value("id").toString();
         if (r1->error() != QNetworkReply::NoError || id.isEmpty()) {
             setBusy(false);
-            emit message(tr("Jogador \"%1\" não encontrado.").arg(user));
+            emit message(r1->error() == QNetworkReply::ContentNotFoundError || !r1->error()
+                             ? tr("Jogador não encontrado. Confira o nick.")
+                             : tr("Não deu pra buscar. Confira a conexão."));
             return;
         }
         auto r2 = APPLICATION->network()->get(req(QUrl("https://sessionserver.mojang.com/session/minecraft/profile/" + id)));
@@ -895,16 +919,45 @@ void SkinsData::importUser(const QString& rawName)
                     emit message(tr("Não deu pra baixar a skin de %1.").arg(user));
                     return;
                 }
-                auto path = FS::PathCombine(m_list->getDir(), user + ".png");
-                img.save(path, "PNG");
-                SkinModel s(path);
-                s.setModel(slim ? SkinModel::SLIM : SkinModel::CLASSIC);
-                m_list->updateSkin(&s);
-                emit message(tr("Skin de %1 adicionada.").arg(user));
-                emit imported(user);
+                auto path = m_temp.filePath(user + ".png");
+                if (!m_temp.isValid() || img.width() != 64 || (img.height() != 32 && img.height() != 64) || !img.save(path)) {
+                    emit message(tr("Não deu pra ler a skin de %1.").arg(user));
+                    return;
+                }
+                m_user = user;
+                m_variant = slim ? "slim" : "classic";
+                emit found(user, path, m_variant);
             });
         });
     });
+}
+
+void SkinsData::confirmUser()
+{
+    if (!m_user.isEmpty() && !m_busy)
+        addImage(QImage(m_temp.filePath(m_user + ".png")), m_user, m_variant);
+}
+
+void SkinsData::importOrbis(const QString& name, const QString& model)
+{
+    if (!m_list || m_busy || !QRegularExpression("^[a-zA-Z]{1,16}$").match(name).hasMatch())
+        return;
+    const QImage image(QStringLiteral(":/qmlui/pixel/skins/%1.png").arg(name));
+    if (image.isNull()) {
+        emit message(tr("Não deu para abrir esta skin do Orbis."));
+        return;
+    }
+    // Reutiliza a cópia da coleção mesmo que já exista uma skin pessoal de mesmo nome.
+    const QDir folder(m_list->getDir());
+    const QString base = QStringLiteral("Orbis - ") + name;
+    for (const auto& file : folder.entryList({ base + "*.png" }, QDir::Files)) {
+        const auto key = QFileInfo(file).completeBaseName();
+        if (indexOfKey(key) >= 0 && QImage(folder.filePath(file)) == image) {
+            emit imported(key);
+            return;
+        }
+    }
+    addImage(image, base, model);
 }
 
 bool SkinsData::removeSkin(const QString& key)
@@ -926,74 +979,77 @@ bool SkinsData::removeSkin(const QString& key)
 
 bool SkinsData::renameSkin(const QString& key, const QString& name)
 {
-    if (!m_list || name.trimmed().isEmpty())
+    if (!m_list || name.trimmed().isEmpty() || name.contains(QRegularExpression(R"([\\/:*?"<>|])")))
         return false;
     int i = m_list->getSkinIndex(key);
-    return i >= 0 && m_list->setData(m_list->index(i), name.trimmed(), Qt::EditRole);
+    if (i < 0 || !m_list->setData(m_list->index(i), name.trimmed(), Qt::EditRole))
+        return false;
+    emit dataChanged(index(i), index(i));
+    emit listChanged();
+    return true;
 }
 
-void SkinsData::setSkinModel(const QString& key, const QString& model)
-{
-    if (!m_list)
-        return;
-    if (auto s = m_list->skin(key)) {
-        s->setModel(model == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC);
-        m_list->save();
-        m_rev++;
-        emit dataChanged(index(0), index(rowCount() - 1));
-        emit listChanged();
-    }
-}
-
-void SkinsData::setSkinCape(const QString& key, const QString& capeId)
-{
-    if (!m_list)
-        return;
-    if (auto s = m_list->skin(key)) {
-        s->setCapeId(capeId);
-        m_list->save();
-        m_rev++;
-        emit dataChanged(index(0), index(rowCount() - 1));
-        emit listChanged();
-    }
-}
-
-void SkinsData::apply(const QString& key)
+void SkinsData::apply(const QString& key, const QString& model, const QString& capeId)
 {
     auto acc = account();
-    if (!m_list || !acc || !ready())
+    if (m_busy || !m_list || !acc || !ready())
         return;
     auto skin = m_list->skin(key);
-    if (!skin || !QFile::exists(skin->getPath())) {
+    const bool upload = key != currentKey() || (!key.isEmpty() && model != currentModel());
+    if (!upload && capeId == currentCape())
+        return;
+    if (upload && (!skin || !QFile::exists(skin->getPath()))) {
         emit message(tr("O arquivo da skin sumiu."));
         return;
     }
     auto tasks = QmlTasks::instance();
-    if (!tasks || tasks->running()) {
+    if (!tasks || tasks->running() || acc->currentTask()) {
         emit message(tr("Espere a tarefa atual terminar."));
         return;
     }
     NetJob::Ptr job{ new NetJob(tr("Trocar skin"), APPLICATION->network(), 1) };
     job->setAskRetry(false);
-    job->addNetAction(SkinUpload::make(acc->accessToken(), skin->getPath(), skin->getModelString()));
-    auto cape = skin->getCapeId();
-    if (cape != acc->accountData()->minecraftProfile.currentCape)
-        job->addNetAction(CapeChange::make(acc->accessToken(), cape));
+    if (upload) {
+        auto uploadPath = skin->getPath();
+        const QImage original(uploadPath);
+        const auto target = model == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC;
+        if (original.isNull()) {
+            emit message(tr("Não deu para ler a skin."));
+            return;
+        }
+        // Keep the original file intact even after multiple model changes.
+        if (SkinModel::armModel(original) != target) {
+            uploadPath = m_temp.filePath(QStringLiteral("orbis-arms.png"));
+            if (!m_temp.isValid() || !SkinModel::textureForModel(original, target).save(uploadPath, "PNG")) {
+                emit message(tr("Não deu para preparar os braços da skin."));
+                return;
+            }
+        }
+        job->addNetAction(SkinUpload::make(acc->accessToken(), uploadPath, model.toUpper()));
+    }
+    if (capeId != currentCape())
+        job->addNetAction(CapeChange::make(acc->accessToken(), capeId));
+    const auto path = skin ? skin->getPath() : QString();
     job->addTask(acc->refresh().staticCast<Task>());
-    setBusy(true, tr("Enviando a skin..."));
-    QString path = skin->getPath();
+    setBusy(true, upload ? tr("Enviando a skin...") : tr("Trocando a capa..."));
     tasks->run(
         job, tr("Trocando a skin"),
-        [this, path, acc](bool ok) {
+        [this, path, acc, model, capeId](bool ok) {
             setBusy(false);
-            if (ok && m_list) {
-                SkinModel s(path);
-                if (auto cur = m_list->skin(QFileInfo(path).completeBaseName()))
-                    s = *cur;
-                s.setURL(acc->accountData()->minecraftProfile.skin.url);
-                m_list->updateSkin(&s);
+            if (!ok) {
+                emit message(tr("Falha ao aplicar. Confira a conexão e tente de novo."));
+                return;
             }
-            rebuild();
+            if (m_list && account() == acc) {
+                if (auto cur = m_list->skin(QFileInfo(path).completeBaseName())) {
+                    cur->setModel(model == "slim" ? SkinModel::SLIM : SkinModel::CLASSIC);
+                    cur->setCapeId(capeId);
+                    cur->setURL(acc->accountData()->minecraftProfile.skin.url);
+                    m_list->save();
+                }
+                rebuild();
+                emit applied();
+            }
         },
         tr("Skin trocada! Vale pra todo lugar onde você joga."));
 }
@@ -1002,8 +1058,10 @@ void SkinsData::resetSkin()
 {
     auto acc = account();
     auto tasks = QmlTasks::instance();
-    if (!acc || !ready() || !tasks || tasks->running())
+    if (m_busy || !acc || !ready() || !tasks || tasks->running() || acc->currentTask()) {
+        emit message(tr("Espere a tarefa atual terminar."));
         return;
+    }
     NetJob::Ptr job{ new NetJob(tr("Voltar skin padrão"), APPLICATION->network(), 1) };
     job->setAskRetry(false);
     job->addNetAction(SkinDelete::make(acc->accessToken()));
@@ -1011,9 +1069,14 @@ void SkinsData::resetSkin()
     setBusy(true, tr("Voltando pra skin padrão..."));
     tasks->run(
         job, tr("Voltando pra skin padrão"),
-        [this](bool) {
+        [this, acc](bool ok) {
             setBusy(false);
-            rebuild();
+            if (ok && account() == acc) {
+                rebuild();
+                emit applied();
+            } else if (!ok) {
+                emit message(tr("Não deu pra voltar à skin padrão."));
+            }
         },
         tr("Pronto: skin padrão da Mojang."));
 }

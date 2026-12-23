@@ -10,6 +10,7 @@
 #include <QSet>
 #include <QVariantList>
 #include <QVariantMap>
+#include <array>
 #include <memory>
 
 #include "QObjectPtr.h"
@@ -83,6 +84,7 @@ class SearchModel : public QAbstractListModel {
     Q_OBJECT
     Q_PROPERTY(QString provider READ provider WRITE setProvider NOTIFY filtersChanged)
     Q_PROPERTY(QString kind READ kind WRITE setKind NOTIFY filtersChanged)
+    Q_PROPERTY(bool hideInstalled READ hideInstalled WRITE setHideInstalled NOTIFY hideInstalledChanged)
     Q_PROPERTY(QString query READ query WRITE setQuery NOTIFY filtersChanged)
     Q_PROPERTY(int sort READ sort WRITE setSort NOTIFY filtersChanged)
     Q_PROPERTY(QString mcVersion READ mcVersion WRITE setMcVersion NOTIFY filtersChanged)
@@ -93,6 +95,7 @@ class SearchModel : public QAbstractListModel {
     Q_PROPERTY(QVariantList categories READ categories NOTIFY categoriesChanged)
     Q_PROPERTY(QStringList mcVersions READ mcVersions NOTIFY mcVersionsChanged)
     Q_PROPERTY(bool loading READ loading NOTIFY stateChanged)
+    Q_PROPERTY(QString warning READ warning NOTIFY stateChanged)
     Q_PROPERTY(bool canLoadMore READ canLoadMore NOTIFY stateChanged)
     Q_PROPERTY(QString error READ error NOTIFY stateChanged)
     Q_PROPERTY(int count READ count NOTIFY stateChanged)
@@ -115,6 +118,7 @@ class SearchModel : public QAbstractListModel {
         HasUpdateRole,
         QueuedRole,
         WebsiteRole,
+        SourcesRole,
     };
     explicit SearchModel(QObject* parent = nullptr);
     ~SearchModel() override;
@@ -143,11 +147,17 @@ class SearchModel : public QAbstractListModel {
     QVariantList categories() const { return m_categories; }
     QStringList mcVersions() const { return m_mcVersions; }
     bool loading() const { return m_loading; }
+    bool hideInstalled() const { return m_hideInstalled; }
+    void setHideInstalled(bool hide);
+    QString warning() const { return m_warning; }
     bool canLoadMore() const { return m_canLoadMore && !m_loading; }
     QString error() const { return m_error; }
     int count() const { return static_cast<int>(m_rows.size()); }
 
     Q_INVOKABLE void search();    // começa do zero
+    Q_INVOKABLE void retry();
+    Q_INVOKABLE QObject* openSource(const QString& key, const QString& source);
+    Q_INVOKABLE QStringList sourcesFor(const QString& key) const;
     Q_INVOKABLE void loadMore();  // próxima página
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE QObject* open(int row);  // ProjectInfo (dono: QML)
@@ -161,6 +171,8 @@ class SearchModel : public QAbstractListModel {
     QVariantMap installedInfo(const ModPlatform::IndexedPack& pack) const;
 
    signals:
+    void hideInstalledChanged();
+    void installedChanged();
     void filtersChanged();
     void instanceChanged();
     void categoriesChanged();
@@ -171,23 +183,57 @@ class SearchModel : public QAbstractListModel {
     struct Row {
         ModPlatform::IndexedPack::Ptr pack;
         QVariantMap extra;
+        std::shared_ptr<Row> other;
+        QString key() const;
+        QStringList sources() const;
     };
-    void request(bool more);
+    struct Feed {
+        int offset = 0;
+        int serial = 0;
+        bool more = false;
+        bool pending = false;
+        bool slow = false;
+        QString error;
+        QList<Row> buffer;
+        Task::Ptr job;
+        bool unavailable() const { return slow || !error.isEmpty(); }
+    };
+    void invalidate();
+    void request(int site);
+    void fail(int site, const QString& reason);
+    void merge();
+    void publish(Row row);
     void loadCategories();
-    void parseHits(const QByteArray& data, ModPlatform::ResourceProvider prov, int gen);
+    void fetchCategories(int site, int generation);
+    void parseCategories(const QByteArray& data, int site);
+    void parseHits(const QByteArray& data, int site);
+    QVariant roleDataFor(const Row& row, int role) const;
+    QVariantMap basicFor(const Row& row) const;
+    QVariantMap rowInstallation(const Row& row) const;
+    const Row* findPack(const QString& key) const;
+    QObject* makeProject(const Row& row);
     void setLoading(bool on);
     QString m_provider = "modrinth", m_kind = "modpack", m_query, m_mcVersion, m_loader, m_category, m_instanceId, m_error;
     int m_sort = 0;
-    int m_offset = 0;
+    std::array<Feed, 2> m_feeds;
+    int m_next = 0;
+    QString m_warning;
+    QHash<QString, int> m_matches;
+    QHash<QString, int> m_packIndex;
+    std::array<QHash<QString, QString>, 2> m_categoryIds;
+    int m_categoryGeneration = 0;
+    bool m_categoriesStale = false;  // lista do site anterior, à mostra só até a nova chegar
     int m_generation = 0;
     bool m_loading = false;
     bool m_canLoadMore = false;
+    bool m_hideInstalled = false;
+    void rebuildVisibleRows();
+    QList<Row> m_allPacks;
     QList<Row> m_rows;
     QVariantList m_categories;
     QString m_categoriesFor;
     QStringList m_mcVersions;
-    Task::Ptr m_job;
-    Task::Ptr m_catJob;
+    std::array<Task::Ptr, 2> m_catJobs;
     Task::Ptr m_versionsTask;
     // instalado: chave "provider:projectId" -> {version, fileName, update}
     QHash<QString, QVariantMap> m_installed;
@@ -199,7 +245,10 @@ class SearchModel : public QAbstractListModel {
 // Página de um projeto: descrição, galeria, versões; instalar modpack.
 class ProjectInfo : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QVariantMap basic READ basic CONSTANT)
+    Q_PROPERTY(QVariantMap basic READ basic NOTIFY infoChanged)
+    Q_PROPERTY(bool favorite READ favorite WRITE setFavorite NOTIFY favoriteChanged)
+    Q_PROPERTY(bool alreadyInstalled READ alreadyInstalled NOTIFY installationChanged)
+    Q_PROPERTY(QString versionError READ versionError NOTIFY versionsChanged)
     Q_PROPERTY(QString kind READ kind CONSTANT)
     Q_PROPERTY(QString body READ body NOTIFY infoChanged)
     Q_PROPERTY(QVariantList gallery READ gallery NOTIFY infoChanged)
@@ -223,7 +272,14 @@ class ProjectInfo : public QObject {
     int bestVersion() const { return m_best; }
     QString error() const { return m_error; }
 
+    bool favorite() const;
+    bool alreadyInstalled() const;
+    void setFavorite(bool on);
+    QString versionError() const { return m_versionError; }
+    Q_INVOKABLE void loadForInstance(const QString& id);
     Q_INVOKABLE void loadVersions(bool onlyCompatible);
+    QString targetId() const { return m_targetId; }
+    bool targetMatches(MinecraftInstance* instance, const ModPlatform::IndexedVersion& version) const;
     Q_INVOKABLE QObject* installModpack(int versionIndex, const QString& name);  // TaskWatcher
     Q_INVOKABLE void openUrl(const QString& url);
 
@@ -233,6 +289,8 @@ class ProjectInfo : public QObject {
 
    signals:
     void infoChanged();
+    void favoriteChanged();
+    void installationChanged();
     void versionsChanged();
 
    private:
@@ -241,7 +299,7 @@ class ProjectInfo : public QObject {
     QVariantMap m_basic;
     QString m_kind;
     QPointer<SearchModel> m_search;
-    QString m_body, m_error;
+    QString m_body, m_error, m_versionError, m_targetId;
     QVariantList m_gallery, m_links, m_versionsUi;
     QList<ModPlatform::IndexedVersion> m_versions;
     bool m_infoLoading = false, m_versionsLoading = false;
@@ -313,6 +371,7 @@ class DownloadQueue : public QObject {
     void changed();
     void message(const QString& text);
     void installedSomething(const QString& kind);
+    void completed(bool success);
 
    private:
     struct Item {
@@ -329,9 +388,13 @@ class DownloadQueue : public QObject {
     MinecraftInstance* instance() const;
     ResourceFolderModel* folderFor(const QString& kind);
     void setStage(const QString& s);
+    void checkFabricManifest();
+    void resolveFabricRange(int index, const QVariantMap& requirements);
+    void reviewFailed(const QString& reason);
     QString m_instanceId;
     QList<Item> m_items;
     QString m_stage;
+    QPointer<ProjectInfo> m_targetProject;
     QPointer<TaskWatcher> m_watcher;
     Task::Ptr m_depTask;
     int m_world = 0;

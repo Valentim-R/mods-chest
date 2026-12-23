@@ -20,12 +20,7 @@ FocusScope {
         { id: "net.minecraftforge", title: "Forge", sub: "Modpacks clássicos", pal: 1 },
         { id: "import", title: "Importar modpack", sub: ".zip, .mrpack ou link", pal: 5 }
     ]
-    function palette(i) {
-        var p = [[Theme.c.primaryContainer, Theme.c.primary], [Theme.c.tertiaryContainer, Theme.c.tertiary],
-                 [Theme.c.successContainer, Theme.c.success], [Theme.c.errorContainer, Theme.c.error],
-                 [Theme.c.secondaryContainer, Theme.c.secondary], [Theme.c.surfaceContainerHighest, Theme.c.primary]];
-        return p[i % p.length];
-    }
+    readonly property bool compact: width < 890 || height < 700
     function reset() {
         mode = ""; iconKey = "default"; nameTouched = false; importSource = "";
         nameField.text = ""; groupField.text = nd.lastGroup; nd.loader = "";
@@ -57,11 +52,16 @@ FocusScope {
         onSelectionChanged: page.suggest()
     }
 
-    SubNav { id: nav; anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 } title: "Nova instância"; onBack: page.back() }
+    T {
+        id: nav
+        x: 28; y: page.compact ? 14 : 28
+        font.pixelSize: page.compact ? 30 : 38; font.weight: Font.DemiBold
+        text: "Criar instância"
+    }
 
     Item {
         id: body
-        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 12; bottomMargin: 26 + 12 }
+        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 22; bottomMargin: 22 }
 
         // ------------------------------------------------------------ nome, grupo, ícone
         Row {
@@ -70,24 +70,24 @@ FocusScope {
             spacing: 10
             Rectangle {
                 id: iconBtn
-                width: 34 + 8; height: 34 + 8
-                radius: 8
+                width: 52; height: 52
+                radius: 0
                 anchors.verticalCenter: parent.verticalCenter
                 color: iconMa.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
                 border.width: 1
                 border.color: Theme.c.outlineVariant
-                PackIcon { anchors.centerIn: parent; width: 30; height: 30; source: "image://instanceicon/" + page.iconKey; name: nameField.text }
+                PackIcon { anchors.centerIn: parent; width: 36; height: 36; source: "image://instanceicon/" + page.iconKey; name: nameField.text }
                 MouseArea { id: iconMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { iconPick.current = page.iconKey; iconPick.show(); } }
             }
             Field {
-                id: nameField
+                id: nameField; height: 52
                 width: parent.width - iconBtn.width - groupField.width - 20
                 anchors.verticalCenter: parent.verticalCenter
                 placeholder: "Nome da instância"
                 onEdited: page.nameTouched = text.trim() !== ""
             }
             Field {
-                id: groupField
+                id: groupField; height: 52
                 width: 240
                 anchors.verticalCenter: parent.verticalCenter
                 placeholder: "Grupo (opcional)"
@@ -103,7 +103,7 @@ FocusScope {
                 model: nd.groups
                 delegate: Rectangle {
                     required property string modelData
-                    width: gl.implicitWidth + 14; height: 22; radius: 6
+                    width: gl.implicitWidth + 14; height: 36; radius: 0
                     color: gma.containsMouse ? Theme.c.secondaryContainer : Theme.c.surfaceContainerHigh
                     T { id: gl; anchors.centerIn: parent; text: modelData; font.pixelSize: 11 }
                     MouseArea { id: gma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPressed: groupField.text = modelData }
@@ -115,8 +115,8 @@ FocusScope {
         T {
             id: howLab
             anchors { top: topRow.bottom; topMargin: 16 }
-            text: "COMO COMEÇAR"
-            font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant
+            text: "Carregador de mods"
+            font.pixelSize: 17; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant
         }
         Row {
             id: opts
@@ -124,39 +124,28 @@ FocusScope {
             spacing: 12
             Repeater {
                 model: page.options
-                delegate: Rectangle {
+                delegate: PixelBox {
                     id: opt
                     required property var modelData
                     required property int index
                     readonly property bool on: page.mode === modelData.id
                     width: (opts.width - 12 * (page.options.length - 1)) / page.options.length
-                    height: 124
-                    radius: 12
-                    color: on || optMa.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
-                    border.width: 2
-                    border.color: on ? Theme.c.primary : "transparent"
-                    SmoothGradient {
-                        id: optCover
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
-                        height: 52
-                        radius: 8
-                        horizontal: true
-                        readonly property var p: page.palette(opt.modelData.pal)
-                        stops: [[0.0, Qt.tint(Theme.c.surfaceContainerHigh, Qt.rgba(p[0].r, p[0].g, p[0].b, 0.6))],
-                                [1.0, Qt.tint(Theme.c.surfaceContainerHigh, Qt.rgba(p[1].r, p[1].g, p[1].b, 0.30))]]
-                    }
-                    T {
-                        anchors { left: optCover.left; leftMargin: 10; verticalCenter: optCover.verticalCenter }
-                        text: opt.modelData.id === "import" ? "↓" : (opt.modelData.id === "" ? "◆" : opt.modelData.title.charAt(0))
-                        font.pixelSize: 22; font.bold: true
-                        color: Theme.c.onSurface
-                    }
+                    height: page.compact ? 86 : 104
+                    tone: on ? "primary" : "card"; hot: optMa.containsMouse
                     Column {
-                        anchors { left: parent.left; right: parent.right; top: optCover.bottom; margins: 10; topMargin: 8 }
-                        spacing: 2
-                        T { width: parent.width; text: opt.modelData.title; font.bold: true }
-                        T { width: parent.width; text: opt.modelData.sub; font.pixelSize: 11; color: Theme.c.onSurfaceVariant }
+                        anchors.centerIn: parent; spacing: 6
+                        PixelIcon {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            name: ["vanilla","fabric","quilt","neoforge","forge","importar"][opt.index]
+                            size: page.compact ? 32 : 40
+                        }
+                        T {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: opt.modelData.id === "" ? "Vanilla" : opt.modelData.id === "import" ? "Importar" : opt.modelData.title
+                            font.pixelSize: page.compact ? 14 : 16; font.weight: Font.DemiBold
+                        }
                     }
+                    PixelIcon { visible: opt.on; anchors { right: parent.right; top: parent.top; margins: 10 } size: 16; name: "confirmar-branco" }
                     MouseArea {
                         id: optMa
                         anchors.fill: parent
@@ -182,24 +171,24 @@ FocusScope {
                 Item {
                     id: mcHead
                     width: parent.width
-                    height: 32
-                    T { anchors.verticalCenter: parent.verticalCenter; text: "VERSÃO DO MINECRAFT"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+                    height: width < 610 ? 76 : 46
+                    T { y: mcHead.width < 610 ? 0 : 13; text: "Minecraft"; font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
                     Row {
-                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                        spacing: 10
+                        anchors { right: parent.right; bottom: parent.bottom }
+                        spacing: 6
                         Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showSnapshots; onToggled: (v) => nd.showSnapshots = v }
                         T { anchors.verticalCenter: parent.verticalCenter; text: "Snapshots"; font.pixelSize: 12 }
                         Item { width: 4; height: 1 }
                         Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showOld; onToggled: (v) => nd.showOld = v }
                         T { anchors.verticalCenter: parent.verticalCenter; text: "Antigas"; font.pixelSize: 12 }
                         Item { width: 4; height: 1 }
-                        Field { id: mcSearch; width: 130; height: 30; anchors.verticalCenter: parent.verticalCenter; placeholder: "buscar"; onEdited: nd.search = text.trim() }
+                        Field { id: mcSearch; width: Math.min(160, mcHead.width - 236); height: 42; anchors.verticalCenter: parent.verticalCenter; placeholder: "buscar"; onEdited: nd.search = text.trim() }
                     }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: mcHead.bottom; topMargin: 8; bottom: parent.bottom }
-                    radius: 10
-                    color: Theme.c.surfaceContainerLow
+                    radius: 0
+                    color: "#171717"; border.width: 3; border.color: "#2b2b2b"
                     clip: true
                     VersionList {
                         id: mcList
@@ -225,15 +214,15 @@ FocusScope {
                 visible: page.mode !== ""
                 Row {
                     id: ldHead
-                    height: 32
+                    height: mcHead.height
                     spacing: 10
-                    T { anchors.verticalCenter: parent.verticalCenter; text: "VERSÃO DO " + (page.options.filter(o => o.id === page.mode)[0] || { title: "" }).title.toUpperCase(); font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+                    T { anchors.verticalCenter: parent.verticalCenter; text: (page.options.find(o => o.id === page.mode)?.title || ""); font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
                     T { anchors.verticalCenter: parent.verticalCenter; text: nd.mcVersion ? "pro " + nd.mcVersion : ""; font.pixelSize: 11; color: Theme.c.outline }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: ldHead.bottom; topMargin: 8; bottom: parent.bottom }
-                    radius: 10
-                    color: Theme.c.surfaceContainerLow
+                    radius: 0
+                    color: "#171717"; border.width: 3; border.color: "#2b2b2b"
                     clip: true
                     VersionList {
                         anchors.fill: parent
@@ -276,7 +265,7 @@ FocusScope {
             }
             T {
                 width: parent.width
-                text: "Funciona com .mrpack (Modrinth), .zip do CurseForge, do Prism/MultiMC e do ATLauncher. Pra procurar modpacks, use a aba Descobrir."
+                text: "Funciona com .mrpack (Modrinth), .zip do CurseForge, do Prism/MultiMC e do ATLauncher. Para procurar modpacks, use Mods e modpacks."
                 font.pixelSize: 12
                 color: Theme.c.onSurfaceVariant
                 wrapMode: Text.WordWrap
@@ -288,7 +277,7 @@ FocusScope {
         Item {
             id: footer
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 46
+            height: 56
             T {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter; right: footBtns.left; rightMargin: 12 }
                 font.pixelSize: 12
@@ -328,7 +317,7 @@ FocusScope {
             clip: true
             model: vl.items
             cellWidth: Math.floor((width - 10) / Math.max(1, Math.floor((width - 10) / 190)))
-            cellHeight: 38
+            cellHeight: 48
             boundsBehavior: Flickable.StopAtBounds
             onCountChanged: positionCurrent.restart()
             Timer { id: positionCurrent; interval: 1; onTriggered: { for (var i = 0; i < vl.items.length; i++) if (vl.items[i].id === vl.current) { gv.positionViewAtIndex(i, GridView.Contain); break; } } }
@@ -336,15 +325,15 @@ FocusScope {
                 required property var modelData
                 readonly property bool on: modelData.id === vl.current
                 width: gv.cellWidth - 6
-                height: 32
-                radius: 7
+                height: 44
+                radius: 0
                 color: on ? Theme.c.primaryContainer : (vma.containsMouse ? Theme.c.surfaceContainerHigh : "transparent")
                 T {
                     id: vt
                     anchors { left: parent.left; leftMargin: 10; verticalCenter: parent.verticalCenter }
                     width: Math.min(implicitWidth, parent.width - 20 - (tg.visible ? tg.width + 6 : 0))
                     text: modelData.id
-                    font.bold: on
+                    font.pixelSize: 15; font.bold: on
                     color: on ? Theme.c.onPrimaryContainer : Theme.c.onSurface
                 }
                 Tag {

@@ -10,12 +10,11 @@ Item {
     readonly property real ratio: target ? Math.min(1, target.height / Math.max(1, target.contentHeight)) : 1
     Rectangle {
         id: thumb
-        x: 2
-        width: ma.containsMouse || ma.pressed ? 6 : 4
-        radius: 3
-        height: Math.max(28, sb.height * sb.ratio)
+        x: 1
+        width: 6
+                height: Math.max(28, sb.height * sb.ratio)
         y: sb.target ? (sb.height - height) * Math.min(1, Math.max(0, (sb.target.contentY - sb.target.originY) / Math.max(1, sb.target.contentHeight - sb.target.height))) : 0
-        color: ma.pressed ? Theme.c.outline : Theme.c.outlineVariant
+        color: ma.pressed ? Theme.c.primary : (ma.containsMouse ? Theme.c.outline : Theme.c.surfaceBright)
     }
     MouseArea {
         id: ma

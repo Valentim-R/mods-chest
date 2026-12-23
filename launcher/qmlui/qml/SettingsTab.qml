@@ -268,7 +268,7 @@ Item {
     Item {
         id: footer
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-        height: 42
+        height: 50
         Btn {
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
             text: "Mais opções (tela antiga)"
@@ -291,36 +291,7 @@ Item {
         }
     }
 
-    // linha do formulário: rótulo + dica à esquerda, conteúdo à direita
-    component Line: Item {
-        id: line
-        property string label
-        property string hint
-        property bool showDivider: true
-        default property alias content: box.data
-        width: parent ? parent.width : 0
-        height: Math.max(labelCol.implicitHeight, box.childrenRect.height) + 32
-        Column {
-            id: labelCol
-            x: 0; y: 16
-            width: 210
-            spacing: 4
-            T { text: line.label; font.bold: true }
-            T { width: parent.width; text: line.hint; font.pixelSize: 11; color: Theme.c.onSurfaceVariant; wrapMode: Text.WordWrap; elide: Text.ElideNone }
-        }
-        Item {
-            id: box
-            x: 230; y: 16
-            width: line.width - 230
-            height: childrenRect.height
-        }
-        Rectangle {
-            visible: line.showDivider
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 1
-            color: Theme.c.surfaceContainerHigh
-        }
-    }
+    component Line: FormLine {}
 
     // controle deslizante simples (sem QtQuick.Controls)
     component Slider: Item {

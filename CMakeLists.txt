@@ -186,10 +186,10 @@ set(Launcher_LOGIN_CALLBACK_URL "https://prismlauncher.org/successful-login" CAC
 set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" CACHE STRING "URL for legacy (<=1.5.2) FML Libraries.")
 
 ######## Set version numbers ########
-# [prism-fork] versão própria do Mod's Chest (base: Prism 11.1.1). Na release o CI passa a tag (v1.2.3) em
+# [prism-fork] versão própria do Orbis (base: Prism 11.1.1). Na release o CI passa a tag (v1.2.3) em
 # Launcher_RELEASE_VERSION, que manda no número: o atualizador compara esse número com a tag das releases.
 set(Launcher_VERSION_MAJOR 1)
-set(Launcher_VERSION_MINOR 0)
+set(Launcher_VERSION_MINOR 2)
 set(Launcher_VERSION_PATCH 0)
 set(Launcher_RELEASE_VERSION "" CACHE STRING "Release tag (vX.Y.Z) that overrides the version number")
 if(NOT Launcher_RELEASE_VERSION STREQUAL "")
@@ -313,7 +313,7 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
     find_package(Qt6 COMPONENTS DBus)
     # [prism-fork] interface nova em QML
     option(Launcher_ENABLE_QML_UI "Use the new QML interface (prism-fork)" ON)
-    set(Launcher_QmlUI_AppName "Mod's Chest" CACHE STRING "Name shown in the new interface")
+    set(Launcher_QmlUI_AppName "Orbis" CACHE STRING "Name shown in the new interface")
     if(Launcher_ENABLE_QML_UI)
         find_package(Qt6 REQUIRED COMPONENTS Quick Qml)
     endif()
@@ -369,7 +369,7 @@ include(ECMQtDeclareLoggingCategory)
 
 ####################################### Program Info #######################################
 
-# [prism-fork] nome do binário próprio (Mod's Chest). Também vira o esquema de link (modschest://),
+# [prism-fork] nome do binário próprio (Orbis). Também vira o esquema de link (modschest://),
 # o nome do .cfg e dos auxiliares (_filelink/_updater). Assim não briga com o prismlauncher:// do Prism oficial.
 set(Launcher_APP_BINARY_NAME "modschest" CACHE STRING "Name of the Launcher binary")
 # [prism-fork] login Microsoft pelo esquema de link só funciona se o client ID tiver <binário>://oauth/microsoft

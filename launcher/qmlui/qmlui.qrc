@@ -1,6 +1,28 @@
 <!DOCTYPE RCC>
 <RCC version="1.0">
     <qresource prefix="/qmlui">
+        <file>orbis.svg</file>
+        <file>pixel/ceu-orbis.png</file>
+        <file>pixel/biomas/planicies.png</file>
+        <file>pixel/biomas/taiga.png</file>
+        <file>pixel/biomas/deserto.png</file>
+        <file>pixel/biomas/nether.png</file>
+        <file>pixel/biomas/montanhas.png</file>
+        <file>pixel/biomas/cidade-ancestral.png</file>
+        <file>pixel/biomas/end.png</file>
+        <file>pixel/biomas/mar-quente.png</file>
+        <file>pixel/biomas/praia.png</file>
+        <file>pixel/biomas/cerejeiras.png</file>
+        <file>pixel/skins/Astra.png</file>
+        <file>pixel/skins/Cedro.png</file>
+        <file>pixel/skins/Kairo.png</file>
+        <file>pixel/skins/Brasa.png</file>
+        <file>pixel/skins/Neve.png</file>
+        <file>pixel/skins/Eco.png</file>
+        <file>pixel/skins/Vesper.png</file>
+        <file>pixel/skins/Coral.png</file>
+        <file>pixel/skins/Ravi.png</file>
+        <file>pixel/skins/Sakura.png</file>
         <file alias="Main.qml">qml/Main.qml</file>
         <file alias="T.qml">qml/T.qml</file>
         <file alias="Btn.qml">qml/Btn.qml</file>
@@ -27,6 +49,12 @@
         <file alias="ModRow.qml">qml/ModRow.qml</file>
         <file alias="SubNav.qml">qml/SubNav.qml</file>
         <file alias="TopNav.qml">qml/TopNav.qml</file>
+        <file alias="PixelBox.qml">qml/PixelBox.qml</file>
+        <file alias="PixelIcon.qml">qml/PixelIcon.qml</file>
+        <file alias="PixelTitle.qml">qml/PixelTitle.qml</file>
+        <file alias="SideBar.qml">qml/SideBar.qml</file>
+        <file alias="FilterPanel.qml">qml/FilterPanel.qml</file>
+        <file alias="FilterCheck.qml">qml/FilterCheck.qml</file>
         <file alias="ServersTab.qml">qml/ServersTab.qml</file>
         <file alias="AskBox.qml">qml/AskBox.qml</file>
         <file alias="FormLine.qml">qml/FormLine.qml</file>
@@ -35,6 +63,7 @@
         <file alias="TaskCard.qml">qml/TaskCard.qml</file>
         <file alias="Modal.qml">qml/Modal.qml</file>
         <file alias="IconPicker.qml">qml/IconPicker.qml</file>
+        <file alias="SkinsPage.qml">qml/SkinsPage.qml</file>
         <file alias="AccountsPage.qml">qml/AccountsPage.qml</file>
         <file alias="NewInstancePage.qml">qml/NewInstancePage.qml</file>
         <file alias="PrefsPage.qml">qml/PrefsPage.qml</file>
@@ -44,8 +73,119 @@
     </qresource>
     <!-- [prism-fork] JetBrains Mono (OFL, ver fonts/OFL.txt): usada quando o sistema não tem (Windows) -->
     <qresource prefix="/qmlui/fonts">
-        <file alias="JetBrainsMono-Regular.ttf">fonts/JetBrainsMono-Regular.ttf</file>
-        <file alias="JetBrainsMono-Bold.ttf">fonts/JetBrainsMono-Bold.ttf</file>
-        <file alias="JetBrainsMono-ExtraBold.ttf">fonts/JetBrainsMono-ExtraBold.ttf</file>
+        <file alias="Inter.ttf">fonts/Inter.ttf</file>
+        <file alias="PrismBits.ttf">fonts/PrismBits.ttf</file>
+    </qresource>
+    <!-- ícones do design system Pixel (issue #2) -->
+    <qresource prefix="/qmlui/pixel">
+        <file alias="cenario.png">pixel/cenario.png</file>
+        <file alias="ajustes-branco.png">pixel/ajustes-branco.png</file>
+        <file alias="ajustes.png">pixel/ajustes.png</file>
+        <file alias="atualizar-branco.png">pixel/atualizar-branco.png</file>
+        <file alias="atualizar.png">pixel/atualizar.png</file>
+        <file alias="avancar-branco.png">pixel/avancar-branco.png</file>
+        <file alias="avancar.png">pixel/avancar.png</file>
+        <file alias="buscar-branco.png">pixel/buscar-branco.png</file>
+        <file alias="buscar.png">pixel/buscar.png</file>
+        <file alias="capa-branco.png">pixel/capa-branco.png</file>
+        <file alias="capa.png">pixel/capa.png</file>
+        <file alias="capturas-branco.png">pixel/capturas-branco.png</file>
+        <file alias="capturas.png">pixel/capturas.png</file>
+        <file alias="configuracoes-branco.png">pixel/configuracoes-branco.png</file>
+        <file alias="configuracoes.png">pixel/configuracoes.png</file>
+        <file alias="confirmar-branco.png">pixel/confirmar-branco.png</file>
+        <file alias="confirmar.png">pixel/confirmar.png</file>
+        <file alias="console-branco.png">pixel/console-branco.png</file>
+        <file alias="console.png">pixel/console.png</file>
+        <file alias="conta-branco.png">pixel/conta-branco.png</file>
+        <file alias="conta.png">pixel/conta.png</file>
+        <file alias="criar-branco.png">pixel/criar-branco.png</file>
+        <file alias="criar.png">pixel/criar.png</file>
+        <file alias="downloads-branco.png">pixel/downloads-branco.png</file>
+        <file alias="downloads.png">pixel/downloads.png</file>
+        <file alias="duplicar-branco.png">pixel/duplicar-branco.png</file>
+        <file alias="duplicar.png">pixel/duplicar.png</file>
+        <file alias="editar-branco.png">pixel/editar-branco.png</file>
+        <file alias="editar.png">pixel/editar.png</file>
+        <file alias="excluir-branco.png">pixel/excluir-branco.png</file>
+        <file alias="excluir.png">pixel/excluir.png</file>
+        <file alias="expandir-branco.png">pixel/expandir-branco.png</file>
+        <file alias="expandir.png">pixel/expandir.png</file>
+        <file alias="exportar-branco.png">pixel/exportar-branco.png</file>
+        <file alias="exportar.png">pixel/exportar.png</file>
+        <file alias="fabric-branco.png">pixel/fabric-branco.png</file>
+        <file alias="fabric.png">pixel/fabric.png</file>
+        <file alias="favorito-branco.png">pixel/favorito-branco.png</file>
+        <file alias="favorito.png">pixel/favorito.png</file>
+        <file alias="fechar-branco.png">pixel/fechar-branco.png</file>
+        <file alias="fechar.png">pixel/fechar.png</file>
+        <file alias="filtros-branco.png">pixel/filtros-branco.png</file>
+        <file alias="filtros.png">pixel/filtros.png</file>
+        <file alias="forge-branco.png">pixel/forge-branco.png</file>
+        <file alias="forge.png">pixel/forge.png</file>
+        <file alias="grade-branco.png">pixel/grade-branco.png</file>
+        <file alias="grade.png">pixel/grade.png</file>
+        <file alias="historico-branco.png">pixel/historico-branco.png</file>
+        <file alias="historico.png">pixel/historico.png</file>
+        <file alias="importar-branco.png">pixel/importar-branco.png</file>
+        <file alias="importar.png">pixel/importar.png</file>
+        <file alias="inicio-branco.png">pixel/inicio-branco.png</file>
+        <file alias="inicio.png">pixel/inicio.png</file>
+        <file alias="instalar-branco.png">pixel/instalar-branco.png</file>
+        <file alias="instalar.png">pixel/instalar.png</file>
+        <file alias="instancias-branco.png">pixel/instancias-branco.png</file>
+        <file alias="instancias.png">pixel/instancias.png</file>
+        <file alias="java-branco.png">pixel/java-branco.png</file>
+        <file alias="java.png">pixel/java.png</file>
+        <file alias="jogar-branco.png">pixel/jogar-branco.png</file>
+        <file alias="jogar.png">pixel/jogar.png</file>
+        <file alias="link-branco.png">pixel/link-branco.png</file>
+        <file alias="link.png">pixel/link.png</file>
+        <file alias="lista-branco.png">pixel/lista-branco.png</file>
+        <file alias="lista.png">pixel/lista.png</file>
+        <file alias="mais-branco.png">pixel/mais-branco.png</file>
+        <file alias="mais.png">pixel/mais.png</file>
+        <file alias="mods-branco.png">pixel/mods-branco.png</file>
+        <file alias="mods.png">pixel/mods.png</file>
+        <file alias="mundos-branco.png">pixel/mundos-branco.png</file>
+        <file alias="mundos.png">pixel/mundos.png</file>
+        <file alias="neoforge-branco.png">pixel/neoforge-branco.png</file>
+        <file alias="neoforge.png">pixel/neoforge.png</file>
+        <file alias="notificacoes-branco.png">pixel/notificacoes-branco.png</file>
+        <file alias="notificacoes.png">pixel/notificacoes.png</file>
+        <file alias="novidades-branco.png">pixel/novidades-branco.png</file>
+        <file alias="novidades.png">pixel/novidades.png</file>
+        <file alias="ordenar-branco.png">pixel/ordenar-branco.png</file>
+        <file alias="ordenar.png">pixel/ordenar.png</file>
+        <file alias="parar-branco.png">pixel/parar-branco.png</file>
+        <file alias="parar.png">pixel/parar.png</file>
+        <file alias="pasta-branco.png">pixel/pasta-branco.png</file>
+        <file alias="pasta.png">pixel/pasta.png</file>
+        <file alias="pausar-branco.png">pixel/pausar-branco.png</file>
+        <file alias="pausar.png">pixel/pausar.png</file>
+        <file alias="prism-branco.png">pixel/prism-branco.png</file>
+        <file alias="prism.png">pixel/prism.png</file>
+        <file alias="quilt-branco.png">pixel/quilt-branco.png</file>
+        <file alias="quilt.png">pixel/quilt.png</file>
+        <file alias="recolher-branco.png">pixel/recolher-branco.png</file>
+        <file alias="recolher.png">pixel/recolher.png</file>
+        <file alias="recursos-branco.png">pixel/recursos-branco.png</file>
+        <file alias="recursos.png">pixel/recursos.png</file>
+        <file alias="sair-branco.png">pixel/sair-branco.png</file>
+        <file alias="sair.png">pixel/sair.png</file>
+        <file alias="salvar-branco.png">pixel/salvar-branco.png</file>
+        <file alias="salvar.png">pixel/salvar.png</file>
+        <file alias="servidores-branco.png">pixel/servidores-branco.png</file>
+        <file alias="servidores.png">pixel/servidores.png</file>
+        <file alias="shaders-branco.png">pixel/shaders-branco.png</file>
+        <file alias="shaders.png">pixel/shaders.png</file>
+        <file alias="skin-branco.png">pixel/skin-branco.png</file>
+        <file alias="skin.png">pixel/skin.png</file>
+        <file alias="skins-branco.png">pixel/skins-branco.png</file>
+        <file alias="skins.png">pixel/skins.png</file>
+        <file alias="vanilla-branco.png">pixel/vanilla-branco.png</file>
+        <file alias="vanilla.png">pixel/vanilla.png</file>
+        <file alias="voltar-branco.png">pixel/voltar-branco.png</file>
+        <file alias="voltar.png">pixel/voltar.png</file>
     </qresource>
 </RCC>

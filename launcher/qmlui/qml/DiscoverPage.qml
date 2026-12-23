@@ -1,204 +1,238 @@
-// Tela "Descobrir": modpacks do Modrinth e do CurseForge (busca, filtros, cartões, página do modpack e Instalar).
 import QtQuick
-import QtQuick.Window
 import PrismFork
 
 FocusScope {
     id: page
     property alias search: sm
     property alias projectPage: projPage
-    property var project: null          // ProjectInfo aberto (null = grade)
+    property var project: null          // ProjectInfo aberto (null = lista)
     signal back()
+    signal createInstance()
     signal openInstance(string id)
     signal goTab(int index)
     signal toast(string msg)
 
-    readonly property var palettes: [
-        [Theme.c.primaryContainer, Theme.c.primary],
-        [Theme.c.tertiaryContainer, Theme.c.tertiary],
-        [Theme.c.successContainer, Theme.c.success],
-        [Theme.c.secondaryContainer, Theme.c.secondary]
-    ]
-    function palFor(name) {
-        var h = 0;
-        for (var i = 0; i < (name || "").length; i++) h = (h * 31 + name.charCodeAt(i)) % 9973;
-        return palettes[h % palettes.length];
-    }
-    function openRow(row) {
-        project = sm.open(row);
-    }
-    function closeProject() { project = null; grid.forceActiveFocus(); }
-
+    property bool filtersOpen: false
     property bool started: false
-    onVisibleChanged: if (visible) {
-        if (!started) { started = true; sm.loadMcVersions(); sm.search(); }
-        else sm.refreshInstalled();
-        if (!project) searchField.input.forceActiveFocus();
-    }
-    Keys.onEscapePressed: project ? closeProject() : page.back()
 
+    readonly property bool isMod: sm.kind === "mod"
+    // A busca global combina fontes para modpacks. Para mods, o motor aceita uma por vez.
+    property string packSource: "all"
+    property string modSource: "modrinth"
+    function switchKind(kind) {
+        if (kind === sm.kind) return
+        if (isMod) modSource = sm.provider
+        else packSource = sm.provider
+        sm.kind = kind
+        sm.provider = kind === "mod" ? modSource : packSource
+        sm.sort = 0
+        panel.resetScroll()
+        debounce.stop()
+        sm.search()
+        list.positionViewAtBeginning()
+        input.forceActiveFocus()
+    }
+
+    function openRow(row) {
+        if (row < 0 || row >= list.count) return
+        list.currentIndex = row
+        project = sm.open(row)
+        if (project) {
+            projPage.sources = project.basic.sources
+            projPage.forceActiveFocus()
+        }
+    }
+    function closeProject() {
+        if (projPage.busy) return
+        project = null
+        sm.instanceId = ""
+        list.forceActiveFocus()
+    }
+    function start() {
+        sm.refreshInstalled()
+        if (!started) {
+            started = true
+            sm.loadMcVersions()
+            sm.search()
+        }
+        if (!project) input.forceActiveFocus()
+    }
+    Component.onCompleted: if (visible && !started) start()
+    onVisibleChanged: if (visible) start()
+    Keys.onEscapePressed: {
+        if (project) projPage.goBack()
+        else if (filtersOpen) filtersOpen = false
+        else back()
+    }
     SearchModel {
         id: sm
         kind: "modpack"
-        provider: "modrinth"
-        onFiltersChanged: debounce.restart()
+        provider: "all"
+        onFiltersChanged: if (page.started) debounce.restart()
+        onStateChanged: {
+            if (canLoadMore) Qt.callLater(list.checkMore)
+            if (page.project) projPage.sources = sm.sourcesFor(page.project.basic.key)
+        }
     }
-    Timer { id: debounce; interval: 350; onTriggered: if (page.started) sm.search() }
+    Timer { id: debounce; interval: 350; onTriggered: sm.search() }
     Connections {
         target: Installs
         function onInstalled(id, name) { sm.refreshInstalled() }
     }
-
-    // ------------------------------------------------------------ topo (mesmo da Biblioteca)
-    TopNav {
-        id: nav
-        anchors { left: parent.left; top: parent.top; leftMargin: 24; topMargin: 14 }
-        current: 1
-        onLogoClicked: page.back()
-        onGoTab: (i) => i === 1 ? page.closeProject() : page.goTab(i)
+    FilterPanel {
+        id: panel
+        anchors { right: parent.right; top: parent.top; bottom: parent.bottom }
+        width: Math.min(320, Math.max(250, page.width - 700))
+        visible: page.filtersOpen && !page.project
+        search: sm
     }
-
-    // ------------------------------------------------------------ grade de modpacks
     Item {
         id: browse
-        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 10; bottomMargin: 26 + 12 }
-        visible: opacity > 0
-        opacity: page.project ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 180 } }
-
+        visible: !page.project
+        readonly property int inset: page.width < 1050 ? 16 : 32
+        anchors { fill: parent; leftMargin: inset; rightMargin: inset + (page.filtersOpen ? panel.width : 0); bottomMargin: 16 }
+        T { y: 25; text: "Explorar"; font.pixelSize: 40; font.weight: Font.DemiBold }
+        Segmented {
+            anchors { right: parent.right; top: parent.top; topMargin: 27 }
+            navigation: true
+            width: 310
+            options: ["Modpacks", "Mods"]
+            current: sm.kind === "mod" ? 1 : 0
+            onPicked: i => page.switchKind(i ? "mod" : "modpack")
+        }
         Row {
-            id: titleRow
-            anchors { left: parent.left; right: parent.right; top: parent.top }
-            height: 40
-            spacing: 14
-            T { text: "Modpacks"; font.pixelSize: 24; font.bold: true; anchors.verticalCenter: parent.verticalCenter }
+            id: warningRow
+            y: 91
+            visible: sm.warning !== ""
+            spacing: 12
             T {
                 anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: 3
-                text: "prontos pra jogar, com tudo instalado e configurado"
-                color: Theme.c.onSurfaceVariant
-                font.pixelSize: 12
+                width: browse.width - retry.width - parent.spacing
+                text: sm.warning
+                color: "#B1BDB7"
             }
+            Btn { id: retry; text: "Tentar de novo"; onClicked: sm.retry() }
         }
-        Segmented {
-            anchors { right: parent.right; verticalCenter: titleRow.verticalCenter }
-            options: ["Modrinth", "CurseForge"]
-            current: sm.provider === "curseforge" ? 1 : 0
-            onPicked: (i) => sm.provider = i === 1 ? "curseforge" : "modrinth"
-        }
-
-        Row {
-            id: filters
-            anchors { left: parent.left; right: parent.right; top: titleRow.bottom; topMargin: 12 }
-            spacing: 8
-            Field {
-                id: searchField
-                width: Math.max(220, filters.width - verDd.width - ldDd.width - catDd.width - sortDd.width - 4 * 8)
-                placeholder: "Buscar modpacks... (ex.: All the Mods, Cobblemon, Create)"
+        Item {
+            id: field
+            anchors { left: parent.left; right: toggle.left; rightMargin: 12 }
+            y: warningRow.visible ? 138 : 105; height: 56
+            PixelBox { anchors.fill: parent; tone: "field"; hot: input.activeFocus }
+            PixelIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: "buscar-branco" }
+            TextInput {
+                id: input
+                anchors { left: parent.left; leftMargin: 54; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                clip: true
+                font.family: Theme.font; font.pixelSize: 17
+                color: "#EFF1EA"; selectionColor: "#513980"
                 onTextChanged: sm.query = text
-                Keys.onEscapePressed: text = ""
-                Keys.onDownPressed: grid.forceActiveFocus()
+                Keys.onDownPressed: {
+                    if (list.currentIndex < 0 && list.count) list.currentIndex = 0
+                    list.forceActiveFocus()
+                }
             }
-            Dropdown {
-                id: verDd
-                width: 150
-                label: "Versão"
-                value: sm.mcVersion
-                options: [{ label: "Todas", value: "" }].concat(sm.mcVersions.map(function(v) { return { label: v, value: v } }))
-                onPicked: (v) => sm.mcVersion = v
+            T {
+                anchors.fill: input; visible: !input.text
+                text: page.isMod ? "Buscar mods" : "Buscar modpacks"; color: "#B1BDB7"; font.pixelSize: 17
             }
-            Dropdown {
-                id: ldDd
-                width: 160
-                label: "Loader"
-                value: sm.loader
-                options: [{ label: "Todos", value: "" }, { label: "NeoForge", value: "neoforge" }, { label: "Forge", value: "forge" },
-                          { label: "Fabric", value: "fabric" }, { label: "Quilt", value: "quilt" }]
-                onPicked: (v) => sm.loader = v
-            }
-            Dropdown {
-                id: catDd
-                width: 190
-                label: "Tema"
-                value: sm.category
-                options: [{ label: "Todos", value: "" }].concat(sm.categories.map(function(c) { return { label: c.label, value: c.id } }))
-                onPicked: (v) => sm.category = v
-            }
-            Dropdown {
-                id: sortDd
-                width: 190
-                label: "Ordem"
-                value: sm.sort
-                options: sm.sortOptions.map(function(o, i) { return { label: o.label, value: i } })
-                onPicked: (v) => sm.sort = v
+            TapHandler { onTapped: input.forceActiveFocus() }
+        }
+        MouseArea {
+            id: toggle
+            anchors.right: parent.right
+            y: field.y; height: field.height; width: 160
+            hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+            onClicked: page.filtersOpen = !page.filtersOpen
+            PixelBox { anchors.fill: parent; tone: page.filtersOpen ? "primary" : "control"; hot: toggle.containsMouse; down: toggle.pressed }
+            Row {
+                anchors.centerIn: parent; spacing: 8
+                PixelIcon { name: page.filtersOpen ? "fechar-branco" : "filtros-branco" }
+                T {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.filtersOpen ? "Ocultar" : "Filtros"
+                    font.pixelSize: 17; font.weight: Font.DemiBold
+                }
             }
         }
-
-        GridView {
-            id: grid
-            anchors { left: parent.left; right: parent.right; top: filters.bottom; topMargin: 16; bottom: parent.bottom; rightMargin: -14 }
+        T {
+            y: field.y + 79
+            text: list.count === 1 ? "1 resultado" : list.count + " resultados"
+            font.pixelSize: 17; font.weight: Font.DemiBold
+        }
+        Dropdown {
+            anchors.right: parent.right
+            y: field.y + 69; width: 270; height: 42
+            value: sm.sort
+            options: sm.sortOptions.map(function(o, i) { return { label: o.label, value: i } })
+            onPicked: (v) => sm.sort = v
+        }
+        ListView {
+            id: list
+            anchors { fill: parent; topMargin: field.y + 122 }
             clip: true
             model: sm
-            readonly property int cols: Math.max(2, Math.floor((width) / 300))
-            cellWidth: Math.floor(width / cols)
-            cellHeight: Math.round((cellWidth - 14) * 0.5) + 150
+            spacing: 11
             boundsBehavior: Flickable.StopAtBounds
-            cacheBuffer: 600
             keyNavigationEnabled: true
-            onContentYChanged: if (contentY + height > contentHeight - cellHeight * 1.5 && sm.canLoadMore) sm.loadMore()
-            onCountChanged: if (count > 0 && contentHeight < height + cellHeight && sm.canLoadMore) sm.loadMore()
-            Keys.onReturnPressed: if (currentIndex >= 0) page.openRow(currentIndex)
+            function checkMore() {
+                if (page.visible && !page.project && !debounce.running && sm.canLoadMore &&
+                        (!count || contentY - originY + height >= contentHeight - 210))
+                    sm.loadMore()
+            }
+            onVisibleChanged: if (visible) Qt.callLater(checkMore)
+            onHeightChanged: Qt.callLater(checkMore)
+            onContentYChanged: Qt.callLater(checkMore)
+            onContentHeightChanged: Qt.callLater(checkMore)
+            Keys.onReturnPressed: page.openRow(currentIndex)
+            Keys.onEnterPressed: page.openRow(currentIndex)
             delegate: PackCard {
                 required property int index
                 required property var model
-                width: grid.cellWidth
-                height: grid.cellHeight
+                width: list.width; height: implicitHeight
                 d: model
-                pal: page.palFor(model.name)
+                isMod: page.isMod
+                selected: list.activeFocus && list.currentIndex === index
                 onOpen: page.openRow(index)
             }
             footer: Item {
-                width: grid.width
-                height: sm.loading && grid.count > 0 ? 60 : 10
-                Bar { visible: sm.loading && grid.count > 0; anchors.centerIn: parent; width: 180 }
+                width: list.width; height: list.count && sm.loading ? 52 : 0
+                Bar { anchors.centerIn: parent; width: 180; visible: parent.height > 0 }
             }
         }
-        Scroll { target: grid; anchors.rightMargin: -14 }
-
-        // carregando / vazio / erro
+        Scroll { target: list; anchors.rightMargin: -10 }
         Column {
-            anchors { horizontalCenter: parent.horizontalCenter; top: filters.bottom; topMargin: 90 }
-            spacing: 12
-            visible: grid.count === 0
+            anchors.centerIn: list
+            width: list.width; spacing: 12
+            visible: list.count === 0
             Bar { visible: sm.loading; width: 220; anchors.horizontalCenter: parent.horizontalCenter }
             T {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: sm.loading ? "Procurando no " + (sm.provider === "curseforge" ? "CurseForge" : "Modrinth") + "..."
-                     : sm.error !== "" ? sm.error : "Nada encontrado com esses filtros."
+                width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
+                text: sm.loading ? (page.isMod ? "Procurando mods..." : "Procurando modpacks...") : sm.error || "Nada encontrado com esses filtros."
                 font.pixelSize: 14
-                color: sm.error !== "" ? Theme.c.error : Theme.c.onSurfaceVariant
+                color: sm.error ? Theme.c.error : "#B1BDB7"
             }
             Btn {
                 visible: !sm.loading
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: sm.error !== "" ? "Tentar de novo" : "Limpar filtros"
+                text: sm.error ? "Tentar de novo" : "Limpar filtros"
                 onClicked: {
-                    if (sm.error === "") { searchField.text = ""; sm.mcVersion = ""; sm.loader = ""; sm.category = ""; }
-                    sm.search();
+                    if (!sm.error) { input.clear(); panel.clearFilters() }
+                    debounce.stop()
+                    sm.search()
                 }
             }
         }
     }
-
-    // ------------------------------------------------------------ página do modpack
     ProjectPage {
         id: projPage
-        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 10; bottomMargin: 26 + 12 }
-        visible: opacity > 0
-        opacity: page.project ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 200 } }
+        anchors { fill: parent; leftMargin: page.width < 902 ? 16 : 32; rightMargin: anchors.leftMargin; topMargin: page.height < 748 ? 14 : 24; bottomMargin: anchors.topMargin }
+        visible: !!page.project
         project: page.project
-        pal: page.project ? page.palFor(page.project.basic.name) : page.palettes[0]
+        onCreateInstance: page.createInstance()
+        onSourcePicked: (source) => {
+            const next = sm.openSource(page.project.basic.key, source)
+            if (next) page.project = next
+        }
         onClose: page.closeProject()
         onOpenInstance: (id) => page.openInstance(id)
         onToast: (m) => page.toast(m)

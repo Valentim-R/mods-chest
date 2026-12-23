@@ -16,7 +16,7 @@ Item {
     }
     T {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
-        font.pixelSize: 11
+        font.pixelSize: 13
         color: Theme.c.onSurfaceVariant
         text: tab.shots ? tab.shots.count + (tab.shots.count === 1 ? " print" : " prints") + "  ·  F2 no jogo tira um print" : ""
     }
@@ -43,7 +43,7 @@ Item {
                 x: 0; y: 0
                 width: parent.width - 10
                 height: Math.round(width * 9 / 16)
-                radius: 8
+                radius: 0
                 color: Theme.c.surfaceContainer
                 border.width: 2
                 border.color: ma.containsMouse ? Theme.c.primary : "transparent"
@@ -64,13 +64,13 @@ Item {
                     anchors.centerIn: parent
                     text: thumb.status === Image.Error ? "não abriu" : "..."
                     color: Theme.c.onSurfaceVariant
-                    font.pixelSize: 11
+                    font.pixelSize: 13
                 }
             }
             T {
                 anchors { left: frame.left; right: frame.right; top: frame.bottom; topMargin: 4 }
                 text: cell.date
-                font.pixelSize: 11
+                font.pixelSize: 13
                 color: Theme.c.onSurfaceVariant
             }
             MouseArea {

@@ -23,27 +23,27 @@ Item {
     property int confirmRow: -1
 
     // ------------------------------------------------ barra de ferramentas
-    Row {
+    Flow {
         id: bar
-        anchors { left: parent.left; top: parent.top }
+        anchors { left: parent.left; top: parent.top; right: folder.left; rightMargin: 8 }
         spacing: 8
         Field {
             id: search
-            width: 260
+            width: Math.min(290, Math.max(164, bar.width - (tab.targets.length ? 448 : 380)))
             placeholder: "Buscar nos " + tab.nounPlural + "..."
             onTextChanged: { tab.confirmRow = -1; if (tab.list) tab.list.filter = text }
             Keys.onEscapePressed: text = ""
         }
         Dropdown {
             visible: tab.targets.length > 0
-            width: 250
+            width: 214
             label: "Mundo"
             value: tab.target
             options: tab.targets.map(function(w, i) { return { label: w.label, value: i } })
             onPicked: (v) => tab.pickTarget(v)
         }
-        Btn { text: "+ Baixar " + tab.nounPlural; onClicked: tab.download() }
-        Btn { visible: tab.kind === "mods" && !tab.upW && !tab.apW; text: "Procurar atualizações"; onClicked: tab.checkUpdates() }
+        Btn { primary: true; icon: "criar"; text: "Baixar " + tab.nounPlural; onClicked: tab.download() }
+        Btn { visible: tab.kind === "mods" && !tab.upW && !tab.apW; text: "Ver atualizações"; onClicked: tab.checkUpdates() }
         Btn {
             visible: tab.kind === "mods" && tab.updates > 0 && !tab.upW && !tab.apW
             primary: true
@@ -54,9 +54,9 @@ Item {
         Rectangle {
             visible: !!(tab.upW || tab.apW)
             readonly property var w: tab.apW || tab.upW
-            width: 380
-            height: 34
-            radius: 8
+            width: Math.min(310, bar.width)
+            height: 44
+            radius: 0
             color: Theme.c.surfaceContainer
             Column {
                 anchors { left: parent.left; leftMargin: 12; right: upCancel.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
@@ -80,12 +80,15 @@ Item {
         }
     }
     Row {
-        anchors { right: parent.right; verticalCenter: bar.verticalCenter }
+        id: folder
+        anchors { right: parent.right; top: parent.top }
         spacing: 12
         T {
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.c.onSurfaceVariant
-            font.pixelSize: 11
+            visible: tab.width > 970
+            width: Math.min(implicitWidth, 170)
+            font.pixelSize: 14
             text: !tab.list ? "" : (tab.list.filter !== "" ? tab.list.count + " de " + tab.list.total + "  ·  " : "")
                   + tab.list.total + " " + (tab.list.total === 1 ? tab.noun : tab.nounPlural)
                   + (tab.list.total - tab.list.enabledCount > 0 ? "  ·  " + (tab.list.total - tab.list.enabledCount) + " desligado" + (tab.list.total - tab.list.enabledCount === 1 ? "" : "s") : "")
@@ -101,8 +104,8 @@ Item {
         rightMargin: 0
         clip: true
         model: tab.list
-        cellWidth: Math.floor(width / 2)
-        cellHeight: 62
+        cellWidth: Math.floor(width / (width > 1120 && tab.kind !== "mods" ? 2 : 1))
+        cellHeight: 78
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
 
@@ -126,8 +129,8 @@ Item {
             Rectangle {
                 id: card
                 anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                radius: 8
-                color: row.asking ? Theme.c.errorContainer : (rowMa.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+                color: "transparent"
+                PixelBox { anchors.fill: parent; tone: row.asking ? "danger" : "card"; hot: rowMa.containsMouse }
 
                 MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true }
 
@@ -142,7 +145,7 @@ Item {
                     id: ic
                     visible: tab.showIcons && !row.asking
                     anchors { left: sw.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                    width: 34; height: 34
+                    width: 44; height: 44
                     source: row.icon
                     name: row.name
                     opacity: row.isEnabled ? 1 : 0.45
@@ -158,12 +161,12 @@ Item {
                     T {
                         width: parent.width
                         text: row.name
-                        font.bold: true
+                        font.pixelSize: 17; font.weight: Font.DemiBold
                         color: row.isEnabled ? Theme.c.onSurface : Theme.c.onSurfaceVariant
                     }
                     T {
                         width: parent.width
-                        font.pixelSize: 11
+                        font.pixelSize: 14
                         color: Theme.c.onSurfaceVariant
                         text: {
                             var p = [];
@@ -193,11 +196,11 @@ Item {
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: row.updateTo !== "" && !tab.apW && (rowMa.containsMouse || delMa.containsMouse || updMa.containsMouse)
-                        width: updText.implicitWidth + 16
-                        height: 24
-                        radius: 6
+                        width: updText.implicitWidth + 30
+                        height: 42
+                        radius: 0
                         color: updMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary
-                        T { id: updText; anchors.centerIn: parent; text: "Atualizar"; font.pixelSize: 11; font.bold: true; color: Theme.c.onPrimary }
+                        T { id: updText; anchors.centerIn: parent; text: "Atualizar"; font.pixelSize: 14; font.bold: true; color: Theme.c.onPrimary }
                         MouseArea { id: updMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.idata.updateMod(row.index) }
                     }
                     Tag {
@@ -219,11 +222,11 @@ Item {
                         id: del
                         anchors.verticalCenter: parent.verticalCenter
                         visible: rowMa.containsMouse || delMa.containsMouse
-                        width: delText.implicitWidth + 16
-                        height: 24
-                        radius: 6
+                        width: delText.implicitWidth + 30
+                        height: 42
+                        radius: 0
                         color: delMa.containsMouse ? Theme.c.errorContainer : Theme.c.surfaceContainerHighest
-                        T { id: delText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 11; color: delMa.containsMouse ? Theme.c.error : Theme.c.onSurfaceVariant }
+                        T { id: delText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 14; color: delMa.containsMouse ? Theme.c.error : Theme.c.onSurfaceVariant }
                         MouseArea { id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.confirmRow = row.index }
                     }
                 }
@@ -246,16 +249,16 @@ Item {
                     anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 6
                     Rectangle {
-                        width: yesText.implicitWidth + 18; height: 26; radius: 6
+                        width: yesText.implicitWidth + 24; height: 44; radius: 0
                         color: yesMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
-                        T { id: yesText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 11; font.bold: true; color: Theme.c.onError }
+                        T { id: yesText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 14; font.bold: true; color: Theme.c.onError }
                         MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: { tab.confirmRow = -1; tab.list.remove(row.index) } }
                     }
                     Rectangle {
-                        width: noText.implicitWidth + 18; height: 26; radius: 6
+                        width: noText.implicitWidth + 24; height: 44; radius: 0
                         color: noMa.containsMouse ? Theme.c.surfaceBright : Theme.c.surfaceContainerHighest
-                        T { id: noText; anchors.centerIn: parent; text: "Cancelar"; font.pixelSize: 11 }
+                        T { id: noText; anchors.centerIn: parent; text: "Cancelar"; font.pixelSize: 14 }
                         MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.confirmRow = -1 }
                     }
                 }

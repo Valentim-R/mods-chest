@@ -88,7 +88,7 @@ FocusScope {
         Column {
             anchors { left: parent.left; verticalCenter: parent.verticalCenter }
             spacing: 2
-            T { text: "Baixar para " + md.instName; font.pixelSize: 20; font.bold: true }
+            T { width: Math.max(100, md.width - actions.width - 16); text: (md.width < 910 ? "" : "Baixar para ") + md.instName; font.pixelSize: 19; font.bold: true }
             T {
                 font.pixelSize: 11
                 color: Theme.c.onSurfaceVariant
@@ -96,13 +96,14 @@ FocusScope {
             }
         }
         Row {
+            id: actions
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 12
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 Toggle { anchors.verticalCenter: parent.verticalCenter; on: md.onlyCompatible; onToggled: (v) => { md.onlyCompatible = v; if (md.sel) md.sel.loadVersions(v); } }
-                T { anchors.verticalCenter: parent.verticalCenter; text: "Só o que funciona nesta instância"; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
+                T { anchors.verticalCenter: parent.verticalCenter; text: md.width < 910 ? "Compatíveis" : "Só versões compatíveis"; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
             }
             Segmented {
                 anchors.verticalCenter: parent.verticalCenter
@@ -115,33 +116,20 @@ FocusScope {
     }
 
     // ------------------------------------------------------------ abas de tipo
-    Item {
+    Segmented {
         id: tabs
-        anchors { left: parent.left; right: parent.right; top: top.bottom; topMargin: 8 }
-        height: 36
-        Rectangle { anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 1; color: Theme.c.outlineVariant }
-        Row {
-            spacing: 6
-            Repeater {
-                model: md.kinds
-                delegate: Item {
-                    required property var modelData
-                    readonly property bool on: md.kind === modelData.id
-                    width: kl.implicitWidth + 28
-                    height: 36
-                    T { id: kl; anchors.centerIn: parent; text: modelData.label; color: parent.on ? Theme.c.primary : (kma.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant) }
-                    Rectangle { visible: parent.on; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: 2; color: Theme.c.primary }
-                    MouseArea { id: kma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { md.sel = null; md.selRow = -1; md.kind = modelData.id; } }
-                }
-            }
-        }
+        anchors { left: parent.left; top: top.bottom; topMargin: 10 }
+        width: Math.min(parent.width, implicitWidth)
+        navigation: true; options: md.kinds.map(k => k.label)
+        current: md.kinds.findIndex(k => k.id === md.kind)
+        onPicked: i => { md.sel = null; md.selRow = -1; md.kind = md.kinds[i].id }
     }
 
     // ------------------------------------------------------------ busca + filtros
     Row {
         id: filters
         anchors { left: parent.left; top: tabs.bottom; topMargin: 12 }
-        width: list.width
+        width: md.width
         spacing: 8
         Field {
             id: search
@@ -202,6 +190,9 @@ FocusScope {
         Bar { visible: sm.loading; width: 200; anchors.horizontalCenter: parent.horizontalCenter }
         T {
             anchors.horizontalCenter: parent.horizontalCenter
+            width: list.width - 16
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
             text: sm.loading ? "Procurando..." : sm.error !== "" ? sm.error
                  : (md.onlyCompatible ? "Nada compatível com Minecraft " + (md.idata ? md.idata.mcVersion : "") + " aqui." : "Nada encontrado.")
             color: sm.error !== "" ? Theme.c.error : Theme.c.onSurfaceVariant
@@ -217,10 +208,10 @@ FocusScope {
     // ------------------------------------------------------------ detalhe do escolhido
     Rectangle {
         id: detail
-        anchors { right: parent.right; top: filters.top; bottom: list.bottom }
+        anchors { right: parent.right; top: list.top; bottom: list.bottom }
         width: Math.min(440, parent.width * 0.4)
-        radius: 12
-        color: Theme.c.surfaceContainer
+        radius: 0
+        color: Theme.c.surfaceContainer; border.width: 4; border.color: "#2b2b2b"
         clip: true
 
         Column {
@@ -228,7 +219,7 @@ FocusScope {
             visible: !md.sel
             spacing: 6
             T { anchors.horizontalCenter: parent.horizontalCenter; text: "Escolha um item na lista"; color: Theme.c.onSurfaceVariant }
-            T { anchors.horizontalCenter: parent.horizontalCenter; text: "pra ver detalhes e versões"; font.pixelSize: 11; color: Theme.c.outline }
+            T { anchors.horizontalCenter: parent.horizontalCenter; text: "para ver detalhes e versões"; font.pixelSize: 14; color: Theme.c.outline }
         }
 
         Flickable {

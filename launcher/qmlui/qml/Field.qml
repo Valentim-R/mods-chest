@@ -1,10 +1,11 @@
-// Campo de texto de uma linha (sem QtQuick.Controls)
+// Campo de texto de uma linha no visual Pixel (caixa afundada, sem QtQuick.Controls)
 import QtQuick
 
-Rectangle {
+Item {
     id: f
     property alias text: input.text
     property string placeholder: ""
+    property color placeholderColor: Theme.c.outline
     property alias validator: input.validator
     property alias inputMethodHints: input.inputMethodHints
     property alias horizontalAlignment: input.horizontalAlignment
@@ -13,12 +14,15 @@ Rectangle {
     signal edited()
 
     implicitWidth: 260
-    implicitHeight: 34
-    radius: 8
-    color: Theme.c.surfaceContainer
-    border.width: 1
-    border.color: input.activeFocus ? Theme.c.primary : Theme.c.outlineVariant
+    implicitHeight: 44
 
+    PixelBox { anchors.fill: parent; tone: "field"; hot: hoverMa.containsMouse && !input.activeFocus }
+    // foco: linha roxa na base
+    Rectangle {
+        visible: input.activeFocus
+        x: 6; width: parent.width - 12; y: parent.height - 3; height: 2
+        color: Theme.c.primary
+    }
     TextInput {
         id: input
         anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -27,7 +31,7 @@ Rectangle {
         selectionColor: Theme.c.primaryContainer
         selectedTextColor: Theme.c.onPrimaryContainer
         font.family: Theme.font
-        font.pixelSize: 13
+        font.pixelSize: 14
         clip: true
         selectByMouse: true
         onAccepted: f.accepted()
@@ -39,10 +43,13 @@ Rectangle {
         horizontalAlignment: input.horizontalAlignment
         visible: input.text === "" && input.preeditText === ""
         text: f.placeholder
-        color: Theme.c.outline
+        font.pixelSize: input.font.pixelSize
+        color: f.placeholderColor
     }
     MouseArea {
+        id: hoverMa
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.IBeamCursor
         acceptedButtons: Qt.NoButton
     }

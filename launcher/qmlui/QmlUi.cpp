@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "QmlUi.h"
 
+#include <QKeyEvent>
+#include <QKeySequence>
+#include <QMouseEvent>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -27,6 +30,7 @@
 #include "Discover.h"
 #include "LibraryModel.h"
 #include "QmlAccounts.h"
+#include "SkinView3D.h"
 #include "QmlNewInstance.h"
 #include "QmlPrefs.h"
 #include "QmlInstanceExtras.h"
@@ -40,63 +44,54 @@
 #include "settings/SettingsObject.h"
 
 #ifndef QMLUI_APP_NAME
-#define QMLUI_APP_NAME "Mod's Chest"
+#define QMLUI_APP_NAME "Orbis"
 #endif
 
 // ---------------------------------------------------------------- tema
 
 namespace {
-// Cores de reserva (as mesmas do protótipo opcao-c-v2.html, um esquema escuro do Caelestia).
-const QList<QPair<const char*, const char*>> kFallback = {
-    { "background", "#0d0e12" },
-    { "surfaceContainerLow", "#121318" },
-    { "surfaceContainer", "#181920" },
-    { "surfaceContainerHigh", "#1d1f26" },
-    { "surfaceContainerHighest", "#23252e" },
-    { "surfaceBright", "#2a2c34" },
-    { "onSurface", "#e4e5f0" },
-    { "onSurfaceVariant", "#a9aab5" },
-    { "outline", "#73757f" },
-    { "outlineVariant", "#464850" },
-    { "primary", "#b9c5ee" },
-    { "onPrimary", "#333f61" },
-    { "primaryContainer", "#455174" },
-    { "onPrimaryContainer", "#dbe2ff" },
-    { "secondary", "#c0c6dd" },
-    { "secondaryContainer", "#353b4d" },
-    { "tertiary", "#f2deff" },
-    { "tertiaryContainer", "#57426a" },
-    { "success", "#B5CCBA" },
-    { "successContainer", "#374B3E" },
-    { "error", "#fa746f" },
-    { "errorContainer", "#871f21" },
-    { "onError", "#490106" },
-    { "onErrorContainer", "#ffdad6" },
-    { "onSecondaryContainer", "#dce2f9" },
-    { "onTertiaryContainer", "#f2deff" },
+// Design system "Pixel Minecraft" (issue #2 do mods-chest).
+const QList<QPair<const char*, const char*>> kPixel = {
+    { "background", "#000000" },
+    { "surfaceContainerLowest", "#000000" },
+    { "surfaceContainerLow", "#0E0E0E" },
+    { "surfaceContainer", "#1D1D1D" },
+    { "surfaceContainerHigh", "#222222" },
+    { "surfaceContainerHighest", "#272727" },
+    { "surfaceBright", "#3A3A3A" },
+    { "onSurface", "#EFF1EA" },
+    { "onSurfaceVariant", "#B1BDB7" },
+    { "outline", "#66636A" },
+    { "outlineVariant", "#303030" },
+    { "primary", "#BB99FF" },
+    { "onPrimary", "#080619" },
+    { "primaryContainer", "#32275C" },
+    { "onPrimaryContainer", "#EEEAFD" },
+    { "secondary", "#B8B2D1" },
+    { "secondaryContainer", "#29234D" },
+    { "onSecondaryContainer", "#EEEAFD" },
+    { "tertiary", "#FFCC53" },
+    { "tertiaryContainer", "#554292" },
+    { "onTertiaryContainer", "#EEEAFD" },
+    { "success", "#9FEB75" },
+    { "successContainer", "#243A20" },
+    { "error", "#FFAAA0" },
+    { "errorContainer", "#51232B" },
+    { "onError", "#1F0B0B" },
+    { "onErrorContainer", "#FFDAD6" },
 };
 }  // namespace
 
 QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
 {
-    const QStringList wanted = { "JetBrains Mono", "JetBrainsMono Nerd Font", "JetBrainsMono NF", "JetBrainsMono Nerd Font Mono" };
-    const auto families = QFontDatabase::families();
-    for (const auto& f : wanted) {
-        if (families.contains(f)) {
-            m_font = f;
-            break;
-        }
-    }
-    if (m_font.isEmpty()) {
-        // sem JetBrains Mono no sistema (Windows, outras distros): usa a cópia embutida
-        for (const auto* w : { "Regular", "Bold", "ExtraBold" }) {
-            int id = QFontDatabase::addApplicationFont(QString(":/qmlui/fonts/JetBrainsMono-%1.ttf").arg(w));
-            if (id >= 0 && m_font.isEmpty() && !QFontDatabase::applicationFontFamilies(id).isEmpty())
-                m_font = QFontDatabase::applicationFontFamilies(id).first();
-        }
-    }
-    if (m_font.isEmpty())
-        m_font = QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+    // fontes do design system, sempre embutidas: Inter no texto, Prism Bits nos títulos de seção
+    auto load = [](const char* file) {
+        int id = QFontDatabase::addApplicationFont(QString(":/qmlui/fonts/%1.ttf").arg(file));
+        auto families = id >= 0 ? QFontDatabase::applicationFontFamilies(id) : QStringList();
+        return families.isEmpty() ? QFontDatabase::systemFont(QFontDatabase::GeneralFont).family() : families.first();
+    };
+    m_font = load("Inter");
+    m_pixelFont = load("PrismBits");
 
     // o Caelestia troca o arquivo inteiro ao mudar o papel de parede, então vigiamos a pasta também
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { reload(); rewatch(); });
@@ -131,12 +126,13 @@ void QmlTheme::rewatch()
 void QmlTheme::reload()
 {
     QVariantMap out;
-    for (const auto& [k, v] : kFallback)
+    for (const auto& [k, v] : kPixel)
         out.insert(k, QColor(v));
     bool caelestia = false;
 
+    // o tema Pixel tem cores próprias; seguir um esquema do Caelestia só quando pedido por PRISMFORK_SCHEME
     QFile f(schemePath());
-    if (f.open(QIODevice::ReadOnly)) {
+    if (qEnvironmentVariableIsSet("PRISMFORK_SCHEME") && f.open(QIODevice::ReadOnly)) {
         auto doc = QJsonDocument::fromJson(f.readAll());
         auto colours = doc.object().value("colours").toObject();
         // segue 100% o esquema do Caelestia (claro ou escuro)
@@ -353,6 +349,7 @@ bool QmlUi::show()
         ctx->setContextProperty("Installs", InstallCenter::instance());
         // [etapa contas/nova/config] contas e skins, tarefas com progresso, ações da instância, configurações gerais
         qmlRegisterType<SkinsData>("PrismFork", 1, 0, "SkinsData");
+        qmlRegisterType<SkinView3D>("PrismFork", 1, 0, "SkinView3D");
         qmlRegisterType<NewInstanceData>("PrismFork", 1, 0, "NewInstanceData");
         qmlRegisterType<InstanceExtras>("PrismFork", 1, 0, "InstanceExtras");
         m_engine->addImageProvider("accountface", new AccountFaceProvider);
@@ -426,6 +423,48 @@ bool QmlUi::show()
                         if (what.startsWith("SNAP ")) {
                             m_window->grabWindow().save(what.mid(5).trimmed());
                             qDebug() << "QML UI test snap" << what.mid(5);
+                            return;
+                        }
+                        // "KEY <tecla>" (ex.: KEY Down) e "CLICK x y" / "DBL x y" / "MOVE x y": entrada de verdade
+                        if (what.startsWith("KEY ")) {
+                            const int key = QKeySequence(what.mid(4).trimmed())[0].key();
+                            for (auto type : { QEvent::KeyPress, QEvent::KeyRelease }) {
+                                QKeyEvent ev(type, key, Qt::NoModifier);
+                                QCoreApplication::sendEvent(m_window, &ev);
+                            }
+                            return;
+                        }
+                        const auto words = what.split(' ');
+                        if (words.size() == 3 && (words[0] == "CLICK" || words[0] == "DBL" || words[0] == "MOVE")) {
+                            const QPointF pos(words[1].toDouble(), words[2].toDouble());
+                            auto mouse = [this, pos](QEvent::Type type, Qt::MouseButton button, Qt::MouseButtons buttons) {
+                                QMouseEvent ev(type, pos, m_window->mapToGlobal(pos), button, buttons, Qt::NoModifier);
+                                QCoreApplication::sendEvent(m_window, &ev);
+                            };
+                            mouse(QEvent::MouseMove, Qt::NoButton, Qt::NoButton);
+                            if (words[0] == "MOVE")
+                                return;
+                            mouse(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+                            mouse(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                            if (words[0] == "DBL") {
+                                mouse(QEvent::MouseButtonPress, Qt::LeftButton, Qt::LeftButton);
+                                mouse(QEvent::MouseButtonDblClick, Qt::LeftButton, Qt::LeftButton);
+                                mouse(QEvent::MouseButtonRelease, Qt::LeftButton, Qt::NoButton);
+                            }
+                            return;
+                        }
+                        // "DRAG x1 y1 x2 y2": arrasta em 12 passos de 16 ms e solta em movimento
+                        if (words.size() == 5 && words[0] == "DRAG") {
+                            const QPointF from(words[1].toDouble(), words[2].toDouble()), to(words[3].toDouble(), words[4].toDouble());
+                            for (int i = 0; i <= 13; ++i) {
+                                QTimer::singleShot(i * 16, this, [this, from, to, i] {
+                                    const QPointF pos = from + (to - from) * (qMin(i, 12) / 12.0);
+                                    const auto type = i == 0 ? QEvent::MouseButtonPress : i == 13 ? QEvent::MouseButtonRelease : QEvent::MouseMove;
+                                    QMouseEvent ev(type, pos, m_window->mapToGlobal(pos), i == 0 || i == 13 ? Qt::LeftButton : Qt::NoButton,
+                                                   i == 13 ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
+                                    QCoreApplication::sendEvent(m_window, &ev);
+                                });
+                            }
                             return;
                         }
                         QQmlExpression expr(qmlContext(m_window), m_window, what);
