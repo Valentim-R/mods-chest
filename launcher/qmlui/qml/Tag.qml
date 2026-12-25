@@ -20,7 +20,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             color: t.fg
             SequentialAnimation on opacity {
-                running: t.live
+                running: t.visible && t.live && !t.Window.window?.renderPaused
                 loops: Animation.Infinite
                 NumberAnimation { to: 0.25; duration: 800 }
                 NumberAnimation { to: 1; duration: 800 }

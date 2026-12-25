@@ -16,9 +16,9 @@ Item {
     Image {
         id: img
         anchors.fill: parent
-        source: art.source
+        source: art.visible ? art.source : ""
         asynchronous: true
-        cache: true
+        cache: false
         // decodifica só o necessário pra tela (economiza memória; nunca aumenta)
         sourceSize: Qt.size(Math.ceil(art.width * Screen.devicePixelRatio), Math.ceil(art.height * Screen.devicePixelRatio))
         fillMode: art.small ? Image.Pad : Image.PreserveAspectCrop

@@ -34,6 +34,7 @@ Item {
             width: tab.targets.length && bar.width < 610 ? bar.width - worldSelector.width - bar.spacing
                   : Math.min(290, Math.max(164, bar.width - (tab.targets.length ? 448 : 380)))
             placeholder: width < 194 ? "Buscar..." : "Buscar nos " + tab.nounPlural + "..."
+            Component.onCompleted: if (tab.list) text = tab.list.filter
             onTextChanged: { tab.confirmFile = ""; if (tab.list) tab.list.filter = text }
             Keys.onEscapePressed: text = ""
         }

@@ -8,6 +8,7 @@ FocusScope {
     signal back()
     signal toast(string msg)
     signal openAccounts()
+    readonly property bool busy: skins.busy
 
     // A área de coleção absorve o espaço extra. Os controles têm como limite
     // as medidas da prancheta de 1440 × 900 e só encolhem em janelas estreitas.
@@ -125,16 +126,19 @@ FocusScope {
         preview.face(showCapes ? Math.PI : 0)
     }
     Keys.onEscapePressed: back()
+    Component.onCompleted: if (visible && !skins.active) enter()
+    function enter() {
+        skins.active = true
+        restore()
+        capesTab = false
+        nick.text = ""
+        preview.reset()
+        preview.forceActiveFocus()
+        Qt.callLater(page.revealSelected)
+    }
     onVisibleChanged: {
-        if (visible) {
-            skins.active = true
-            restore()
-            capesTab = false
-            nick.text = ""
-            preview.reset()
-            preview.forceActiveFocus()
-            Qt.callLater(page.revealSelected)
-        } else {
+        if (visible) enter()
+        else {
             spin.stop()
             skins.active = false
             add.hide()
@@ -250,14 +254,21 @@ FocusScope {
                     turn(Math.atan2(Math.sin(angle-yaw), Math.cos(angle-yaw)))
                     pitch = .12
                 }
-                NumberAnimation { id: spin; target: preview; property: "yaw"; duration: 440; easing.type: Easing.InOutCubic }
+                NumberAnimation {
+                    id: spin
+                    target: preview
+                    property: "yaw"
+                    duration: 440
+                    easing.type: Easing.InOutCubic
+                    paused: running && !!page.Window.window?.renderPaused
+                }
                 Timer {
                     repeat: true
                     property double last: 0
                     readonly property bool fast: Math.abs(preview.vyaw-preview.target) > .01 || Math.abs(preview.vpitch) > .01 ||
                                                  (!hover.hovered && Math.abs(preview.pitch-.12) > .01)
                     interval: fast ? 16 : 32
-                    running: page.visible && page.Window.visibility !== Window.Minimized && page.Window.visibility !== Window.Hidden && !drag.pressed && !spin.running &&
+                    running: page.visible && !page.Window.window?.renderPaused && !drag.pressed && !spin.running &&
                              (!hover.hovered || preview.vyaw !== 0 || preview.vpitch !== 0)
                     onRunningChanged: last = Date.now()
                     onTriggered: {

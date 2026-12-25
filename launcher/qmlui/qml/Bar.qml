@@ -26,7 +26,7 @@ Rectangle {
         width: parent.width * 0.3
         color: bar.fill
         NumberAnimation on x {
-            running: runner.visible
+            running: runner.visible && !bar.Window.window?.renderPaused
             loops: Animation.Infinite
             from: -runner.width
             to: bar.width

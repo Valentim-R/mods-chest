@@ -30,7 +30,7 @@ Item {
         anchors.fill: parent
         visible: artImg.ok
         // no renderizador por software (PC/VM sem placa de vídeo) não tem efeito: fica com canto reto
-        layer.enabled: GraphicsInfo.api !== GraphicsInfo.Software
+        layer.enabled: cover.radius > 0 && artImg.ok && GraphicsInfo.api !== GraphicsInfo.Software
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: roundMask
@@ -41,7 +41,7 @@ Item {
             id: artImg
             readonly property bool ok: cover.art !== "" && status === Image.Ready
             anchors.fill: parent
-            source: cover.art
+            source: cover.visible ? cover.art : ""
             fillMode: Image.PreserveAspectCrop
             smooth: !cover.art.startsWith("qrc:/qmlui/pixel/biomas/")
             mipmap: smooth
@@ -52,7 +52,7 @@ Item {
         id: roundMask
         anchors.fill: parent
         visible: false
-        layer.enabled: true
+        layer.enabled: artBox.layer.enabled
         Rectangle { anchors.fill: parent; radius: cover.radius; color: "black" }
     }
     Image {

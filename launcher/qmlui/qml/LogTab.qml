@@ -26,7 +26,9 @@ Item {
             anchors { fill: parent; margins: 10 }
             model: tab.extras ? tab.extras.log : null
             boundsBehavior: Flickable.StopAtBounds
-            onCountChanged: if (tab.autoScroll) positionViewAtEnd()
+            readonly property bool follow: tab.autoScroll && !tab.Window.window?.renderPaused
+            onCountChanged: if (follow) positionViewAtEnd()
+            onFollowChanged: if (follow) positionViewAtEnd()
             onMovementEnded: tab.autoScroll = atYEnd
             delegate: Text {
                 required property string line

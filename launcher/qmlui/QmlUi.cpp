@@ -539,6 +539,26 @@ bool QmlUi::show()
             QTimer::singleShot(2000, bridge, [bridge, id] { qDebug() << "QML UI test play" << id << bridge->play(id); });
         }
         if (m_window) {
+            // Minimizar no Windows mantém a janela viva. Libere a cena e o dispositivo
+            // gráfico depois da animação, sem reconstruí-los em trocas rápidas de janela.
+            m_window->setPersistentSceneGraph(false);
+            m_window->setPersistentGraphics(false);
+            auto releaseTimer = new QTimer(m_window);
+            releaseTimer->setSingleShot(true);
+            releaseTimer->setInterval(500);
+            connect(m_window, &QWindow::visibilityChanged, releaseTimer, [releaseTimer](QWindow::Visibility visibility) {
+                if (visibility == QWindow::Minimized || visibility == QWindow::Hidden)
+                    releaseTimer->start();
+                else
+                    releaseTimer->stop();
+            });
+            connect(releaseTimer, &QTimer::timeout, this, [this] {
+                if (!m_window || m_window->isExposed())
+                    return;
+                m_window->releaseResources();
+                m_engine->collectGarbage();
+                m_engine->trimComponentCache();
+            });
             // 8 bits por cor: sem isso o driver pode escolher 16 bits (RGB565) e todo degradê vira faixa
             QSurfaceFormat fmt = m_window->requestedFormat();
             fmt.setRedBufferSize(8);
