@@ -36,57 +36,69 @@ Item {
 
         Column {
             id: col
-            width: flick.width - 14
+            width: flick.width
 
             // ------------------------------------------------ memória
             Line {
                 label: "Memória (RAM)"
                 hint: "Quanto o jogo pode usar. Modpack grande: 6 a 10 GB."
                 Column {
+                    width: parent.width
                     spacing: 12
                     Segmented {
+                        anchors.right: parent.right
+                        large: true
                         options: ["Padrão (" + tab.gb(tab.v.defMaxMem || 0) + ")", "Personalizada"]
                         current: tab.v.memOverride ? 1 : 0
                         onPicked: (i) => tab.setv("memOverride", i === 1)
                     }
                     Row {
+                        anchors.right: parent.right
                         visible: !!tab.v.memOverride
                         spacing: 14
-                        Slider {
+                        Slide {
                             id: memSlider
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 300
+                            width: Math.min(360, parent.parent.width - 230)
                             from: 512
                             to: Math.max(1024, Math.floor(tab.ramMiB / 512) * 512)
                             step: 512
                             value: tab.v.maxMem || 4096
                             onMoved: (val) => tab.setv("maxMem", val)
                         }
-                        T { anchors.verticalCenter: parent.verticalCenter; text: tab.gb(tab.v.maxMem || 0); font.bold: true }
+                        // Largura fixa para o valor não deslocar o trilho alinhado à direita.
+                        T {
+                            width: 84
+                            anchors.verticalCenter: parent.verticalCenter
+                            horizontalAlignment: Text.AlignHCenter
+                            font.pixelSize: 16; font.bold: true
+                            text: tab.gb(tab.v.maxMem || 0)
+                        }
                         T {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "de " + tab.gb(tab.ramMiB) + " do PC"
                             color: (tab.v.maxMem || 0) > tab.ramMiB * 0.75 ? Theme.c.error : Theme.c.onSurfaceVariant
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                     }
                     Row {
+                        anchors.right: parent.right
                         visible: !!tab.v.memOverride
                         spacing: 10
-                        T { anchors.verticalCenter: parent.verticalCenter; text: "Mínima"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12 }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Mínima"; color: Theme.c.onSurfaceVariant; font.pixelSize: 14 }
                         Field {
                             width: 100
                             text: String(tab.v.minMem || 512)
                             validator: IntValidator { bottom: 128; top: 1048576 }
                             onEdited: if (input.acceptableInput) tab.setv("minMem", parseInt(text))
                         }
-                        T { anchors.verticalCenter: parent.verticalCenter; text: "MB"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12 }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "MB"; color: Theme.c.onSurfaceVariant; font.pixelSize: 14 }
                         T {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: (tab.v.maxMem || 0) > tab.ramMiB * 0.75
                             text: "Cuidado: quase toda a RAM do PC"
                             color: Theme.c.error
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                     }
                 }
@@ -100,6 +112,8 @@ Item {
                     spacing: 10
                     width: parent.width
                     Segmented {
+                        anchors.right: parent.right
+                        large: true
                         options: ["Padrão do launcher", "Escolher"]
                         current: tab.v.javaOverride ? 1 : 0
                         onPicked: (i) => {
@@ -110,9 +124,10 @@ Item {
                     T {
                         visible: !tab.v.javaOverride
                         width: parent.width
+                        horizontalAlignment: Text.AlignRight
                         text: tab.v.defJavaPath ? tab.v.defJavaPath : "automático"
                         color: Theme.c.onSurfaceVariant
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                     }
                     Column {
                         visible: !!tab.v.javaOverride
@@ -120,13 +135,14 @@ Item {
                         spacing: 4
                         Repeater {
                             model: tab.idata ? tab.idata.javas : []
-                            delegate: Rectangle {
+                            delegate: PixelBox {
                                 required property var modelData
                                 readonly property bool chosen: modelData.path === tab.v.javaPath
                                 width: Math.min(parent.width, 640)
-                                height: 34
-                                radius: 8
-                                color: chosen ? Theme.c.primaryContainer : (jma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+                                anchors.right: parent.right
+                                height: 48
+                                tone: chosen ? "selected" : "card"
+                                hot: jma.containsMouse
                                 T {
                                     id: jname
                                     anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
@@ -137,7 +153,7 @@ Item {
                                 T {
                                     anchors { left: jname.right; leftMargin: 12; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                                     text: modelData.path
-                                    font.pixelSize: 11
+                                    font.pixelSize: 13
                                     color: chosen ? Theme.c.onPrimaryContainer : Theme.c.onSurfaceVariant
                                 }
                                 MouseArea { id: jma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.setv("javaPath", modelData.path) }
@@ -147,14 +163,15 @@ Item {
                             visible: tab.idata && tab.idata.javasLoading
                             text: "Procurando os Java instalados..."
                             color: Theme.c.onSurfaceVariant
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                         Row {
+                            anchors.right: parent.right
                             spacing: 8
                             topPadding: 4
                             Field {
                                 id: javaField
-                                width: 480
+                                width: Math.min(480, parent.parent.width - 132)
                                 placeholder: "caminho do java"
                                 text: tab.v.javaPath || ""
                                 onEdited: tab.setv("javaPath", text)
@@ -176,6 +193,8 @@ Item {
                     spacing: 10
                     width: parent.width
                     Segmented {
+                        anchors.right: parent.right
+                        large: true
                         options: ["Padrão do launcher", "Personalizados"]
                         current: tab.v.argsOverride ? 1 : 0
                         onPicked: (i) => tab.setv("argsOverride", i === 1)
@@ -183,15 +202,17 @@ Item {
                     T {
                         visible: !tab.v.argsOverride
                         width: parent.width
+                        horizontalAlignment: Text.AlignRight
                         text: tab.v.defJvmArgs ? tab.v.defJvmArgs : "nenhum"
                         color: Theme.c.onSurfaceVariant
-                        font.pixelSize: 12
+                        font.pixelSize: 14
                     }
                     Rectangle {
                         visible: !!tab.v.argsOverride
+                        anchors.right: parent.right
                         width: Math.min(parent.width, 640)
                         height: 76
-                        radius: 8
+                        radius: 0
                         color: Theme.c.surfaceContainer
                         border.width: 1
                         border.color: argsEdit.activeFocus ? Theme.c.primary : Theme.c.outlineVariant
@@ -203,7 +224,7 @@ Item {
                             selectionColor: Theme.c.primaryContainer
                             selectedTextColor: Theme.c.onPrimaryContainer
                             font.family: Theme.font
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                             selectByMouse: true
                             clip: true
                             text: tab.v.jvmArgs || ""
@@ -214,7 +235,7 @@ Item {
                             visible: argsEdit.text === "" && argsEdit.preeditText === ""
                             text: "ex.: -XX:+UseG1GC"
                             color: Theme.c.outline
-                            font.pixelSize: 12
+                            font.pixelSize: 14
                         }
                     }
                 }
@@ -226,17 +247,21 @@ Item {
                 hint: "Tamanho quando o Minecraft abre."
                 showDivider: false
                 Column {
+                    width: parent.width
                     spacing: 12
                     Segmented {
+                        anchors.right: parent.right
+                        large: true
                         options: ["Padrão (" + (tab.v.defMaximized ? "maximizada" : (tab.v.defWinWidth || 0) + " x " + (tab.v.defWinHeight || 0)) + ")", "Personalizada"]
                         current: tab.v.winOverride ? 1 : 0
                         onPicked: (i) => tab.setv("winOverride", i === 1)
                     }
                     Row {
+                        anchors.right: parent.right
                         visible: !!tab.v.winOverride
                         spacing: 10
                         Field {
-                            width: 90
+                            width: 106
                             horizontalAlignment: TextInput.AlignHCenter
                             text: String(tab.v.winWidth || 854)
                             validator: IntValidator { bottom: 1; top: 65535 }
@@ -244,25 +269,25 @@ Item {
                         }
                         T { anchors.verticalCenter: parent.verticalCenter; text: "x"; color: Theme.c.onSurfaceVariant }
                         Field {
-                            width: 90
+                            width: 106
                             horizontalAlignment: TextInput.AlignHCenter
                             text: String(tab.v.winHeight || 480)
                             validator: IntValidator { bottom: 1; top: 65535 }
                             onEdited: if (input.acceptableInput) tab.setv("winHeight", parseInt(text))
                         }
                         Item { width: 10; height: 1 }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Abrir maximizada"; font.pixelSize: 14 }
                         Toggle {
                             anchors.verticalCenter: parent.verticalCenter
                             on: !!tab.v.maximized
                             onToggled: (val) => tab.setv("maximized", val)
                         }
-                        T { anchors.verticalCenter: parent.verticalCenter; text: "Abrir maximizada"; font.pixelSize: 12 }
                     }
                 }
             }
         }
     }
-    Scroll { target: flick }
+    Scroll { target: flick; anchors.rightMargin: -10 }
 
     // ------------------------------------------------ rodapé: salvar só aparece se mudou algo
     Item {
@@ -278,7 +303,7 @@ Item {
             anchors { right: parent.right; verticalCenter: parent.verticalCenter }
             spacing: 8
             visible: tab.dirty
-            T { anchors.verticalCenter: parent.verticalCenter; text: "Mudanças não salvas"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12 }
+            T { visible: tab.width > 700; anchors.verticalCenter: parent.verticalCenter; text: "Mudanças não salvas"; color: Theme.c.onSurfaceVariant; font.pixelSize: 14 }
             Btn { text: "Desfazer"; onClicked: tab.load() }
             Btn {
                 primary: true
@@ -291,44 +316,5 @@ Item {
         }
     }
 
-    component Line: FormLine {}
-
-    // controle deslizante simples (sem QtQuick.Controls)
-    component Slider: Item {
-        id: sl
-        property real from: 0
-        property real to: 100
-        property real step: 1
-        property real value: 0
-        signal moved(real val)
-        height: 20
-        readonly property real pos: Math.max(0, Math.min(1, (value - from) / Math.max(1, to - from)))
-        Rectangle {
-            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter }
-            height: 6; radius: 3
-            color: Theme.c.outlineVariant
-            Rectangle { width: parent.width * sl.pos; height: parent.height; radius: 3; color: Theme.c.primary }
-        }
-        Rectangle {
-            x: sl.pos * (sl.width - width)
-            anchors.verticalCenter: parent.verticalCenter
-            width: 16; height: 16; radius: 8
-            color: Theme.c.primary
-            border.width: 3
-            border.color: Theme.c.onPrimary
-        }
-        MouseArea {
-            anchors.fill: parent
-            anchors.margins: -6
-            cursorShape: Qt.PointingHandCursor
-            function at(x) {
-                var p = Math.max(0, Math.min(1, (x - 6) / Math.max(1, sl.width)));
-                var val = sl.from + p * (sl.to - sl.from);
-                val = Math.round(val / sl.step) * sl.step;
-                sl.moved(Math.max(sl.from, Math.min(sl.to, val)));
-            }
-            onPressed: (m) => at(m.x)
-            onPositionChanged: (m) => { if (pressed) at(m.x) }
-        }
-    }
+    component Line: FormLine { alignRight: true }
 }

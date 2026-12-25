@@ -35,7 +35,6 @@ FocusScope {
         { id: "servers", label: "Servidores", n: inst.servers.count },
         { id: "shots", label: "Capturas", n: inst.screenshots.count },
         { id: "log", label: "Console", n: -1 },
-        { id: "notes", label: "Notas", n: -1 },
         { id: "settings", label: page.width < 1200 ? "Ajustes" : "Configurações", n: -1 }
     ]
 
@@ -87,7 +86,7 @@ FocusScope {
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 height: parent.height - 8; width: page.compact ? 82 : 148
-                color: "#161616"
+                color: Theme.c.surfaceContainer
                 Cover {
                     anchors.fill: parent; anchors.margins: 3
                     art: page.info.coverArt || ""; iconKey: page.info.iconKey || ""
@@ -229,12 +228,6 @@ FocusScope {
                 extras: extras
                 onToast: (m) => page.toast(m)
             }
-            NotesTab {
-                anchors.fill: parent
-                visible: page.tabId === "notes"
-                extras: extras
-                onToast: (m) => page.toast(m)
-            }
             SettingsTab {
                 anchors.fill: parent
                 visible: page.tabId === "settings"
@@ -282,8 +275,8 @@ FocusScope {
             Row {
                 anchors { left: parent.left; verticalCenter: parent.verticalCenter }
                 spacing: 8
-                Btn { width: 48; icon: "voltar"; enabledLook: page.viewing > 0; onClicked: page.viewing-- }
-                Btn { width: 48; icon: "avancar"; enabledLook: page.viewing < inst.screenshots.count - 1; onClicked: page.viewing++ }
+                Btn { width: 48; tone: "support"; icon: "voltar"; enabledLook: page.viewing > 0; onClicked: page.viewing-- }
+                Btn { width: 48; tone: "support"; icon: "avancar"; enabledLook: page.viewing < inst.screenshots.count - 1; onClicked: page.viewing++ }
                 T {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.max(0, viewBar.width - viewerActions.width - 128)

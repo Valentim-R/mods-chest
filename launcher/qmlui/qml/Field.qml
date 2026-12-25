@@ -5,7 +5,7 @@ Item {
     id: f
     property alias text: input.text
     property string placeholder: ""
-    property color placeholderColor: Theme.c.outline
+    property color placeholderColor: Theme.c.onSurfaceVariant
     property alias validator: input.validator
     property alias inputMethodHints: input.inputMethodHints
     property alias horizontalAlignment: input.horizontalAlignment

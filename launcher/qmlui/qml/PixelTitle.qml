@@ -5,5 +5,5 @@ T {
     font.family: Theme.pixelFont
     font.pixelSize: 24
     font.letterSpacing: 1
-    color: "#EFF1EA"
+    color: Theme.c.onSurface
 }

@@ -89,11 +89,11 @@ FocusScope {
     Item {
         id: browse
         visible: !page.project
-        readonly property int inset: page.width < 1050 ? 16 : 32
+        readonly property int inset: page.Window.window?.pageInset ?? 32
         anchors { fill: parent; leftMargin: inset; rightMargin: inset + (page.filtersOpen ? panel.width : 0); bottomMargin: 16 }
-        T { y: 25; text: "Explorar"; font.pixelSize: 40; font.weight: Font.DemiBold }
+        T { id: title; pageTitle: true; text: "Explorar" }
         Segmented {
-            anchors { right: parent.right; top: parent.top; topMargin: 27 }
+            anchors { right: parent.right; verticalCenter: title.verticalCenter }
             navigation: true
             width: 310
             options: ["Modpacks", "Mods"]
@@ -102,21 +102,21 @@ FocusScope {
         }
         Row {
             id: warningRow
-            y: 91
+            y: title.y + title.height + 16
             visible: sm.warning !== ""
             spacing: 12
             T {
                 anchors.verticalCenter: parent.verticalCenter
                 width: browse.width - retry.width - parent.spacing
                 text: sm.warning
-                color: "#B1BDB7"
+                color: Theme.c.onSurfaceVariant
             }
             Btn { id: retry; text: "Tentar de novo"; onClicked: sm.retry() }
         }
         Item {
             id: field
             anchors { left: parent.left; right: toggle.left; rightMargin: 12 }
-            y: warningRow.visible ? 138 : 105; height: 56
+            y: warningRow.y + (warningRow.visible ? warningRow.height + 8 : 6); height: 56
             PixelBox { anchors.fill: parent; tone: "field"; hot: input.activeFocus }
             PixelIcon { x: 14; anchors.verticalCenter: parent.verticalCenter; name: "buscar-branco" }
             TextInput {
@@ -124,7 +124,7 @@ FocusScope {
                 anchors { left: parent.left; leftMargin: 54; right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                 clip: true
                 font.family: Theme.font; font.pixelSize: 17
-                color: "#EFF1EA"; selectionColor: "#513980"
+                color: Theme.c.onSurface; selectionColor: Theme.c.checkFill
                 onTextChanged: sm.query = text
                 Keys.onDownPressed: {
                     if (list.currentIndex < 0 && list.count) list.currentIndex = 0
@@ -133,7 +133,7 @@ FocusScope {
             }
             T {
                 anchors.fill: input; visible: !input.text
-                text: page.isMod ? "Buscar mods" : "Buscar modpacks"; color: "#B1BDB7"; font.pixelSize: 17
+                text: page.isMod ? "Buscar mods" : "Buscar modpacks"; color: Theme.c.onSurfaceVariant; font.pixelSize: 17
             }
             TapHandler { onTapped: input.forceActiveFocus() }
         }
@@ -150,6 +150,7 @@ FocusScope {
                 T {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.filtersOpen ? "Ocultar" : "Filtros"
+                    color: Theme.c.onAction
                     font.pixelSize: 17; font.weight: Font.DemiBold
                 }
             }
@@ -209,7 +210,7 @@ FocusScope {
                 width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.Wrap
                 text: sm.loading ? (page.isMod ? "Procurando mods..." : "Procurando modpacks...") : sm.error || "Nada encontrado com esses filtros."
                 font.pixelSize: 14
-                color: sm.error ? Theme.c.error : "#B1BDB7"
+                color: sm.error ? Theme.c.error : Theme.c.onSurfaceVariant
             }
             Btn {
                 visible: !sm.loading

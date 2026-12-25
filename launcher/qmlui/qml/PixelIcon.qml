@@ -5,9 +5,11 @@ import QtQuick
 Image {
     property string name: ""
     property int size: 32
+    property color tint: "transparent"
     width: size
     height: size
-    source: name ? "qrc:/qmlui/pixel/" + name + ".png" : ""
+    source: !name ? "" : tint.a === 0 || Qt.colorEqual(tint, "white") ? "qrc:/qmlui/pixel/" + name + ".png"
+           : "image://tintedicon/" + tint.toString().slice(1) + "/" + name
     smooth: false
     mipmap: false
 }

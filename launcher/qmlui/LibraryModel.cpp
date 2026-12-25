@@ -3,6 +3,7 @@
 
 #include <QDateTime>
 #include <QDir>
+#include <QImageReader>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSet>
@@ -154,15 +155,33 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
             return inst->hasCrashed();
         case DisplayNameRole:
             return cleanName(inst->name());
-        case CoverArtRole: {
-            // capa escolhida pelo usuário (menu "⋯" > Trocar capa) vence a arte do modpack
-            QFileInfo custom(QmlActions::coverPath(inst->instanceRoot()));
-            if (custom.exists())
-                return QUrl::fromLocalFile(custom.absoluteFilePath()).toString() + "?v=" + QString::number(custom.lastModified().toMSecsSinceEpoch());
-            return m_art->artFor(inst).cover;
+        case CoverArtRole:
+        case HeroArtRole: {
+            const auto path = QmlActions::coverPath(inst->instanceRoot());
+            const QFileInfo custom(path);
+            if (custom.exists()) {
+                const auto modified = custom.lastModified().toMSecsSinceEpoch();
+                auto entry = m_covers.constFind(path);
+                if (entry == m_covers.cend() || entry->modified != modified) {
+                    // Capas de bioma acompanham a galeria atual, mesmo nas instâncias antigas.
+                    // Se o bioma saiu, volta à arte padrão sem apagar o PNG da instância.
+                    const auto biome = QImageReader(path).text(QStringLiteral("OrbisBiome"));
+                    QString url;
+                    if (biome.isEmpty()) {
+                        url = QUrl::fromLocalFile(custom.absoluteFilePath()).toString() + "?v=" + QString::number(modified);
+                    } else if (QFileInfo(biome).fileName() == biome) {
+                        const auto resource = QStringLiteral(":/qmlui/pixel/biomas/%1.png").arg(biome);
+                        if (QFile::exists(resource))
+                            url = QStringLiteral("qrc") + resource;
+                    }
+                    entry = m_covers.insert(path, CoverEntry{ modified, url });
+                }
+                if (!entry->url.isEmpty())
+                    return entry->url;
+            }
+            const auto art = m_art->artFor(inst);
+            return role == CoverArtRole ? art.cover : art.hero;
         }
-        case HeroArtRole:
-            return m_art->artFor(inst).hero;
         case GroupRole:
             return sourceModel()->data(mapToSource(index), InstanceList::GroupRole);
         case ModsRole: {
@@ -233,6 +252,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
 
 void LibraryModel::refreshArt()
 {
+    m_covers.clear();
     if (rowCount() > 0)
         emit dataChanged(index(0, 0), index(rowCount() - 1, 0), { CoverArtRole, HeroArtRole });
 }

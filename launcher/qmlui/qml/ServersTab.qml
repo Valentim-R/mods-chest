@@ -7,6 +7,7 @@ Item {
     property var idata                   // InstanceData
     property var servers: idata ? idata.servers : null
     property int confirmRow: -1
+    onVisibleChanged: confirmRow = -1
     property int editRow: -1             // -1 = adicionando
     signal toast(string msg)
 
@@ -53,7 +54,7 @@ Item {
         clip: true
         model: tab.servers
         cellWidth: width >= 1220 ? Math.floor(width / 2) : width
-        cellHeight: 96
+        cellHeight: 112
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Item {
@@ -65,21 +66,19 @@ Item {
             required property int players
             required property bool pinging
             readonly property bool asking: tab.confirmRow === index
-            readonly property bool hot: ma.containsMouse || joinBtn.hovered || editBtn.hovered || delBtn.hovered || upBtn.hovered || downBtn.hovered
             width: grid.cellWidth
             height: grid.cellHeight
-            Rectangle {
-                anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                radius: 0
-                color: row.asking ? Theme.c.errorContainer : (row.hot ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+            PixelBox {
+                anchors { fill: parent; rightMargin: grid.cellWidth < grid.width && row.index % 2 === 0 ? 8 : 0; bottomMargin: 8 }
+                tone: row.asking ? "warning" : "card"
+                hot: ma.containsMouse
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; onDoubleClicked: if (!row.asking) joinBtn.clicked() }
 
                 // ícone do servidor (64x64 que o próprio servidor manda), nítido no tamanho real
                 Rectangle {
                     id: iconBox
-                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                     width: 64; height: 64
-                    radius: 6
                     color: Theme.c.surfaceContainerHighest
                     T {
                         visible: simg.status !== Image.Ready
@@ -100,8 +99,8 @@ Item {
                 Column {
                     anchors { left: iconBox.right; leftMargin: 14; right: btns.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 3
-                    T { width: parent.width; text: row.asking ? "Remover \"" + row.name + "\"?" : row.name; font.bold: true; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
-                    T { width: parent.width; text: row.address; font.pixelSize: 13; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurfaceVariant }
+                    T { width: parent.width; text: row.asking ? "Remover \"" + row.name + "\"?" : row.name; font.pixelSize: 17; font.weight: Font.DemiBold; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
+                    T { width: parent.width; text: row.address; font.pixelSize: 14; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurfaceVariant }
                     Row {
                         visible: !row.asking && (row.pinging || row.players > -2)
                         spacing: 6
@@ -119,18 +118,17 @@ Item {
                 }
                 Row {
                     id: btns
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
                     spacing: 6
-                    // modo normal: setas, editar, remover (no hover) e Entrar
-                    Btn { id: upBtn; visible: !row.asking && row.hot && !tab.servers.locked && row.index > 0; text: "↑"; onClicked: tab.servers.move(row.index, -1) }
-                    Btn { id: downBtn; visible: !row.asking && row.hot && !tab.servers.locked && row.index < tab.servers.count - 1; text: "↓"; onClicked: tab.servers.move(row.index, 1) }
-                    Btn { id: editBtn; visible: !row.asking && row.hot && !tab.servers.locked; text: "Editar"; onClicked: tab.openEditor(row.index, row.name, row.address) }
-                    Btn { id: delBtn; visible: !row.asking && row.hot && !tab.servers.locked; text: "Remover"; onClicked: tab.confirmRow = row.index }
+                    Btn { id: upBtn; visible: !row.asking && !tab.servers.locked && row.index > 0; width: 44; text: "↑"; Accessible.name: "Mover para cima"; onClicked: tab.servers.move(row.index, -1) }
+                    Btn { id: downBtn; visible: !row.asking && !tab.servers.locked && row.index < tab.servers.count - 1; width: 44; text: "↓"; Accessible.name: "Mover para baixo"; onClicked: tab.servers.move(row.index, 1) }
+                    Btn { id: editBtn; visible: !row.asking && !tab.servers.locked; icon: "editar"; Accessible.name: "Editar " + row.name; onClicked: tab.openEditor(row.index, row.name, row.address) }
+                    Btn { id: delBtn; visible: !row.asking && !tab.servers.locked; icon: "excluir"; Accessible.name: "Remover " + row.name; onClicked: tab.confirmRow = row.index }
                     Btn {
                         id: joinBtn
                         visible: !row.asking
                         primary: true
-                        text: "▶ Entrar"
+                        icon: "jogar"; text: "Entrar"
                         onClicked: if (!tab.servers.join(row.index)) tab.toast("Não deu pra abrir o jogo agora.")
                     }
                     // confirmação de remover, na própria linha
@@ -139,13 +137,10 @@ Item {
                         text: "Cancelar"
                         onClicked: tab.confirmRow = -1
                     }
-                    Rectangle {
+                    Btn {
                         visible: row.asking
-                        width: yesT.implicitWidth + 28; height: 42; radius: 0
-                        color: yesMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
-                        T { id: yesT; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 12; font.bold: true; color: Theme.c.onError }
-                        MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: { tab.confirmRow = -1; tab.servers.remove(row.index); } }
+                        danger: true; text: "Remover"
+                        onClicked: { tab.confirmRow = -1; tab.servers.remove(row.index) }
                     }
                 }
             }

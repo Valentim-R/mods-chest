@@ -1,5 +1,4 @@
 // Caixa do design system "Pixel Minecraft" (issue #2, inspirado na Ore UI): canto em degrau + bisel.
-// tone: "card" | "control" | "primary" | "danger" | "field"
 import QtQuick
 
 Item {
@@ -8,16 +7,31 @@ Item {
     property bool hot: false            // mouse em cima
     property bool down: false           // apertado: bisel invertido
     property int px: tone === "field" ? 3 : 4   // degrau (cartão grande de instância usa 5)
-    // contorno, fundo, bisel claro (cima/esquerda), bisel escuro (baixo/direita)
-    readonly property var tones: ({
-        card:    ["#121212", "#1D1D1D", "#2B2B2B", "#161616"],
-        control: ["#101010", "#272727", "#3A3A3A", "#1C1C1D"],
-        primary: ["#080619", "#32275C", "#554292", "#20183C"],
-        danger:  ["#1F0B0B", "#51232B", "#853C41", "#30151C"],
-        field:   ["#262626", "#101010", "#080808", "#343434"]
-    })
-    readonly property var t: tones[tone] || tones.card
-    readonly property color face: hot ? Qt.lighter(t[1], 1.18) : t[1]
+    // Ordem das quatro cores: contorno, superfície, luz e sombra.
+    // Os botões do Figcraft têm a mesma proporção de luz e sombra em cada estado.
+    function button(normal, hover, pressed) {
+        const color = down ? pressed : hot ? hover : normal
+        return [Theme.c.edge, color, Qt.tint(color, Qt.rgba(1, 1, 1, .21)),
+                Qt.tint(color, Qt.rgba(8 / 255, 6 / 255, 25 / 255, .38))]
+    }
+    readonly property var t: {
+        const c = Theme.c
+        switch (tone) {
+        case "primary": return button(c.action, c.actionHover, c.actionPressed)
+        case "control": return button(c.primaryContainer, c.controlHover, c.controlPressed)
+        case "alternate": return button(c.success, c.successHover, c.successPressed)
+        case "danger": return button(c.error, c.errorHover, c.errorPressed)
+        case "disabled": return [c.edge, c.disabled, "#3C354E", "#1B1929"]
+        case "field": return [c.fieldEdge, hot ? c.surfaceContainer : c.field, "#090716", "#403652"]
+        case "selected": return [c.edge, hot ? c.controlHover : c.primaryContainer, c.surfaceBright, "#261D42"]
+        case "skin": return ["#7451C2", hot ? c.controlHover : c.primaryContainer, "#8C6CCF", "#2A204A"]
+        case "support": return [c.edge, hot ? c.surfaceContainerHighest : c.surfaceContainerHigh, "#46415C", "#151222"]
+        case "installed": return [c.edge, c.secondaryContainer, "#48405F", "#19152B"]
+        case "warning": return [c.edge, c.errorContainer, "#67304B", "#261424"]
+        default: return [c.edge, hot ? c.surfaceContainerHigh : c.surfaceContainer, "#332C46", "#110E1E"]
+        }
+    }
+    readonly property color face: t[1]
     readonly property color hi: down ? t[3] : t[2]
     readonly property color lo: down ? t[2] : t[3]
 

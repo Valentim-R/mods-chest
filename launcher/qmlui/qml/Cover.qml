@@ -43,8 +43,8 @@ Item {
             anchors.fill: parent
             source: cover.art
             fillMode: Image.PreserveAspectCrop
-            smooth: true
-            mipmap: true
+            smooth: !cover.art.startsWith("qrc:/qmlui/pixel/biomas/")
+            mipmap: smooth
             asynchronous: true
         }
     }

@@ -7,7 +7,7 @@ Item {
     property int current: 0
     property bool navigation: false
     property bool large: false
-    readonly property int columns: navigation && width / Math.max(1, options.length) < (options.length === 10 ? 94 : 108) ? Math.ceil(options.length / 2) : options.length
+    readonly property int columns: navigation && width / Math.max(1, options.length) < (options.length >= 9 ? 94 : 108) ? Math.ceil(options.length / 2) : options.length
     readonly property int rows: navigation && columns < options.length ? 2 : 1
     signal picked(int index)
     implicitWidth: navigation ? options.length * 294 : row.implicitWidth + 10
@@ -42,32 +42,32 @@ Item {
                 visible: seg.navigation
                 anchors.fill: parent
                 anchors.topMargin: option.chosen ? 0 : 4
-                color: option.chosen ? "#554292" : "#0D0D0D"
+                color: option.chosen ? Theme.c.selectionEdge : Theme.c.edge
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: option.chosen ? 2 : 3
                     anchors.bottomMargin: option.chosen ? 7 : 3
-                    color: option.chosen ? "#28203F" : ma.containsMouse ? "#242424" : "#171717"
+                    color: option.chosen ? Theme.c.secondaryContainer : ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer
                     Rectangle {
                         visible: !option.chosen
-                        width: parent.width; height: 2; color: "#282828"
+                        width: parent.width; height: 2; color: Theme.c.fieldEdge
                     }
                 }
                 Rectangle {
                     visible: option.chosen
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; leftMargin: 2; rightMargin: 2 }
-                    height: 5; color: "#BB99FF"
+                    height: 5; color: Theme.c.primary
                 }
                 Rectangle {
                     visible: option.activeFocus
                     anchors.fill: parent
-                    color: "transparent"; border.width: 2; border.color: "#BB99FF"
+                    color: "transparent"; border.width: 2; border.color: Theme.c.primary
                 }
             }
             PixelBox {
                 anchors.fill: parent
                 visible: !seg.navigation && (index === seg.current || ma.containsMouse || parent.activeFocus)
-                tone: index === seg.current ? "primary" : "control"
+                tone: option.chosen ? "selected" : "support"
                 px: 3
             }
             T {
@@ -78,8 +78,7 @@ Item {
                 elide: Text.ElideNone
                 font.pixelSize: seg.large || (seg.navigation && parent.width >= 160) ? 17 : seg.navigation && parent.width > 118 ? 16 : 14
                 font.weight: index === seg.current ? Font.DemiBold : Font.Normal
-                color: seg.navigation ? (option.chosen || ma.containsMouse ? "#EEEAFD" : "#C5C2C9")
-                                      : option.chosen || ma.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
+                color: option.chosen || ma.containsMouse ? Theme.c.onSurface : Theme.c.onSurfaceVariant
             }
             MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: seg.picked(index) }
         }

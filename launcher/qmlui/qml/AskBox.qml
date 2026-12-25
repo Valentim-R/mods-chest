@@ -58,7 +58,7 @@ Modal {
                     required property var modelData
                     required property int index
                     width: list.width
-                    height: 52
+                    height: 60
                     radius: 0
                     color: rma.containsMouse ? Theme.c.surfaceContainerHigh : "transparent"
                     MouseArea {
@@ -70,12 +70,12 @@ Modal {
                     }
                     Toggle {
                         id: tg
-                        anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         on: !!box.checks[index]
                         onToggled: (v) => { var c = box.checks.slice(); c[index] = v; box.checks = c; }
                     }
                     Column {
-                        anchors { left: tg.right; leftMargin: 12; right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                        anchors { left: parent.left; leftMargin: 8; right: tg.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         T { width: parent.width; text: modelData.label; font.pixelSize: 15 }
                         T { width: parent.width; visible: !!modelData.detail; text: modelData.detail || ""; font.pixelSize: 13; color: Theme.c.onSurfaceVariant }
                     }

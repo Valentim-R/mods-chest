@@ -23,23 +23,23 @@ Item {
         return placeholder;
     }
 
-    implicitWidth: row.implicitWidth + 50
+    implicitWidth: cur.implicitWidth + 54 + (label ? prefix.implicitWidth + row.spacing : 0)
     implicitHeight: 44
     activeFocusOnTab: true
     Keys.onSpacePressed: pop.show()
     Keys.onReturnPressed: pop.show()
 
-    PixelBox { anchors.fill: parent; tone: dd.open || dd.activeFocus ? "primary" : dd.customContent ? "field" : "control"; px: 4; hot: ma.containsMouse && !dd.open }
+    PixelBox { anchors.fill: parent; tone: dd.open || dd.activeFocus ? "selected" : dd.customContent ? "field" : "support"; px: 4; hot: ma.containsMouse && !dd.open }
 
     Row {
         id: row
         visible: !dd.customContent
         anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
         spacing: 6
-        T { visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+        T { id: prefix; visible: dd.label !== ""; text: dd.label; color: Theme.c.onSurfaceVariant; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
         T {
             id: cur
-            width: Math.min(implicitWidth, dd.width - 54 - (dd.label !== "" ? 60 : 0))
+            width: Math.min(implicitWidth, dd.width - 54 - (dd.label ? prefix.implicitWidth + row.spacing : 0))
             text: dd.currentLabel
             font.pixelSize: 15
             color: dd.value === "" || dd.value === undefined ? Theme.c.onSurfaceVariant : Theme.c.onSurface
@@ -68,8 +68,8 @@ Item {
             if (!dd.options.length) return
             filter.text = "";
             var p = dd.mapToItem(pop.parent, 0, 0);
-            var h = Math.min(dd.options.length * 42 + (dd.searchable ? 46 : 0) + 16, 360);
-            box.x = Math.min(p.x, pop.parent.width - dd.popupWidth - 8);
+            var h = Math.min(dd.options.length * 46 + (dd.searchable ? 52 : 0) + 16, 360);
+            box.x = Math.max(8, Math.min(p.x, pop.parent.width - box.width - 8));
             box.y = (p.y + dd.height + 6 + h > pop.parent.height - 8) ? Math.max(8, p.y - h - 6) : p.y + dd.height + 6;
             box.height = h;
             visible = true;
@@ -87,16 +87,16 @@ Item {
         Keys.onUpPressed: list.decrementCurrentIndex()
         Keys.onReturnPressed: if (list.currentIndex >= 0) { dd.picked(dd.valueOf(list.model[list.currentIndex])); pop.close() }
 
-        Rectangle {
+        Item {
             id: box
-            width: dd.popupWidth
+            width: Math.min(dd.popupWidth, pop.width - 16)
             PixelBox { anchors.fill: parent; tone: "card"; px: 5 }
             MouseArea { anchors.fill: parent }   // não fecha clicando dentro
             Field {
                 id: filter
                 visible: dd.searchable
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
-                height: 34
+                height: 44
                 placeholder: "Filtrar..."
                 Keys.onEscapePressed: pop.close()
                 onAccepted: if (list.count > 0) { dd.picked(dd.valueOf(list.model[Math.max(0, list.currentIndex)])); pop.close() }
@@ -115,7 +115,7 @@ Item {
                     required property var modelData
                     readonly property bool on: dd.valueOf(modelData) === dd.value
                     width: list.width
-                    height: 42
+                    height: 46
                     color: on ? Theme.c.primaryContainer : (itemMa.containsMouse || ListView.isCurrentItem ? Theme.c.surfaceContainerHighest : "transparent")
                     Rectangle { visible: on; width: 3; height: parent.height; color: Theme.c.primary }
                     T {

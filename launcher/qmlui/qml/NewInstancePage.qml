@@ -54,14 +54,14 @@ FocusScope {
 
     T {
         id: nav
-        x: 28; y: page.compact ? 14 : 28
-        font.pixelSize: page.compact ? 30 : 38; font.weight: Font.DemiBold
+        x: page.Window.window?.pageInset ?? 32
+        pageTitle: true
         text: "Criar instância"
     }
 
     Item {
         id: body
-        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 22; bottomMargin: 22 }
+        anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: nav.x; rightMargin: nav.x; topMargin: 22; bottomMargin: 22 }
 
         // ------------------------------------------------------------ nome, grupo, ícone
         Row {
@@ -131,7 +131,7 @@ FocusScope {
                     readonly property bool on: page.mode === modelData.id
                     width: (opts.width - 12 * (page.options.length - 1)) / page.options.length
                     height: page.compact ? 86 : 104
-                    tone: on ? "primary" : "card"; hot: optMa.containsMouse
+                    tone: on ? "selected" : "card"; hot: optMa.containsMouse
                     Column {
                         anchors.centerIn: parent; spacing: 6
                         PixelIcon {
@@ -171,24 +171,30 @@ FocusScope {
                 Item {
                     id: mcHead
                     width: parent.width
-                    height: width < 610 ? 76 : 46
-                    T { y: mcHead.width < 610 ? 0 : 13; text: "Minecraft"; font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+                    readonly property bool stacked: width < 640
+                    height: stacked ? 96 : 46
+                    T { y: 12; text: "Minecraft"; font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+                    Field {
+                        id: mcSearch
+                        anchors { right: parent.right; top: parent.top }
+                        width: 160; height: 44
+                        placeholder: "Buscar versão"
+                        onEdited: nd.search = text.trim()
+                    }
                     Row {
-                        anchors { right: parent.right; bottom: parent.bottom }
-                        spacing: 6
-                        Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showSnapshots; onToggled: (v) => nd.showSnapshots = v }
-                        T { anchors.verticalCenter: parent.verticalCenter; text: "Snapshots"; font.pixelSize: 12 }
+                        anchors { right: parent.right; rightMargin: mcHead.stacked ? 0 : mcSearch.width + 16; bottom: parent.bottom }
+                        spacing: mcHead.width < 360 ? 6 : 10
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Snapshots"; font.pixelSize: 14 }
+                        Toggle { Accessible.name: "Snapshots"; on: nd.showSnapshots; onToggled: v => nd.showSnapshots = v }
                         Item { width: 4; height: 1 }
-                        Toggle { anchors.verticalCenter: parent.verticalCenter; on: nd.showOld; onToggled: (v) => nd.showOld = v }
-                        T { anchors.verticalCenter: parent.verticalCenter; text: "Antigas"; font.pixelSize: 12 }
-                        Item { width: 4; height: 1 }
-                        Field { id: mcSearch; width: Math.min(160, mcHead.width - 236); height: 42; anchors.verticalCenter: parent.verticalCenter; placeholder: "buscar"; onEdited: nd.search = text.trim() }
+                        T { anchors.verticalCenter: parent.verticalCenter; text: "Antigas"; font.pixelSize: 14 }
+                        Toggle { Accessible.name: "Versões antigas"; on: nd.showOld; onToggled: v => nd.showOld = v }
                     }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: mcHead.bottom; topMargin: 8; bottom: parent.bottom }
                     radius: 0
-                    color: "#171717"; border.width: 3; border.color: "#2b2b2b"
+                    color: Theme.c.surfaceContainer; border.width: 3; border.color: Theme.c.outlineVariant
                     clip: true
                     VersionList {
                         id: mcList
@@ -216,13 +222,13 @@ FocusScope {
                     id: ldHead
                     height: mcHead.height
                     spacing: 10
-                    T { anchors.verticalCenter: parent.verticalCenter; text: (page.options.find(o => o.id === page.mode)?.title || ""); font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
-                    T { anchors.verticalCenter: parent.verticalCenter; text: nd.mcVersion ? "pro " + nd.mcVersion : ""; font.pixelSize: 11; color: Theme.c.outline }
+                    T { y: 12; text: (page.options.find(o => o.id === page.mode)?.title || ""); font.pixelSize: 16; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+                    T { y: 14; text: nd.mcVersion ? "pro " + nd.mcVersion : ""; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
                 }
                 Rectangle {
                     anchors { left: parent.left; right: parent.right; top: ldHead.bottom; topMargin: 8; bottom: parent.bottom }
                     radius: 0
-                    color: "#171717"; border.width: 3; border.color: "#2b2b2b"
+                    color: Theme.c.surfaceContainer; border.width: 3; border.color: Theme.c.outlineVariant
                     clip: true
                     VersionList {
                         anchors.fill: parent
@@ -251,7 +257,7 @@ FocusScope {
             anchors { left: parent.left; right: parent.right; top: opts.bottom; topMargin: 22 }
             visible: page.mode === "import"
             spacing: 10
-            T { text: "ARQUIVO OU LINK DO MODPACK"; font.pixelSize: 11; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
+            T { text: "ARQUIVO OU LINK DO MODPACK"; font.pixelSize: 14; font.letterSpacing: 0.9; color: Theme.c.onSurfaceVariant }
             Row {
                 spacing: 8
                 Field {

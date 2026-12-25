@@ -4,8 +4,8 @@ Rectangle {
     id: panel
     required property var search
     property bool expanded: false
-    color: "#101010"
-    Rectangle { width: 3; height: parent.height; color: "#303030" }
+    color: Theme.c.field
+    Rectangle { width: 3; height: parent.height; color: Theme.c.outlineVariant }
 
     function clearFilters() {
         search.provider = search.kind === "mod" ? "modrinth" : "all"
@@ -28,7 +28,7 @@ Rectangle {
         y: 37
         text: "Limpar"
         font.pixelSize: 15; font.weight: Font.DemiBold
-        color: "#BB99FF"
+        color: Theme.c.primary
         MouseArea {
             anchors.fill: parent; anchors.margins: -10
             cursorShape: Qt.PointingHandCursor
@@ -82,7 +82,7 @@ Rectangle {
                 visible: panel.search.mcVersions.length > 6
                 text: panel.expanded ? "Ver menos" : "Ver mais"
                 leftPadding: 34; height: 32; verticalAlignment: Text.AlignVCenter
-                color: "#BB99FF"; font.pixelSize: 15
+                color: Theme.c.primary; font.pixelSize: 15
                 MouseArea {
                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                     onClicked: { scroll.fromBottom = -1; panel.expanded = !panel.expanded }

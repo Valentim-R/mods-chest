@@ -84,26 +84,27 @@ FocusScope {
     Item {
         id: top
         anchors { left: parent.left; right: parent.right; top: parent.top }
-        height: 44
+        height: md.width < 775 ? 100 : 44
         Column {
-            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+            anchors { left: parent.left; top: parent.top }
+            width: md.width < 775 ? md.width : md.width - actions.width - 16
             spacing: 2
-            T { width: Math.max(100, md.width - actions.width - 16); text: (md.width < 910 ? "" : "Baixar para ") + md.instName; font.pixelSize: 19; font.bold: true }
+            T { width: parent.width; text: (md.width < 910 ? "" : "Baixar para ") + md.instName; font.pixelSize: 19; font.bold: true }
             T {
-                font.pixelSize: 11
+                width: parent.width; font.pixelSize: 13
                 color: Theme.c.onSurfaceVariant
                 text: md.idata ? "Minecraft " + md.idata.mcVersion + (md.idata.loaderName ? "  ·  " + md.idata.loaderName : "  ·  sem loader de mods") : ""
             }
         }
         Row {
             id: actions
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+            anchors { right: parent.right; bottom: parent.bottom }
             spacing: 12
             Row {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
+                T { anchors.verticalCenter: parent.verticalCenter; text: md.width < 910 ? "Compatíveis" : "Só versões compatíveis"; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
                 Toggle { anchors.verticalCenter: parent.verticalCenter; on: md.onlyCompatible; onToggled: (v) => { md.onlyCompatible = v; if (md.sel) md.sel.loadVersions(v); } }
-                T { anchors.verticalCenter: parent.verticalCenter; text: md.width < 910 ? "Compatíveis" : "Só versões compatíveis"; font.pixelSize: 12; color: Theme.c.onSurfaceVariant }
             }
             Segmented {
                 anchors.verticalCenter: parent.verticalCenter
@@ -149,7 +150,7 @@ FocusScope {
         }
         Dropdown {
             id: sortDd
-            width: 180
+            width: 210
             label: "Ordem"
             value: sm.sort
             options: sm.sortOptions.map(function(o, i) { return { label: o.label, value: i } })
@@ -211,7 +212,7 @@ FocusScope {
         anchors { right: parent.right; top: list.top; bottom: list.bottom }
         width: Math.min(440, parent.width * 0.4)
         radius: 0
-        color: Theme.c.surfaceContainer; border.width: 4; border.color: "#2b2b2b"
+        color: Theme.c.surfaceContainer; border.width: 4; border.color: Theme.c.outlineVariant
         clip: true
 
         Column {
@@ -314,7 +315,8 @@ FocusScope {
                         readonly property bool queued: md.sel ? queue.keys.indexOf(md.sel.basic.key) >= 0 : false
                         readonly property var ver: md.sel && md.selVersion >= 0 && md.selVersion < md.sel.versions.length ? md.sel.versions[md.selVersion] : null
                         Btn {
-                            primary: true
+                            tone: parent.ver && parent.ver.installed ? "installed"
+                                  : md.sel && md.sel.basic.installed ? "alternate" : "primary"
                             enabledLook: !!parent.ver && !parent.ver.installed
                             text: parent.ver && parent.ver.installed ? "Esta versão já está instalada"
                                  : parent.queued ? "Trocar versão na fila"
@@ -441,39 +443,37 @@ FocusScope {
                 spacing: 6
                 model: queue.items
                 boundsBehavior: Flickable.StopAtBounds
-                delegate: Rectangle {
+                delegate: PixelBox {
                     required property var modelData
                     required property int index
                     width: rlist.width - 12
-                    height: 54
-                    radius: 8
-                    color: Theme.c.surfaceContainerHigh
+                    height: 74
                     opacity: modelData.enabled ? 1 : 0.55
                     Toggle {
                         id: rt
-                        anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
+                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         on: modelData.enabled
                         onToggled: (v) => queue.setItemEnabled(index, v)
                     }
-                    PackIcon { id: ri; anchors { left: rt.right; leftMargin: 12; verticalCenter: parent.verticalCenter } width: 34; height: 34; source: modelData.icon; name: modelData.name }
+                    PackIcon { id: ri; anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter } width: 44; height: 44; source: modelData.icon; name: modelData.name }
                     Column {
                         anchors { left: ri.right; leftMargin: 12; right: rtags.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
                         spacing: 2
-                        T { width: parent.width; text: modelData.name; font.bold: true }
+                        T { width: parent.width; text: modelData.name; font.pixelSize: 15; font.bold: true }
                         T {
                             width: parent.width
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             color: Theme.c.onSurfaceVariant
                             text: modelData.version + (modelData.requiredBy ? "  ·  pedido por " + modelData.requiredBy : "")
                         }
                     }
                     Row {
                         id: rtags
-                        anchors { right: parent.right; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                        anchors { right: rt.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
                         spacing: 6
                         Tag { visible: modelData.dependency; text: "dependência"; color: Theme.c.tertiaryContainer; fg: Theme.c.onTertiaryContainer }
                         Tag { visible: modelData.maybeInstalled; text: "talvez já instalado" }
-                        Tag { text: modelData.provider === "curseforge" ? "CurseForge" : "Modrinth" }
+                        Tag { visible: rlist.width > 770; text: modelData.provider === "curseforge" ? "CurseForge" : "Modrinth" }
                     }
                 }
             }

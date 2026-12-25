@@ -143,7 +143,7 @@ FocusScope {
         onCompleted: (ok) => { if (ok && !pp.project?.alreadyInstalled) pp.installedIn = pp.destination }
         onChanged: if (!stage && pp.mod) Qt.callLater(pp.refreshTargets)
     }
-    component Label: T { font.pixelSize: 16; color: "#C9C6D1" }
+    component Label: T { font.pixelSize: 16; color: Theme.c.onSurfaceVariant }
     component Heading: PixelTitle { font.pixelSize: pp.small ? 19 : 23 }
     component Choice: Dropdown {
         width: parent.width
@@ -162,7 +162,7 @@ FocusScope {
         spacing: 10
         Label { text: "Explorar"; anchors.verticalCenter: parent.verticalCenter }
         PixelIcon { name: "avancar-branco"; size: 20; anchors.verticalCenter: parent.verticalCenter }
-        T { text: pp.mod ? "Mods" : "Modpacks"; color: "#C5A6FF"; font.pixelSize: 17; font.weight: Font.DemiBold }
+        T { text: pp.mod ? "Mods" : "Modpacks"; color: Theme.c.primary; font.pixelSize: 17; font.weight: Font.DemiBold }
     }
     PixelBox {
         id: head
@@ -188,8 +188,8 @@ FocusScope {
                         required property string modelData
                         required property int index
                         height: 28; width: tag.implicitWidth + 20
-                        color: index ? "#352956" : "#303030"
-                        T { id: tag; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 14; color: parent.index ? "#DFD0FF" : "#DEDEE4" }
+                        color: index ? Theme.c.primaryContainer : Theme.c.surfaceContainerHighest
+                        T { id: tag; anchors.centerIn: parent; text: parent.modelData; font.pixelSize: 14; color: parent.index ? Theme.c.onPrimaryContainer : Theme.c.onSurfaceVariant }
                     }
                 }
             }
@@ -209,6 +209,7 @@ FocusScope {
                 width: 58; height: pp.tight ? 48 : 58
                 icon: "favorito"; big: true
                 primary: !!pp.project && pp.project.favorite
+                tone: primary ? "selected" : "control"
                 Accessible.name: primary ? "Remover dos favoritos" : "Adicionar aos favoritos"
                 onClicked: {
                     pp.project.favorite = !pp.project.favorite
@@ -281,7 +282,7 @@ FocusScope {
                         T {
                             id: recommendation
                             anchors { right: parent.right; rightMargin: 38; verticalCenter: parent.verticalCenter }
-                            font.pixelSize: pp.small ? 13 : 15; color: "#A8DBB0"
+                            font.pixelSize: pp.small ? 13 : 15; color: Theme.c.success
                             text: !parent.customContent ? "" : pp.curVer?.installed ? "Instalada" :
                                   pp.version === pp.project?.bestVersion && pp.curVer?.type === "release" ? "Recomendada" : ""
                         }
@@ -306,7 +307,8 @@ FocusScope {
                     }
                     Btn {
                         visible: pp.mod
-                        width: parent.width; height: pp.tight ? 50 : 60; big: true; primary: true
+                        width: parent.width; height: pp.tight ? 50 : 60; big: true
+                        tone: pp.installed ? "installed" : "primary"
                         icon: pp.installed ? "confirmar" : "criar"
                         text: !pp.target ? "Criar instância" : pp.installed ? "Instalado" : "Instalar mod"
                         enabledLook: !pp.busy && (!pp.target || (!pp.target.running && !!pp.curVer && !pp.installed))
@@ -368,7 +370,7 @@ FocusScope {
                                 width: parent.width - (pp.small ? 116 : 137); horizontalAlignment: Text.AlignRight
                                 text: modelData[2] || "—"; font.pixelSize: pp.small ? 13 : 15; font.weight: Font.DemiBold
                             }
-                            Rectangle { visible: index < 2; anchors.bottom: parent.bottom; height: 2; width: parent.width; color: "#303030" }
+                            Rectangle { visible: index < 2; anchors.bottom: parent.bottom; height: 2; width: parent.width; color: Theme.c.outlineVariant }
                         }
                     }
                 }
@@ -414,19 +416,20 @@ FocusScope {
                             width: 52; height: 52; big: true
                             x: index ? parent.width - 64 : 12
                             anchors.verticalCenter: parent.verticalCenter
+                            tone: "support"
                             icon: index ? "avancar" : "voltar"
                             Accessible.name: index ? "Próxima imagem" : "Imagem anterior"
                             onClicked: pp.photo = (pp.photo + (index ? 1 : -1) + pp.gallery.length) % pp.gallery.length
                         }
                     }
                     Rectangle {
-                        visible: pp.gallery.length > 1; width: 80; height: 34; color: "#DD090910"
+                        visible: pp.gallery.length > 1; width: 80; height: 34; color: Qt.alpha(Theme.c.edge, .87)
                         anchors { right: parent.right; bottom: parent.bottom; margins: 12 }
                         T { anchors.centerIn: parent; text: (pp.photo + 1) + " de " + pp.gallery.length; font.pixelSize: 14 }
                     }
                 }
                 Heading { width: parent.width; text: "Sobre " + (pp.b.name || "") }
-                Label { width: parent.width; text: pp.b.summary || ""; wrapMode: Text.Wrap; font.pixelSize: 17; lineHeight: 1.25; color: "#D6D4DD" }
+                Label { width: parent.width; text: pp.b.summary || ""; wrapMode: Text.Wrap; font.pixelSize: 17; lineHeight: 1.25; color: Theme.c.onSurfaceVariant }
                 Flow {
                     width: parent.width; spacing: 6
                     Repeater {
@@ -438,7 +441,7 @@ FocusScope {
                 Text {
                     width: parent.width; textFormat: Text.RichText
                     text: pp.project ? pp.project.body : ""; wrapMode: Text.Wrap
-                    color: Theme.c.onSurface; linkColor: "#C5A6FF"; font.family: Theme.font; font.pixelSize: 16; lineHeight: 1.16
+                    color: Theme.c.onSurface; linkColor: Theme.c.primary; font.family: Theme.font; font.pixelSize: 16; lineHeight: 1.16
                     onLinkActivated: l => pp.project.openUrl(l)
                     MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
                 }
@@ -473,7 +476,7 @@ FocusScope {
                 cursorShape: Qt.PointingHandCursor; hoverEnabled: true
                 enabled: !pp.busy
                 onClicked: { pp.version = index; side.contentY = 0 }
-                PixelBox { anchors.fill: parent; tone: parent.index === pp.version ? "primary" : "control"; hot: parent.containsMouse }
+                PixelBox { anchors.fill: parent; tone: parent.index === pp.version ? "selected" : "support"; hot: parent.containsMouse }
                 Column {
                     anchors { left: parent.left; right: parent.right; margins: 16; rightMargin: 44; verticalCenter: parent.verticalCenter }
                     spacing: 4
@@ -570,8 +573,8 @@ FocusScope {
         Row {
             anchors { left: parent.left; bottom: parent.bottom; margins: 24 }
             spacing: 8
-            Btn { icon: "voltar"; width: 52; enabledLook: pp.viewing > 0; onClicked: pp.viewing-- }
-            Btn { icon: "avancar"; width: 52; enabledLook: pp.project && pp.viewing < pp.project.gallery.length - 1; onClicked: pp.viewing++ }
+            Btn { icon: "voltar"; tone: "support"; width: 52; enabledLook: pp.viewing > 0; onClicked: pp.viewing-- }
+            Btn { icon: "avancar"; tone: "support"; width: 52; enabledLook: pp.project && pp.viewing < pp.project.gallery.length - 1; onClicked: pp.viewing++ }
             T {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (pp.viewing + 1) + " de " + (pp.project ? pp.project.gallery.length : 0) + (viewer.item.title ? "  ·  " + viewer.item.title : "")

@@ -18,7 +18,7 @@ Item {
     }
     Rectangle {
         anchors { left: parent.left; right: parent.right; top: bar.bottom; topMargin: 10; bottom: parent.bottom }
-        radius: 0; border.width: 3; border.color: "#2b2b2b"
+        radius: 0; border.width: 3; border.color: Theme.c.outlineVariant
         color: Theme.c.surfaceContainerLow
         clip: true
         ListView {

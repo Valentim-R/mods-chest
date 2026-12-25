@@ -1,4 +1,4 @@
-// Botão do design system Pixel: caixa com canto em degrau e bisel. Cores: controle (padrão), primary (roxo) ou danger.
+// Botão Pixel. A ação principal, a secundária e a destrutiva usam tons distintos.
 import QtQuick
 
 Item {
@@ -9,24 +9,31 @@ Item {
     property bool enabledLook: true
     property string icon: ""            // nome de PixelIcon (ex.: "jogar"); a versão branca é usada sozinha
     property bool danger: false
+    property string tone: danger ? "danger" : primary ? "primary" : "control"
+    property string disabledTone: tone === "installed" ? "installed" : "disabled"
+    readonly property bool dimmed: !enabledLook && tone !== "installed"
+    readonly property color foreground: dimmed ? Theme.c.onDisabled
+        : tone === "danger" ? Theme.c.onError : tone === "alternate" ? Theme.c.onPrimary
+        : tone === "installed" ? Theme.c.success : Theme.c.onAction
     readonly property bool hovered: ma.containsMouse
     signal clicked()
 
     readonly property int gap: 8
-    implicitWidth: row.implicitWidth + (big ? 56 : 28)
+    implicitWidth: icon && !text ? implicitHeight : row.implicitWidth + (big ? 56 : 28)
     implicitHeight: big ? 54 : 44
     activeFocusOnTab: enabledLook
     Accessible.role: Accessible.Button
+    Accessible.focusable: enabledLook
     Accessible.name: text || icon
     Accessible.onPressAction: if (enabledLook) clicked()
     Keys.onReturnPressed: if (enabledLook) clicked()
+    Keys.onEnterPressed: if (enabledLook) clicked()
     Keys.onSpacePressed: if (enabledLook) clicked()
-    Rectangle { anchors.fill: parent; visible: b.activeFocus; z: 2; color: "transparent"; border.width: 2; border.color: "#BB99FF" }
-    opacity: enabledLook ? 1 : 0.5
+    Rectangle { anchors.fill: parent; visible: b.activeFocus; z: 2; color: "transparent"; border.width: 2; border.color: Theme.c.primary }
 
     PixelBox {
         anchors.fill: parent
-        tone: b.danger ? "danger" : (b.primary ? "primary" : "control")
+        tone: b.enabledLook ? b.tone : b.disabledTone
         hot: ma.containsMouse && b.enabledLook
         down: ma.pressed && b.enabledLook
         px: 4
@@ -39,11 +46,16 @@ Item {
         PixelIcon {
             visible: b.icon !== ""
             anchors.verticalCenter: parent.verticalCenter
-            name: b.icon !== "" ? b.icon + "-branco" : ""
-            size: b.big ? 28 : 20
+            readonly property bool redTrash: b.enabledLook && b.icon === "excluir" && b.hovered && !b.danger
+            name: !b.icon ? "" : redTrash ? b.icon : b.icon + "-branco"
+            tint: redTrash || b.dimmed ? "transparent" : b.foreground
+            opacity: b.dimmed ? .78 : 1
+            size: !b.text ? 32 : b.big ? 28 : 20
         }
         T {
             id: label
+            color: b.foreground
+            visible: text.length > 0
             anchors.verticalCenter: parent.verticalCenter
             font.pixelSize: b.big ? 17 : 15
             font.weight: Font.DemiBold
@@ -54,7 +66,7 @@ Item {
         id: ma
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
+        cursorShape: b.enabledLook ? Qt.PointingHandCursor : Qt.ArrowCursor
         onClicked: if (b.enabledLook) b.clicked()
     }
 }
