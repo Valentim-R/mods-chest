@@ -12,7 +12,10 @@ Item {
         if (!info.name) return;
         if (act === "rename") { renameField.text = info.name; renameModal.show(); renameField.input.forceActiveFocus(); renameField.input.selectAll(); }
         else if (act === "icon") { iconPick.current = info.iconKey; iconPick.show(); }
-        else if (act === "cover") { coverModal.choice = info.biome || ""; coverModal.show(); }
+        else if (act === "cover") {
+            coverModal.choice = coverModal.biomes.some(b => b[0] === info.biome) ? info.biome : "";
+            coverModal.show();
+        }
         else if (act === "group") { groupField.text = info.group; groupModal.show(); groupField.input.forceActiveFocus(); }
         else if (act === "copy") { copyName.text = info.name + " (cópia)"; copyGroup.text = info.group; copyWorlds.on = true; copyTime.on = false; copyModal.show(); }
         else if (act === "export") exportModal.show();
@@ -46,16 +49,11 @@ Item {
         cardWidth: 1110
         property string choice: ""
         readonly property var biomes: [
-            ["planicies", "Planícies"],
-            ["taiga", "Taiga"],
-            ["deserto", "Deserto"],
             ["nether", "Nether"],
-            ["montanhas", "Montanhas nevadas"],
-            ["cidade-ancestral", "Cidade Ancestral"],
-            ["end", "End City"],
-            ["mar-quente", "Mar quente"],
             ["praia", "Praia"],
-            ["cerejeiras", "Cerejeiras"]
+            ["mar-quente", "Mar quente"],
+            ["cerejeiras", "Cerejeiras"],
+            ["mansao", "Mansão"]
         ]
         function applyChoice() {
             if (!choice) return
@@ -66,14 +64,15 @@ Item {
         Grid {
             id: gallery
             width: parent.width
-            columns: 5; spacing: 12
+            columns: width < 760 ? 2 : coverModal.biomes.length
+            spacing: 12
             Repeater {
                 model: coverModal.biomes
                 delegate: MouseArea {
                     id: swatch
                     required property var modelData
                     readonly property bool chosen: coverModal.choice === modelData[0]
-                    width: Math.floor((gallery.width - gallery.spacing * 4) / 5)
+                    width: Math.floor((gallery.width + gallery.spacing) / gallery.columns) - gallery.spacing
                     readonly property int caption: width < 161 ? 51 : 39
                     height: Math.round(width * 9 / 16) + caption + 3
                     hoverEnabled: true
@@ -88,7 +87,7 @@ Item {
                     Accessible.onPressAction: clicked(null)
                     PixelBox {
                         anchors.fill: parent
-                        tone: swatch.chosen ? "primary" : "control"
+                        tone: swatch.chosen ? "selected" : "control"
                         hot: swatch.containsMouse
                     }
                     Image {
@@ -111,12 +110,12 @@ Item {
                     Rectangle {
                         visible: swatch.chosen
                         anchors { top: parent.top; right: parent.right; margins: 5 }
-                        width: 28; height: 28; color: "#554292"
+                        width: 28; height: 28; color: Theme.c.selectionEdge
                         PixelIcon { anchors.centerIn: parent; name: "confirmar-branco"; size: 20 }
                     }
                     Rectangle {
                         anchors.fill: parent; color: "transparent"
-                        border.color: "#BB99FF"; border.width: 2
+                        border.color: Theme.c.primary; border.width: 2
                         visible: swatch.activeFocus || swatch.chosen
                     }
                 }
@@ -178,8 +177,16 @@ Item {
             spacing: 10
             Field { id: copyName; width: parent.width; placeholder: "nome da cópia" }
             Field { id: copyGroup; width: parent.width; placeholder: "grupo (opcional)" }
-            Row { spacing: 10; Toggle { id: copyWorlds; on: true; anchors.verticalCenter: parent.verticalCenter; onToggled: (v) => on = v } T { text: "Copiar os mundos"; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter } }
-            Row { spacing: 10; Toggle { id: copyTime; on: false; anchors.verticalCenter: parent.verticalCenter; onToggled: (v) => on = v } T { text: "Manter o tempo jogado"; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter } }
+            Row {
+                width: parent.width; spacing: 10
+                T { width: parent.width - 95; text: "Copiar os mundos"; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                Toggle { id: copyWorlds; on: true; anchors.verticalCenter: parent.verticalCenter; onToggled: (v) => on = v }
+            }
+            Row {
+                width: parent.width; spacing: 10
+                T { width: parent.width - 95; text: "Manter o tempo jogado"; font.pixelSize: 15; anchors.verticalCenter: parent.verticalCenter }
+                Toggle { id: copyTime; on: false; anchors.verticalCenter: parent.verticalCenter; onToggled: (v) => on = v }
+            }
         }
         buttons: [
             Btn { text: "Cancelar"; onClicked: copyModal.hide() },
@@ -236,7 +243,7 @@ Item {
         text: "Mods, mundos e configurações dessa instância vão pra lixeira do sistema (dá pra recuperar por lá)."
         buttons: [
             Btn { text: "Cancelar"; onClicked: deleteModal.hide() },
-            Btn { text: "Apagar"; onClicked: { deleteModal.hide(); im.report(Actions.remove(im.instId), ""); } }
+            Btn { danger: true; text: "Apagar"; onClicked: { deleteModal.hide(); im.report(Actions.remove(im.instId), ""); } }
         ]
     }
 }

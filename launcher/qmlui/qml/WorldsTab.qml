@@ -6,7 +6,8 @@ Item {
     property var idata                   // InstanceData
     property var worlds: idata ? idata.worlds : null
     signal toast(string msg)
-    property int confirmRow: -1
+    property string confirmFolder: ""
+    onVisibleChanged: confirmFolder = ""
     property int renameRow: -1
     signal openDataPacks()
 
@@ -19,7 +20,7 @@ Item {
     }
     T {
         anchors { right: parent.right; verticalCenter: bar.verticalCenter }
-        font.pixelSize: 13
+        font.pixelSize: 14
         color: Theme.c.onSurfaceVariant
         text: tab.worlds ? tab.worlds.count + (tab.worlds.count === 1 ? " mundo" : " mundos") : ""
     }
@@ -30,7 +31,7 @@ Item {
         clip: true
         model: tab.worlds
         cellWidth: width >= 1220 ? Math.floor(width / 2) : width
-        cellHeight: 96
+        cellHeight: 112
         boundsBehavior: Flickable.StopAtBounds
 
         delegate: Item {
@@ -42,21 +43,20 @@ Item {
             required property string size
             required property string icon
             required property string folder
-            readonly property bool asking: tab.confirmRow === index
+            readonly property bool asking: folder !== "" && tab.confirmFolder === folder
             width: grid.cellWidth
             height: grid.cellHeight
-            Rectangle {
-                anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                radius: 0
-                color: row.asking ? Theme.c.errorContainer : (ma.containsMouse ? Theme.c.surfaceContainerHigh : Theme.c.surfaceContainer)
+            PixelBox {
+                anchors { fill: parent; rightMargin: grid.cellWidth < grid.width && row.index % 2 === 0 ? 8 : 0; bottomMargin: 8 }
+                tone: row.asking ? "warning" : "card"
+                hot: ma.containsMouse
                 MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true }
 
                 // ícone do mundo (64x64 do jogo): mostrado em tamanho real, nítido
                 Rectangle {
                     id: iconBox
-                    anchors { left: parent.left; leftMargin: 8; verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
                     width: 64; height: 64
-                    radius: 6
                     color: Theme.c.surfaceContainerHighest
                     T {
                         visible: wimg.status !== Image.Ready
@@ -77,12 +77,12 @@ Item {
                     }
                 }
                 Column {
-                    anchors { left: iconBox.right; leftMargin: 14; right: copyBtn.hot || row.asking ? copyBtn.left : parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
+                    anchors { left: iconBox.right; leftMargin: 14; right: copyBtn.left; rightMargin: 10; verticalCenter: parent.verticalCenter }
                     spacing: 3
-                    T { width: parent.width; text: row.asking ? "Apagar \"" + (row.name || row.folder) + "\"? Vai pra lixeira." : (row.name || row.folder); font.bold: true; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
+                    T { width: parent.width; text: row.asking ? "Apagar \"" + (row.name || row.folder) + "\"? Vai pra lixeira." : (row.name || row.folder); font.pixelSize: 17; font.weight: Font.DemiBold; color: row.asking ? Theme.c.onErrorContainer : Theme.c.onSurface }
                     T {
                         width: parent.width
-                        font.pixelSize: 13
+                        font.pixelSize: 14
                         color: Theme.c.onSurfaceVariant
                         text: [row.mode, row.lastPlayed ? "jogou " + row.lastPlayed : "", row.size].filter(function (s) { return !!s }).join("  ·  ")
                     }
@@ -96,45 +96,38 @@ Item {
                 }
                 Row {
                     id: copyBtn
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 6
-                    readonly property bool hot: ma.containsMouse || b1.hovered || b2.hovered || b3.hovered
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    spacing: 10
                     Btn {
-                        id: b1
                         visible: !row.asking
-                        text: "Renomear"
-                        opacity: copyBtn.hot ? 1 : 0
+                        icon: "editar"
+                        Accessible.name: "Renomear " + (row.name || row.folder)
                         onClicked: { tab.renameRow = row.index; renField.text = row.name; renModal.show(); renField.input.selectAll(); renField.input.forceActiveFocus(); }
                     }
                     Btn {
-                        id: b2
                         visible: !row.asking
-                        text: "Fazer cópia"
-                        opacity: copyBtn.hot ? 1 : 0
+                        icon: "duplicar"
+                        Accessible.name: "Duplicar " + (row.name || row.folder)
                         onClicked: {
                             var n = tab.idata.copyWorld(row.index);
                             tab.toast(n ? "Cópia criada: " + n : "Não deu pra copiar o mundo.");
                         }
                     }
                     Btn {
-                        id: b3
                         visible: !row.asking
-                        text: "Apagar"
-                        opacity: copyBtn.hot ? 1 : 0
-                        onClicked: tab.confirmRow = row.index
+                        icon: "excluir"
+                        Accessible.name: "Excluir " + (row.name || row.folder)
+                        onClicked: tab.confirmFolder = row.folder
                     }
-                    Btn { visible: row.asking; text: "Cancelar"; onClicked: tab.confirmRow = -1 }
-                    Rectangle {
+                    Btn { visible: row.asking; text: "Cancelar"; onClicked: tab.confirmFolder = "" }
+                    Btn {
                         visible: row.asking
-                        width: delT.implicitWidth + 28; height: 42; radius: 0
-                        color: delMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
-                        T { id: delT; anchors.centerIn: parent; text: "Apagar"; font.pixelSize: 12; font.bold: true; color: Theme.c.onError }
-                        MouseArea { id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                tab.confirmRow = -1;
-                                var err = tab.idata.trashWorld(row.index);
-                                tab.toast(err === "" ? "Mundo foi pra lixeira." : err);
-                            } }
+                        text: "Apagar"; danger: true
+                        onClicked: {
+                            tab.confirmFolder = ""
+                            const err = tab.idata.trashWorld(row.index)
+                            tab.toast(err === "" ? "Mundo foi pra lixeira." : err)
+                        }
                     }
                 }
             }

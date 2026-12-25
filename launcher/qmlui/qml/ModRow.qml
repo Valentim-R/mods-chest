@@ -13,7 +13,7 @@ Rectangle {
     height: 88
     radius: 0
     color: "transparent"
-    PixelBox { anchors.fill: parent; tone: row.selected ? "primary" : "card"; hot: ma.containsMouse }
+    PixelBox { anchors.fill: parent; tone: row.selected ? "selected" : "card"; hot: ma.containsMouse }
     Behavior on color { ColorAnimation { duration: 120 } }
 
     MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.picked() }
@@ -69,14 +69,19 @@ Rectangle {
             height: 44
             radius: 0
             color: "transparent"
-            PixelBox { anchors.fill: parent; tone: row.d.queued ? (addMa.containsMouse ? "danger" : "control") : "primary"; hot: addMa.containsMouse }
+            PixelBox {
+                anchors.fill: parent
+                tone: row.d.queued ? (addMa.containsMouse ? "danger" : "control") : row.d.hasUpdate ? "alternate" : "primary"
+                hot: addMa.containsMouse; down: addMa.pressed
+            }
             T {
                 id: addT
                 anchors.centerIn: parent
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 text: row.d.queued ? (addMa.containsMouse ? "Tirar" : "✓ Na fila") : (row.d.hasUpdate ? "Atualizar" : "+ Adicionar")
-                color: Theme.c.onSurface
+                color: row.d.queued ? (addMa.containsMouse ? Theme.c.onError : Theme.c.onAction)
+                                    : row.d.hasUpdate ? Theme.c.onPrimary : Theme.c.onAction
             }
             MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.d.queued ? row.unqueue() : row.add() }
         }

@@ -11,6 +11,9 @@ Window {
     title: Qt.application.displayName
     color: Theme.c.background
 
+    readonly property int pageInset: width < 1160 ? 20 : width < 1360 ? 32 : 48
+    readonly property bool compactHeading: height < 700 || width < 1160
+
     // ------------------------------------------------------------ estado
     property int cur: -1                  // linha selecionada no Library
     property var sel: ({})                // dados da instância selecionada
@@ -140,28 +143,7 @@ Window {
         id: content
         anchors { left: sidebar.right; right: parent.right; top: parent.top; bottom: parent.bottom }
 
-    Rectangle {
-        anchors.fill: parent
-        visible: accountsPage.visible
-        color: "#07060E"
-        Image {
-            width: parent.width
-            height: Math.min(290, parent.height * .36)
-            source: "qrc:/qmlui/pixel/ceu-orbis.png"
-            sourceClipRect: Qt.rect(0, 0, 1160, 174)
-            smooth: false
-            opacity: .44
-            Rectangle {
-                anchors.fill: parent
-                gradient: Gradient {
-                    GradientStop { position: 0; color: "#0007060E" }
-                    GradientStop { position: 1; color: "#07060E" }
-                }
-            }
-        }
-    }
-
-    // Céu compartilhado entre biblioteca, busca e skins.
+    // As estrelas ficam sobre o fundo preto da janela, inclusive na página de contas.
     Item {
         id: stars
         visible: (libraryView.visible && !libraryView.empty) || skinsPage.visible || discover.visible || instPage.visible || newPage.visible || prefsPage.visible || accountsPage.visible
@@ -211,7 +193,7 @@ Window {
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.tint("#0E0E0E", Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.55))
+                color: Qt.tint(Theme.c.background, Qt.rgba(win.heroPal[0].r, win.heroPal[0].g, win.heroPal[0].b, 0.55))
             }
             // A capa do modpack sempre tem prioridade sobre o cenário da biblioteca.
             Item {
@@ -232,9 +214,10 @@ Window {
                 anchors.fill: parent
                 source: sel.heroArt || sel.coverArt || ""
                 fillMode: Image.PreserveAspectCrop
-                verticalAlignment: Image.AlignTop
-                smooth: true
-                mipmap: true
+                horizontalAlignment: Image.AlignHCenter
+                verticalAlignment: Image.AlignVCenter
+                smooth: !source.toString().startsWith("qrc:/qmlui/pixel/biomas/")
+                mipmap: smooth
                 asynchronous: true
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 300 } }
@@ -260,7 +243,7 @@ Window {
                     GradientStop { position: 1.0; color: "#B0000000" }
                 }
             }
-            Rectangle { visible: !libraryView.empty; anchors.bottom: parent.bottom; width: parent.width; height: 4; color: "#25232C" }
+            Rectangle { visible: !libraryView.empty; anchors.bottom: parent.bottom; width: parent.width; height: 4; color: Theme.c.outlineVariant }
 
             Item {
                 id: heroIcon
@@ -291,7 +274,7 @@ Window {
                 T {
                     width: parent.width
                     text: sel.displayName || "Bem-vindo ao Orbis"
-                    color: "#F8F6FF"
+                    color: Theme.c.onSurface
                     font.pixelSize: libraryView.empty ? (heroBox.width < 830 ? 38 : 46) : (heroBox.height < 330 ? 30 : 39)
                     font.weight: Font.DemiBold
                     maximumLineCount: 2
@@ -303,7 +286,7 @@ Window {
                     text: libraryView.empty ? "Crie sua primeira instância ou explore os modpacks."
                                             : (sel.mcVersion ? "Minecraft " + sel.mcVersion + (sel.loader ? "  ·  " + sel.loader : "") : "Minecraft")
                     font.pixelSize: 18
-                    color: "#DDD9EB"
+                    color: Theme.c.onSurfaceVariant
                     maximumLineCount: 2
                     wrapMode: Text.WordWrap
                     elide: Text.ElideRight
@@ -316,6 +299,7 @@ Window {
                         primary: true
                         big: true
                         width: 139; height: 63
+                        danger: !!sel.running
                         text: sel.running ? "Parar" : "Jogar"
                         onClicked: sel.running ? Launcher.stop(sel.instanceId) : Launcher.play(sel.instanceId)
                     }
@@ -446,7 +430,7 @@ Window {
                                         fg: Theme.c.success
                                     }
                                 }
-                                Rectangle { x: 5; y: 5 + libraryView.coverH; width: parent.width - 10; height: 3; color: tile.selected ? "#575757" : "#2B2B2B" }
+                                Rectangle { x: 5; y: 5 + libraryView.coverH; width: parent.width - 10; height: 3; color: tile.selected ? Theme.c.surfaceBright : Theme.c.outlineVariant }
                                 Column {
                                     anchors { left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16 + 48 + 8; top: tileCover.bottom; topMargin: 14 }
                                     spacing: 2
@@ -473,6 +457,7 @@ Window {
                                     primary: true
                                     big: true
                                     width: 139; height: Math.min(63, tileCover.height - 32)
+                                    danger: !!tile.running
                                     text: tile.running ? "Parar" : "Jogar"
                                     opacity: tileMa.containsMouse || hovered ? 1 : 0
                                     enabled: opacity > 0

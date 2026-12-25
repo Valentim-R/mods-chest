@@ -11,9 +11,9 @@ MouseArea {
     Rectangle {
         width: 24; height: 24
         anchors.verticalCenter: parent.verticalCenter
-        color: check.checked ? "#513980" : "#101010"
+        color: check.checked ? Theme.c.checkFill : Theme.c.field
         border.width: 2
-        border.color: check.checked || check.containsMouse ? "#BB99FF" : "#454545"
+        border.color: check.checked || check.containsMouse ? Theme.c.primary : Theme.c.checkEdge
         PixelIcon { visible: check.checked; anchors.centerIn: parent; size: 16; name: "confirmar-branco" }
     }
     PixelIcon {

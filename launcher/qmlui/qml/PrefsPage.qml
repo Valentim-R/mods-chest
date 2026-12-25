@@ -5,8 +5,6 @@ import QtQuick
 FocusScope {
     id: page
     component Preference: FormLine { alignRight: true }
-    component SwitchControl: Toggle { large: true }
-    component SliderControl: Slide { large: true }
     component ActionButton: Btn { big: true }
     component InputField: Field { implicitHeight: 54; input.font.pixelSize: 16 }
     signal back()
@@ -51,12 +49,13 @@ FocusScope {
 
     T {
         id: title
-        x: 28; y: page.height < 700 ? 14 : 28
-        text: "Configurações"; font.pixelSize: page.height < 700 ? 30 : 38; font.weight: Font.DemiBold
+        x: page.Window.window?.pageInset ?? 32
+        pageTitle: true
+        text: "Configurações"
     }
     Item {
         id: body
-        anchors { left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom; leftMargin: 28; rightMargin: 28; topMargin: 20; bottomMargin: 22 }
+        anchors { left: parent.left; right: parent.right; top: title.bottom; bottom: parent.bottom; leftMargin: title.x; rightMargin: title.x; topMargin: 20; bottomMargin: 22 }
         Segmented {
             id: menu
             navigation: true; width: form.width
@@ -97,13 +96,13 @@ FocusScope {
                     Preference {
                         label: "Fundo do destaque muda com a instância"
                         hint: "Quando a instância não tem arte de modpack."
-                        SwitchControl { on: !!page.v.QmlHeroTint; onToggled: (x) => page.setv("QmlHeroTint", x) }
+                        Toggle { on: !!page.v.QmlHeroTint; onToggled: (x) => page.setv("QmlHeroTint", x) }
                     }
                     Preference {
                         label: "Fechar o launcher ao jogar"
                         hint: "Volta quando o jogo fechar."
                         showDivider: false
-                        SwitchControl { on: !!page.v.CloseAfterLaunch; onToggled: (x) => page.setv("CloseAfterLaunch", x) }
+                        Toggle { on: !!page.v.CloseAfterLaunch; onToggled: (x) => page.setv("CloseAfterLaunch", x) }
                     }
                 }
 
@@ -121,14 +120,14 @@ FocusScope {
                                 anchors.right: parent.right
                                 spacing: 14
                                 T { anchors.verticalCenter: parent.verticalCenter; text: "Escolher o Java certo sozinho pra cada instância"; font.pixelSize: 15 }
-                                SwitchControl { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.AutomaticJavaSwitch; onToggled: (x) => page.setv("AutomaticJavaSwitch", x) }
+                                Toggle { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.AutomaticJavaSwitch; onToggled: (x) => page.setv("AutomaticJavaSwitch", x) }
                             }
                             Row {
                                 spacing: 10
                                 visible: Prefs.javaDownloader
                                 anchors.right: parent.right
                                 T { anchors.verticalCenter: parent.verticalCenter; text: "Baixar o Java que faltar na hora de jogar"; font.pixelSize: 15 }
-                                SwitchControl { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.AutomaticJavaDownload; onToggled: (x) => page.setv("AutomaticJavaDownload", x) }
+                                Toggle { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.AutomaticJavaDownload; onToggled: (x) => page.setv("AutomaticJavaDownload", x) }
                             }
                         }
                     }
@@ -196,7 +195,7 @@ FocusScope {
                                     required property var modelData
                                     spacing: 8
                                     T { anchors.verticalCenter: parent.verticalCenter; text: modelData.name + "  ·  " + modelData.path; font.pixelSize: 13; color: Theme.c.onSurfaceVariant; width: Math.min(implicitWidth, parent.parent.width - 160) }
-                                    ActionButton { text: "Remover"; onClicked: Prefs.removeManagedJava(modelData.path) }
+                                    ActionButton { danger: true; text: "Remover"; onClicked: Prefs.removeManagedJava(modelData.path) }
                                 }
                             }
                         }
@@ -243,7 +242,7 @@ FocusScope {
                             Row {
                                 anchors.right: parent.right
                                 spacing: 14
-                                SliderControl {
+                                Slide {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.min(360, parent.parent.width - 230)
                                     from: 512
@@ -252,7 +251,14 @@ FocusScope {
                                     value: page.v.MaxMemAlloc || 4096
                                     onMoved: (x) => page.setv("MaxMemAlloc", x)
                                 }
-                                T { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 17; text: page.gb(page.v.MaxMemAlloc || 0); font.bold: true }
+                                // Largura fixa para o valor não deslocar o trilho alinhado à direita.
+                                T {
+                                    width: 84
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    horizontalAlignment: Text.AlignHCenter
+                                    font.pixelSize: 17; font.bold: true
+                                    text: page.gb(page.v.MaxMemAlloc || 0)
+                                }
                                 T {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "de " + page.gb(Prefs.totalRamMiB) + " do PC"
@@ -285,7 +291,7 @@ FocusScope {
                             InputField { width: 106; horizontalAlignment: TextInput.AlignHCenter; text: String(page.v.MinecraftWinHeight || 480); validator: IntValidator { bottom: 1; top: 65535 } onEdited: if (input.acceptableInput) page.setv("MinecraftWinHeight", parseInt(text)) }
                             Item { width: 10; height: 1 }
                             T { anchors.verticalCenter: parent.verticalCenter; text: "Abrir maximizada"; font.pixelSize: 15 }
-                            SwitchControl { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.LaunchMaximized; onToggled: (x) => page.setv("LaunchMaximized", x) }
+                            Toggle { anchors.verticalCenter: parent.verticalCenter; on: !!page.v.LaunchMaximized; onToggled: (x) => page.setv("LaunchMaximized", x) }
                         }
                     }
                 }
@@ -358,8 +364,21 @@ FocusScope {
                         hint: "Mais = mais rápido em internet boa."
                         Row {
                             spacing: 14
-                            SliderControl { anchors.verticalCenter: parent.verticalCenter; width: 400; from: 1; to: 20; step: 1; value: page.v.NumberOfConcurrentDownloads || 6; onMoved: (x) => page.setv("NumberOfConcurrentDownloads", x) }
-                            T { anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 17; text: String(page.v.NumberOfConcurrentDownloads || 6); font.bold: true }
+                            Slide {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 400
+                                from: 1; to: 20; step: 1
+                                value: page.v.NumberOfConcurrentDownloads || 6
+                                onMoved: (x) => page.setv("NumberOfConcurrentDownloads", x)
+                            }
+                            // Largura fixa para o valor não deslocar o trilho alinhado à direita.
+                            T {
+                                width: 26
+                                anchors.verticalCenter: parent.verticalCenter
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: 17; font.bold: true
+                                text: String(page.v.NumberOfConcurrentDownloads || 6)
+                            }
                         }
                     }
                     Preference {

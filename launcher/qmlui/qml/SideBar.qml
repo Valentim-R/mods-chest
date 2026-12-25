@@ -45,7 +45,7 @@ Item {
     }
 
     Rectangle { anchors.fill: parent; color: Theme.c.surfaceContainerLow }
-    Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 2; color: "#29234D" }
+    Rectangle { anchors { right: parent.right; top: parent.top; bottom: parent.bottom } width: 2; color: Theme.c.outlineVariant }
 
     // linha de navegação (ícone + nome); em modo compacto o nome vira dica ao lado
     component NavRow: Item {
@@ -58,8 +58,8 @@ Item {
         x: 4
         width: bar.width - 10
         height: bar.rowH
-        PixelBox { anchors.fill: parent; visible: row.selected; tone: "primary"; px: 2 }
-        Rectangle { anchors.fill: parent; visible: !row.selected && ma.containsMouse; color: "#1D1D1D" }
+        PixelBox { anchors.fill: parent; visible: row.selected; tone: "selected"; px: 2 }
+        Rectangle { anchors.fill: parent; visible: !row.selected && ma.containsMouse; color: Theme.c.surfaceContainer }
         PixelIcon { x: 19; anchors.verticalCenter: parent.verticalCenter; name: row.icon; size: 32; opacity: row.contentOpacity }
         T {
             x: 63
@@ -68,7 +68,7 @@ Item {
             text: row.label
             font.pixelSize: 17
             font.weight: row.selected ? Font.DemiBold : Font.Normal
-            color: row.selected ? "#EEEAFD" : "#FFFFFF"
+            color: row.selected ? Theme.c.onSurface : Theme.c.onAction
             opacity: bar.compact ? 0 : row.contentOpacity
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
@@ -93,7 +93,7 @@ Item {
         x: 20
         width: bar.width - 40
         height: 2
-        color: "#29234D"
+        color: Theme.c.outlineVariant
     }
 
     // ------------------------------------------------------------ marca
@@ -149,12 +149,12 @@ Item {
             elide: Text.ElideNone
             font.pixelSize: 18
             font.letterSpacing: 1.8
-            color: "#BB99FF"
+            color: Theme.c.primary
             opacity: bar.compact ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
         // compacto: um tracinho no lugar do título
-        Rectangle { visible: bar.compact; anchors.centerIn: parent; width: 14; height: 2; color: "#BB99FF" }
+        Rectangle { visible: bar.compact; anchors.centerIn: parent; width: 14; height: 2; color: Theme.c.primary }
     }
     Column {
         id: instList
@@ -170,13 +170,13 @@ Item {
                 width: bar.width - 10
                 height: bar.instH
                 visible: index < bar.maxInst   // some se não couber
-                PixelBox { anchors.fill: parent; visible: ir.sel; tone: "primary"; px: 2 }
-                Rectangle { anchors.fill: parent; visible: !ir.sel && irMa.containsMouse; color: "#1D1D1D" }
+                PixelBox { anchors.fill: parent; visible: ir.sel; tone: "selected"; px: 2 }
+                Rectangle { anchors.fill: parent; visible: !ir.sel && irMa.containsMouse; color: Theme.c.surfaceContainer }
                 Item {
                     x: bar.compact ? 8 : 16; anchors.verticalCenter: parent.verticalCenter
                     width: 52; height: bar.tight ? 42 : 48
                     clip: true
-                    Rectangle { anchors.fill: parent; color: "#384341" }
+                    Rectangle { anchors.fill: parent; color: Theme.c.surfaceContainerHigh }
                     Image {
                         anchors.fill: parent
                         source: ir.modelData.art || ""
@@ -196,10 +196,10 @@ Item {
                         visible: !!ir.modelData.art && !!ir.modelData.loader
                         anchors { right: parent.right; bottom: parent.bottom; margins: 2 }
                         width: 20; height: 20
-                        color: "#EB171522"
+                        color: Qt.alpha(Theme.c.surfaceContainer, .92)
                         PixelIcon { anchors.centerIn: parent; name: bar.loaderIconFor(ir.modelData.loader); size: 16 }
                     }
-                    Rectangle { anchors.fill: parent; color: "transparent"; border.width: 2; border.color: "#171717" }
+                    Rectangle { anchors.fill: parent; color: "transparent"; border.width: 2; border.color: Theme.c.edge }
                 }
                 Column {
                     x: 82
@@ -207,8 +207,8 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: bar.compact ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 120 } }
-                    T { width: parent.width; text: ir.modelData.name; font.pixelSize: 17; font.weight: Font.DemiBold; color: "#EEEAFD" }
-                    T { width: parent.width; text: ir.modelData.loader || "Minecraft"; font.pixelSize: 14; color: "#B8B2D1" }
+                    T { width: parent.width; text: ir.modelData.name; font.pixelSize: 17; font.weight: Font.DemiBold; color: Theme.c.onSurface }
+                    T { width: parent.width; text: ir.modelData.loader || "Minecraft"; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
                 }
                 MouseArea { id: irMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: bar.openInstance(ir.modelData.id) }
                 Tip { shown: bar.compact && irMa.containsMouse; text: ir.modelData.name }
@@ -240,13 +240,13 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 visible: acctMa.containsMouse || bar.current === "accounts"
-                color: bar.current === "accounts" ? "#302651" : "#1D1D1D"
-                Rectangle { visible: bar.current === "accounts"; width: 4; height: parent.height; color: "#BB99FF" }
+                color: bar.current === "accounts" ? Theme.c.primaryContainer : Theme.c.surfaceContainer
+                Rectangle { visible: bar.current === "accounts"; width: 4; height: parent.height; color: Theme.c.primary }
             }
             Item {
                 x: 11; anchors.verticalCenter: parent.verticalCenter
                 width: 46; height: 46
-                PixelBox { anchors.fill: parent; tone: "primary"; px: 3; visible: face.status !== Image.Ready }
+                PixelBox { anchors.fill: parent; tone: "selected"; px: 3; visible: face.status !== Image.Ready }
                 PixelIcon { anchors.centerIn: parent; name: "conta-branco"; size: 32; visible: face.status !== Image.Ready }
                 Pixel {
                     id: face
@@ -264,8 +264,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: bar.compact ? 0 : 1
                 Behavior on opacity { NumberAnimation { duration: 120 } }
-                T { width: parent.width; text: Launcher.accountName || "Entrar"; font.pixelSize: 17; font.weight: Font.DemiBold; color: "#EEEAFD" }
-                T { width: parent.width; text: "Gerenciar contas"; font.pixelSize: 14; color: "#B8B2D1" }
+                T { width: parent.width; text: Launcher.accountName || "Entrar"; font.pixelSize: 17; font.weight: Font.DemiBold; color: Theme.c.onSurface }
+                T { width: parent.width; text: "Gerenciar contas"; font.pixelSize: 14; color: Theme.c.onSurfaceVariant }
             }
             PixelIcon {
                 x: parent.width - 36

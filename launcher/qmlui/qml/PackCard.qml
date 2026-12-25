@@ -13,9 +13,9 @@ Item {
     PixelBox {
         anchors.fill: parent; px: 5
         hot: mouse.containsMouse
-        tone: card.selected ? "primary" : "card"
+        tone: card.selected ? "selected" : "card"
     }
-    Rectangle { visible: card.selected; x: 5; y: 10; height: parent.height - 20; width: 3; color: "#BB99FF" }
+    Rectangle { visible: card.selected; x: 5; y: 10; height: parent.height - 20; width: 3; color: Theme.c.primary }
     PackIcon {
         id: logo
         x: card.small ? 13 : 17
@@ -35,7 +35,7 @@ Item {
         T {
             y: 55; width: parent.width
             text: (card.d.summary || "").replace(/\s+/g, " ")
-            font.pixelSize: card.small ? 14 : 16; color: "#B1BDB7"
+            font.pixelSize: card.small ? 14 : 16; color: Theme.c.onSurfaceVariant
         }
         Row {
             id: labels
@@ -50,13 +50,13 @@ Item {
                     visible: !!modelData
                     height: 28
                     width: Math.min(tag.implicitWidth + 20, Math.max(1, (labels.available - 16) * (index === 0 ? 0.44 : 0.28)))
-                    color: index === 1 ? "#30264E" : "#2B2B2B"
+                    color: index === 1 ? Theme.c.primaryContainer : Theme.c.surfaceContainerHighest
                     T {
                         id: tag
                         anchors.centerIn: parent; width: parent.width - 6
                         text: parent.modelData; horizontalAlignment: Text.AlignHCenter
                         font.pixelSize: card.small ? 12 : 14
-                        color: parent.index === 1 ? "#DACAFA" : "#DEDCE3"
+                        color: parent.index === 1 ? Theme.c.onPrimaryContainer : Theme.c.onSurfaceVariant
                     }
                 }
             }
@@ -75,13 +75,13 @@ Item {
                 required property string modelData
                 height: 28
                 width: site.implicitWidth + 20
-                color: "#2B2B2B"
+                color: Theme.c.surfaceContainerHighest
                 T {
                     id: site
                     anchors.centerIn: parent
                     text: parent.modelData === "modrinth" ? "Modrinth" : "CurseForge"
                     font.pixelSize: card.small ? 12 : 14
-                    color: "#DEDCE3"
+                    color: Theme.c.onSurfaceVariant
                 }
             }
         }
@@ -90,18 +90,27 @@ Item {
         id: action
         anchors { right: parent.right; rightMargin: 18 }
         y: 17; width: card.small ? 132 : 156; height: 50
-        PixelBox { anchors.fill: parent; tone: card.d.installed ? "control" : "primary"; hot: mouse.containsMouse; down: mouse.pressed }
+        PixelBox { anchors.fill: parent; tone: card.d.installed ? "installed" : "primary"; hot: mouse.containsMouse; down: mouse.pressed }
         Row {
             anchors.centerIn: parent; spacing: 8
-            PixelIcon { visible: !card.isMod; name: card.d.installed ? "confirmar-branco" : "criar-branco"; size: 16; anchors.verticalCenter: parent.verticalCenter }
-            T { text: card.isMod ? "Ver detalhes" : card.d.installed ? "Instalado" : "Instalar"; font.pixelSize: 16; font.weight: Font.DemiBold }
+            PixelIcon {
+                visible: !card.isMod
+                name: card.d.installed ? "confirmar-branco" : "criar-branco"
+                tint: card.d.installed ? Theme.c.success : Theme.c.onAction
+                size: 16; anchors.verticalCenter: parent.verticalCenter
+            }
+            T {
+                text: card.isMod ? "Ver detalhes" : card.d.installed ? "Instalado" : "Instalar"
+                color: card.d.installed ? Theme.c.success : Theme.c.onAction
+                font.pixelSize: 16; font.weight: Font.DemiBold
+            }
         }
     }
     T {
         id: dateLabel
         anchors.right: action.right; y: 97
         text: card.d.updated ? (card.isMod ? "Atualizado " : "Atualizado em ") + card.d.updated : ""
-        color: "#B1BDB7"; font.pixelSize: card.small ? 12 : 14
+        color: Theme.c.onSurfaceVariant; font.pixelSize: card.small ? 12 : 14
     }
     MouseArea {
         id: mouse

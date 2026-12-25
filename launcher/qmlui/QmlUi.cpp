@@ -50,35 +50,55 @@
 // ---------------------------------------------------------------- tema
 
 namespace {
-// Design system "Pixel Minecraft" (issue #2 do mods-chest).
+// Orbis · Violeta. "primary" é o destaque lilás de texto e foco.
+// O violeta mais escuro de "action" dá contraste ao texto branco dos botões.
 const QList<QPair<const char*, const char*>> kPixel = {
     { "background", "#000000" },
     { "surfaceContainerLowest", "#000000" },
-    { "surfaceContainerLow", "#0E0E0E" },
-    { "surfaceContainer", "#1D1D1D" },
-    { "surfaceContainerHigh", "#222222" },
-    { "surfaceContainerHighest", "#272727" },
-    { "surfaceBright", "#3A3A3A" },
-    { "onSurface", "#EFF1EA" },
-    { "onSurfaceVariant", "#B1BDB7" },
-    { "outline", "#66636A" },
-    { "outlineVariant", "#303030" },
+    { "surfaceContainerLow", "#100E19" },
+    { "surfaceContainer", "#191625" },
+    { "surfaceContainerHigh", "#231F31" },
+    { "surfaceContainerHighest", "#302941" },
+    { "surfaceBright", "#655098" },
+    { "onSurface", "#F4F1FA" },
+    { "onSurfaceVariant", "#BAB6CC" },
+    { "outline", "#ADA5C1" },
+    { "outlineVariant", "#393052" },
+    { "edge", "#0C0816" },
+    { "field", "#100E1B" },
+    { "fieldEdge", "#2A253C" },
+    { "checkEdge", "#544C63" },
+    { "checkFill", "#574088" },
+    { "selectionEdge", "#64508D" },
     { "primary", "#BB99FF" },
-    { "onPrimary", "#080619" },
-    { "primaryContainer", "#32275C" },
-    { "onPrimaryContainer", "#EEEAFD" },
-    { "secondary", "#B8B2D1" },
-    { "secondaryContainer", "#29234D" },
-    { "onSecondaryContainer", "#EEEAFD" },
-    { "tertiary", "#FFCC53" },
-    { "tertiaryContainer", "#554292" },
-    { "onTertiaryContainer", "#EEEAFD" },
-    { "success", "#9FEB75" },
-    { "successContainer", "#243A20" },
-    { "error", "#FFAAA0" },
-    { "errorContainer", "#51232B" },
-    { "onError", "#1F0B0B" },
-    { "onErrorContainer", "#FFDAD6" },
+    { "onPrimary", "#100D1C" },
+    { "primaryContainer", "#3A2C62" },
+    { "onPrimaryContainer", "#F4F1FA" },
+    { "secondary", "#BAB6CC" },
+    { "secondaryContainer", "#28203F" },
+    { "onSecondaryContainer", "#F4F1FA" },
+    { "tertiary", "#FFDA92" },
+    { "tertiaryContainer", "#574088" },
+    { "onTertiaryContainer", "#F4F1FA" },
+    { "success", "#58E1CB" },
+    { "successContainer", "#183334" },
+    { "error", "#FF798B" },
+    { "errorContainer", "#402033" },
+    { "onError", "#100D1C" },
+    { "onErrorContainer", "#FFD9E2" },
+
+    { "action", "#7040D9" },
+    { "actionHover", "#7D50E2" },
+    { "actionPressed", "#5528AC" },
+    { "onAction", "#FFFFFF" },
+    { "controlHover", "#4D3B7A" },
+    { "controlPressed", "#2B2049" },
+    { "successHover", "#88F0DE" },
+    { "successPressed", "#35B8A7" },
+    { "errorHover", "#FF99A8" },
+    { "errorPressed", "#E85B71" },
+    { "disabled", "#272433" },
+    { "onDisabled", "#B6AFCB" },
 };
 }  // namespace
 
@@ -153,6 +173,34 @@ void QmlTheme::reload()
 }
 
 // ---------------------------------------------------------------- ícones das instâncias
+
+// Mantém a máscara original dos ícones pixelados também nos botões claros.
+class TintedIconProvider : public QQuickImageProvider {
+   public:
+    TintedIconProvider() : QQuickImageProvider(QQuickImageProvider::Image) {}
+    QImage requestImage(const QString& id, QSize* size, const QSize&) override
+    {
+        const auto parts = id.split('/');
+        if (parts.size() != 2)
+            return {};
+        const QColor tint("#" + parts.first());
+        QImage icon(":/qmlui/pixel/" + parts.last() + ".png");
+        if (icon.isNull() || !tint.isValid())
+            return {};
+        // Converte os tons da versão branca em opacidade para preservar o relevo.
+        icon = icon.convertToFormat(QImage::Format_ARGB32);
+        for (int y = 0; y < icon.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(icon.scanLine(y));
+            for (int x = 0; x < icon.width(); ++x) {
+                const int alpha = qAlpha(row[x]) * qGray(row[x]) / 255;
+                row[x] = qRgba(tint.red(), tint.green(), tint.blue(), alpha);
+            }
+        }
+        if (size)
+            *size = icon.size();
+        return icon;
+    }
+};
 
 class InstanceIconProvider : public QQuickImageProvider {
    public:
@@ -339,6 +387,7 @@ bool QmlUi::show()
         // imagens da internet (logos, galerias) com cache em disco na pasta de dados
         m_engine->setNetworkAccessManagerFactory(new CachedNetworkFactory(FS::PathCombine(APPLICATION->dataRoot(), "cache", "qmlui-net")));
         m_engine->addImageProvider("instanceicon", new InstanceIconProvider);
+        m_engine->addImageProvider("tintedicon", new TintedIconProvider);
         m_engine->addImageProvider("packicon", new PackIconProvider);
         auto ctx = m_engine->rootContext();
         ctx->setContextProperty("Theme", new QmlTheme(this));

@@ -20,7 +20,9 @@ Item {
     signal download()
     signal checkUpdates()
 
-    property int confirmRow: -1
+    property string confirmFile: ""
+    onVisibleChanged: confirmFile = ""
+    onTargetChanged: confirmFile = ""
 
     // ------------------------------------------------ barra de ferramentas
     Flow {
@@ -29,12 +31,14 @@ Item {
         spacing: 8
         Field {
             id: search
-            width: Math.min(290, Math.max(164, bar.width - (tab.targets.length ? 448 : 380)))
-            placeholder: "Buscar nos " + tab.nounPlural + "..."
-            onTextChanged: { tab.confirmRow = -1; if (tab.list) tab.list.filter = text }
+            width: tab.targets.length && bar.width < 610 ? bar.width - worldSelector.width - bar.spacing
+                  : Math.min(290, Math.max(164, bar.width - (tab.targets.length ? 448 : 380)))
+            placeholder: width < 194 ? "Buscar..." : "Buscar nos " + tab.nounPlural + "..."
+            onTextChanged: { tab.confirmFile = ""; if (tab.list) tab.list.filter = text }
             Keys.onEscapePressed: text = ""
         }
         Dropdown {
+            id: worldSelector
             visible: tab.targets.length > 0
             width: 214
             label: "Mundo"
@@ -46,7 +50,7 @@ Item {
         Btn { visible: tab.kind === "mods" && !tab.upW && !tab.apW; text: "Ver atualizações"; onClicked: tab.checkUpdates() }
         Btn {
             visible: tab.kind === "mods" && tab.updates > 0 && !tab.upW && !tab.apW
-            primary: true
+            tone: "alternate"
             text: "Atualizar tudo (" + tab.updates + ")"
             onClicked: tab.idata.updateAll()
         }
@@ -105,7 +109,7 @@ Item {
         clip: true
         model: tab.list
         cellWidth: Math.floor(width / (width > 1120 && tab.kind !== "mods" ? 2 : 1))
-        cellHeight: 78
+        cellHeight: 96
         boundsBehavior: Flickable.StopAtBounds
         reuseItems: true
 
@@ -122,30 +126,23 @@ Item {
             required property string description
             required property string authors
             required property string updateTo
-            readonly property bool asking: tab.confirmRow === index
+            readonly property bool asking: fileName !== "" && tab.confirmFile === fileName
             width: grid.cellWidth
             height: grid.cellHeight
 
-            Rectangle {
+            PixelBox {
                 id: card
-                anchors { fill: parent; rightMargin: 8; bottomMargin: 8 }
-                color: "transparent"
-                PixelBox { anchors.fill: parent; tone: row.asking ? "danger" : "card"; hot: rowMa.containsMouse }
+                anchors { fill: parent; rightMargin: grid.cellWidth < grid.width && row.index % 2 === 0 ? 8 : 0; bottomMargin: 8 }
+                tone: row.asking ? "warning" : "card"
+                hot: rowMa.containsMouse
 
                 MouseArea { id: rowMa; anchors.fill: parent; hoverEnabled: true }
 
-                Toggle {
-                    id: sw
-                    visible: !row.asking
-                    anchors { left: parent.left; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                    on: row.isEnabled
-                    onToggled: (v) => tab.list.setEnabled(row.index, v)
-                }
                 PackIcon {
                     id: ic
                     visible: tab.showIcons && !row.asking
-                    anchors { left: sw.right; leftMargin: 12; verticalCenter: parent.verticalCenter }
-                    width: 44; height: 44
+                    anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                    width: 52; height: 52
                     source: row.icon
                     name: row.name
                     opacity: row.isEnabled ? 1 : 0.45
@@ -153,7 +150,7 @@ Item {
                 Column {
                     visible: !row.asking
                     anchors {
-                        left: tab.showIcons ? ic.right : sw.right; leftMargin: 12
+                        left: tab.showIcons ? ic.right : parent.left; leftMargin: 16
                         right: tags.left; rightMargin: 8
                         verticalCenter: parent.verticalCenter
                     }
@@ -183,83 +180,58 @@ Item {
                 Row {
                     id: tags
                     visible: !row.asking
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 6
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    spacing: 10
                     Tag {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: row.updateTo !== "" && !rowMa.containsMouse && !delMa.containsMouse && !updMa.containsMouse
-                        text: "atualização"
-                        color: Theme.c.tertiaryContainer
-                        fg: Theme.c.onTertiaryContainer
-                    }
-                    // atualizar só este: aparece com o mouse em cima
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: row.updateTo !== "" && !tab.apW && (rowMa.containsMouse || delMa.containsMouse || updMa.containsMouse)
-                        width: updText.implicitWidth + 30
-                        height: 42
-                        radius: 0
-                        color: updMa.containsMouse ? Theme.c.onPrimaryContainer : Theme.c.primary
-                        T { id: updText; anchors.centerIn: parent; text: "Atualizar"; font.pixelSize: 14; font.bold: true; color: Theme.c.onPrimary }
-                        MouseArea { id: updMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.idata.updateMod(row.index) }
-                    }
-                    Tag {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: row.activeInGame && !rowMa.containsMouse && !delMa.containsMouse
+                        visible: row.activeInGame && (card.width > 750 || (!row.issues && !row.updateTo))
                         text: "ativo no jogo"
                         color: Theme.c.successContainer
                         fg: Theme.c.success
                     }
                     Tag {
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: row.issues !== "" && !rowMa.containsMouse && !delMa.containsMouse
+                        visible: !!row.issues
                         text: "incompatível?"
                         color: Theme.c.errorContainer
                         fg: Theme.c.error
                     }
-                    // remover: só aparece com o mouse em cima
-                    Rectangle {
-                        id: del
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: rowMa.containsMouse || delMa.containsMouse
-                        width: delText.implicitWidth + 30
-                        height: 42
-                        radius: 0
-                        color: delMa.containsMouse ? Theme.c.errorContainer : Theme.c.surfaceContainerHighest
-                        T { id: delText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 14; color: delMa.containsMouse ? Theme.c.error : Theme.c.onSurfaceVariant }
-                        MouseArea { id: delMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.confirmRow = row.index }
+                    Btn {
+                        visible: !!row.updateTo && !!tab.idata
+                        enabledLook: !tab.apW
+                        tone: "alternate"
+                        text: "Atualizar"
+                        onClicked: tab.idata.updateMod(row.index)
+                    }
+                    Toggle {
+                        Accessible.name: "Ativar " + row.name
+                        on: row.isEnabled
+                        onToggled: v => tab.list.setEnabled(row.index, v)
+                    }
+                    Btn {
+                        icon: "excluir"
+                        Accessible.name: "Remover " + row.name
+                        onClicked: tab.confirmFile = row.fileName
                     }
                 }
-
-                // confirmação na própria linha
-                Row {
+                T {
                     visible: row.asking
-                    anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
-                    spacing: 6
-                    T { text: "Remover"; color: Theme.c.onErrorContainer; anchors.verticalCenter: parent.verticalCenter }
-                    T {
-                        width: Math.min(implicitWidth, card.width - 330)
-                        text: row.name; font.bold: true; color: Theme.c.onErrorContainer
-                        anchors.verticalCenter: parent.verticalCenter
-                    }
-                    T { text: "? Vai pra lixeira."; color: Theme.c.onErrorContainer; anchors.verticalCenter: parent.verticalCenter }
+                    anchors { left: parent.left; leftMargin: 16; right: confirmation.left; rightMargin: 12; verticalCenter: parent.verticalCenter }
+                    text: "Mover “" + row.name + "” para a lixeira?"
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 2
+                    font.pixelSize: 15
+                    font.weight: Font.DemiBold
                 }
                 Row {
+                    id: confirmation
                     visible: row.asking
-                    anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    spacing: 6
-                    Rectangle {
-                        width: yesText.implicitWidth + 24; height: 44; radius: 0
-                        color: yesMa.containsMouse ? Theme.c.onErrorContainer : Theme.c.error
-                        T { id: yesText; anchors.centerIn: parent; text: "Remover"; font.pixelSize: 14; font.bold: true; color: Theme.c.onError }
-                        MouseArea { id: yesMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                            onClicked: { tab.confirmRow = -1; tab.list.remove(row.index) } }
-                    }
-                    Rectangle {
-                        width: noText.implicitWidth + 24; height: 44; radius: 0
-                        color: noMa.containsMouse ? Theme.c.surfaceBright : Theme.c.surfaceContainerHighest
-                        T { id: noText; anchors.centerIn: parent; text: "Cancelar"; font.pixelSize: 14 }
-                        MouseArea { id: noMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tab.confirmRow = -1 }
+                    anchors { right: parent.right; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                    spacing: 10
+                    Btn { text: "Cancelar"; onClicked: tab.confirmFile = "" }
+                    Btn {
+                        text: "Remover"; danger: true
+                        onClicked: { tab.confirmFile = ""; tab.list.remove(row.index) }
                     }
                 }
             }

@@ -66,10 +66,7 @@ FocusScope {
         }
     }
 
-    component Action: Btn {
-        Keys.onEnterPressed: if (enabledLook) clicked()
-    }
-    component AccountButton: Action {
+    component AccountButton: Btn {
         big: true
         height: page.buttonH
     }
@@ -191,7 +188,7 @@ FocusScope {
                         text: "Use a conta Microsoft com a qual você joga Minecraft\nou crie um perfil offline neste computador."
                         font.pixelSize: page.narrow ? 17 : 19
                         lineHeight: 1.4
-                        color: "#EEEAFD"
+                        color: Theme.c.onSurface
                         bottomPadding: 14
                     }
                     AddButtons {}
@@ -212,7 +209,7 @@ FocusScope {
                         Rectangle {
                             height: 34
                             width: usage.width + 58
-                            color: "#392961"
+                            color: Theme.c.primaryContainer
                             PixelIcon { x: 5; anchors.verticalCenter: parent.verticalCenter; name: "confirmar-branco"; size: 30 }
                             T {
                                 id: usage
@@ -228,7 +225,7 @@ FocusScope {
                         }
                         Row {
                             spacing: 14
-                            T { text: page.current?.kind === "msa" ? "Microsoft" : "Offline"; font.pixelSize: 18; color: "#EEEAFD" }
+                            T { text: page.current?.kind === "msa" ? "Microsoft" : "Offline"; font.pixelSize: 18; color: Theme.c.onSurface }
                             Rectangle {
                                 visible: page.current?.kind === "msa"
                                 anchors.verticalCenter: parent.verticalCenter
@@ -240,7 +237,7 @@ FocusScope {
                                 visible: page.current?.kind === "msa"
                                 text: page.current?.status || ""
                                 font.pixelSize: 18
-                                color: page.current?.busy ? "#FFDA92" : page.current?.statusOk ? "#96F1B8" : "#FFB4AB"
+                                color: page.current?.busy ? Theme.c.tertiary : page.current?.statusOk ? Theme.c.success : Theme.c.error
                             }
                         }
                     }
@@ -302,7 +299,7 @@ FocusScope {
                             T {
                                 width: parent.width
                                 text: account.model.kind === "msa" ? "Microsoft · " + account.model.status : "Offline"
-                                color: account.model.statusOk || account.model.busy ? "#C2BBCF" : Theme.c.error
+                                color: account.model.statusOk || account.model.busy ? Theme.c.onSurfaceVariant : Theme.c.error
                                 font.pixelSize: 16
                             }
                         }
@@ -337,7 +334,7 @@ FocusScope {
                     T {
                         width: parent.width
                         text: "Escolha como entrar no Orbis."
-                        color: "#C2BBCF"; font.pixelSize: page.narrow ? 14 : 17
+                        color: Theme.c.onSurfaceVariant; font.pixelSize: page.narrow ? 14 : 17
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
@@ -385,8 +382,8 @@ FocusScope {
         text: "A conta “" + page.removeName + "” será removida do Orbis neste computador. Seus mundos e instâncias serão mantidos."
         onClosed: page.removeId = ""
         buttons: [
-            Action { id: cancelRemove; big: true; text: "Cancelar"; onClicked: removeDialog.hide() },
-            Action {
+            Btn { id: cancelRemove; big: true; text: "Cancelar"; onClicked: removeDialog.hide() },
+            Btn {
                 big: true; danger: true
                 text: "Remover conta"; icon: "excluir"
                 enabledLook: !!page.pending && !page.pending.busy
@@ -428,7 +425,7 @@ FocusScope {
                     T { text: "1. Abra o site da Microsoft no celular ou no PC"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12 }
                     Row {
                         spacing: 8
-                        Action { primary: true; text: "Abrir " + Accounts.loginLink.replace("https://www.", ""); onClicked: Accounts.openLoginPage() }
+                        Btn { primary: true; text: "Abrir " + Accounts.loginLink.replace("https://www.", ""); onClicked: Accounts.openLoginPage() }
                     }
                     T { text: "2. Digite este código (ou aponte a câmera pro QR):"; color: Theme.c.onSurfaceVariant; font.pixelSize: 12; topPadding: 4 }
                     Row {
@@ -450,7 +447,7 @@ FocusScope {
                                 color: Theme.c.primary
                             }
                         }
-                        Action {
+                        Btn {
                             id: copyBtn
                             property bool copied: false
                             anchors.verticalCenter: parent.verticalCenter
@@ -491,8 +488,8 @@ FocusScope {
             }
         }
         buttons: [
-            Action { visible: Accounts.loginError !== ""; text: "Tentar de novo"; onClicked: Accounts.startLogin() },
-            Action { text: Accounts.loginError !== "" ? "Fechar" : "Cancelar"; onClicked: loginModal.hide() }
+            Btn { visible: Accounts.loginError !== ""; text: "Tentar de novo"; onClicked: Accounts.startLogin() },
+            Btn { text: Accounts.loginError !== "" ? "Fechar" : "Cancelar"; onClicked: loginModal.hide() }
         ]
     }
 
@@ -508,8 +505,8 @@ FocusScope {
             T { id: offErr; width: parent.width; visible: text !== ""; color: Theme.c.error; font.pixelSize: 12; wrapMode: Text.WordWrap; elide: Text.ElideNone }
         }
         buttons: [
-            Action { text: "Cancelar"; onClicked: offlineModal.hide() },
-            Action {
+            Btn { text: "Cancelar"; onClicked: offlineModal.hide() },
+            Btn {
                 id: offOk
                 primary: true
                 text: "Criar"

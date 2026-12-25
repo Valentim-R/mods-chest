@@ -57,5 +57,10 @@ class LibraryModel : public QSortFilterProxyModel {
     void hookInstances();
     BaseInstance* instanceAt(const QModelIndex& sourceIndex) const;
     QHash<BaseInstance*, bool> m_hooked;
+    struct CoverEntry {
+        qint64 modified;
+        QString url;
+    };
+    mutable QHash<QString, CoverEntry> m_covers;
     ArtCache* m_art = nullptr;
 };
