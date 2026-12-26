@@ -190,7 +190,7 @@ set(Launcher_LEGACY_FMLLIBS_BASE_URL "https://files.prismlauncher.org/fmllibs/" 
 # Launcher_RELEASE_VERSION, que manda no número: o atualizador compara esse número com a tag das releases.
 set(Launcher_VERSION_MAJOR 1)
 set(Launcher_VERSION_MINOR 2)
-set(Launcher_VERSION_PATCH 2)
+set(Launcher_VERSION_PATCH 3)
 set(Launcher_RELEASE_VERSION "" CACHE STRING "Release tag (vX.Y.Z) that overrides the version number")
 if(NOT Launcher_RELEASE_VERSION STREQUAL "")
     if(NOT Launcher_RELEASE_VERSION MATCHES "^v?([0-9]+)\\.([0-9]+)\\.([0-9]+)$")

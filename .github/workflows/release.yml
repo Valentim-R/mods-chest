@@ -58,7 +58,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag_name: ${{ github.ref }}
-          name: Mod's Chest ${{ env.VERSION }}
+          name: Orbis ${{ env.VERSION }}
           # publicada direto: o atualizador não enxerga rascunho
           draft: false
           prerelease: false
