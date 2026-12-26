@@ -560,7 +560,8 @@ FocusScope {
             Image {
                 id: bigImg
                 anchors.centerIn: parent
-                source: viewer.item.full || ""
+                source: viewer.visible ? viewer.item.full || "" : ""
+                cache: false
                 asynchronous: true
                 smooth: true
                 mipmap: true

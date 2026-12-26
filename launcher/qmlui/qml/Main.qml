@@ -17,17 +17,26 @@ Window {
     // ------------------------------------------------------------ estado
     property int cur: -1                  // linha selecionada no Library
     property var sel: ({})                // dados da instância selecionada
+    // O jogo pode estar em outra instância. Ao voltar ao launcher, a UI responde normalmente.
+    readonly property bool renderPaused: visibility === Window.Minimized || visibility === Window.Hidden ||
+                                         (!active && Library.anyRunning)
+    readonly property var instPage: instanceLoader.item
+    readonly property var discover: discoverLoader.item
+    readonly property var skinsPage: skinsLoader.item
+    readonly property var accountsPage: accountsLoader.item
+    readonly property var prefsPage: prefsLoader.item
+    readonly property var newPage: newLoader.item
     property bool menuOpen: false
     property bool pageOpen: false         // página da instância aberta
     property string screen: ""            // tela inteira aberta por cima: "accounts", "skins", "new", "prefs" ("" = biblioteca)
     function openScreen(name) {
         menuOpen = false;
-        pageOpen = false;
         screen = name;
-        if (name === "new") newPage.reset();
+        pageOpen = false;
+        if (name === "new" && newPage) newPage.reset();
     }
     readonly property bool discoverOpen: screen === "discover"   // [descobrir] tela Descobrir aberta
-    function openDiscover() { openScreen("discover"); discover.forceActiveFocus(); }
+    function openDiscover() { openScreen("discover"); if (discover) discover.forceActiveFocus(); }
     function closeDiscover() { closeScreen(); }
     // abas das páginas (TopNav, hoje vazio): 0 Início, 1 Descobrir, 2 Skins, 3 Configurações
     function goTab(i) {
@@ -62,11 +71,20 @@ Window {
     function openPage(id, tab) {
         if (!id) return;
         Launcher.selectedId = id;
-        instPage.tabId = tab || "mods";
-        instPage.viewing = -1;
-        screen = "";
+        if (instPage) {
+            instPage.tabId = tab || "mods";
+            instPage.viewing = -1;
+        } else {
+            instanceLoader.setSource("InstancePage.qml", {
+                info: Qt.binding(() => win.sel),
+                pal: Qt.binding(() => win.heroPal),
+                extras: sessionLog,
+                tabId: tab || "mods"
+            });
+        }
         pageOpen = true;
-        instPage.forceActiveFocus();
+        screen = "";
+        if (instPage) instPage.forceActiveFocus();
     }
     function closePage() {
         pageOpen = false;
@@ -130,7 +148,7 @@ Window {
         z: 40
         anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
         loaderIconFor: win.loaderIcon
-        compact: win.discoverOpen && discover.filtersOpen && !discover.project
+        compact: win.discoverOpen && !!discover && discover.filtersOpen && !discover.project
         current: win.sideCurrent
         currentInstance: win.pageOpen ? Launcher.selectedId : ""
         onNavigate: (page) => win.navigate(page)
@@ -146,7 +164,7 @@ Window {
     // As estrelas ficam sobre o fundo preto da janela, inclusive na página de contas.
     Item {
         id: stars
-        visible: (libraryView.visible && !libraryView.empty) || skinsPage.visible || discover.visible || instPage.visible || newPage.visible || prefsPage.visible || accountsPage.visible
+        visible: !libraryView.visible || !libraryView.empty
         anchors.fill: parent
         readonly property var list: {
             var out = [], seed = 20241;
@@ -201,7 +219,8 @@ Window {
                 visible: heroImg.opacity < 1
                 Image {
                     anchors.fill: parent
-                    source: "qrc:/qmlui/pixel/ceu-orbis.png"
+                    source: parent.visible ? "qrc:/qmlui/pixel/ceu-orbis.png" : ""
+                    cache: false
                     smooth: false
                     fillMode: Image.PreserveAspectCrop
                     horizontalAlignment: Image.AlignRight
@@ -212,7 +231,8 @@ Window {
             Image {
                 id: heroImg
                 anchors.fill: parent
-                source: sel.heroArt || sel.coverArt || ""
+                source: libraryView.visible ? (sel.heroArt || sel.coverArt || "") : ""
+                cache: false
                 fillMode: Image.PreserveAspectCrop
                 horizontalAlignment: Image.AlignHCenter
                 verticalAlignment: Image.AlignVCenter
@@ -404,7 +424,7 @@ Window {
 
                         Loader {
                             anchors.fill: parent
-                            active: tile.slot >= 0 && tile.slot < shelfBox.perPage   // só carrega a arte dos cartões da página
+                            active: libraryView.visible && tile.slot >= 0 && tile.slot < shelfBox.perPage   // só carrega a arte dos cartões da página
                             sourceComponent: tileFace
                         }
                         Component {
@@ -552,88 +572,119 @@ Window {
         }
     }
 
-    // ------------------------------------------------------------ página da instância
-    InstancePage {
-        id: instPage
-        objectName: "instPage"
+    // Só cria a árvore de cada tela ao entrar. Um rascunho ou tarefa pendente
+    // conserva o objeto necessário até que seja seguro liberá-lo.
+    component PageLoader: Loader {
+        anchors.fill: parent
+        focus: visible
+        active: visible || retain
+        property bool retain: false
+        property string pageName
+        onLoaded: {
+            item.objectName = pageName
+            item.back.connect(win.closeScreen)
+            item.toast.connect(toast.show)
+        }
+    }
+
+    // O histórico da sessão sobrevive à destruição da aba de console.
+    InstanceExtras { id: sessionLog; instanceId: win.sel.instanceId || "" }
+    Loader {
+        id: instanceLoader
         anchors.fill: parent
         visible: win.pageOpen
-        enabled: visible
-        info: win.sel
-        pal: win.heroPal
-        onBack: win.closePage()
-        onToast: (m) => toast.show(m)
+        focus: visible
+        readonly property bool retain: !!item?.keepAlive
+        active: visible || retain
+        onLoaded: {
+            item.objectName = "instPage"
+            item.back.connect(win.closePage)
+            item.toast.connect(toast.show)
+        }
     }
 
-    // ------------------------------------------------------------ [descobrir] tela Descobrir (modpacks)
-    DiscoverPage {
-        id: discover
-        objectName: "discover"
-        anchors.fill: parent
+    // Mantém a busca e a fila ao sair. As imagens dos resultados só ficam
+    // ativas enquanto a página está em primeiro plano.
+    PageLoader {
+        id: discoverLoader
+        pageName: "discover"
         visible: win.discoverOpen
-        enabled: visible
-        onBack: win.closeDiscover()
-        onCreateInstance: win.openScreen("new")
-        onGoTab: (i) => win.goTab(i)
-        onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); }
-        onToast: (m) => toast.show(m)
+        source: "DiscoverPage.qml"
+        onLoaded: {
+            retain = true
+            item.createInstance.connect(() => win.openScreen("new"))
+            item.goTab.connect(win.goTab)
+            item.openInstance.connect(id => { Launcher.selectedId = id; win.closeDiscover() })
+        }
     }
 
-    // instalações de modpack em andamento (aparece em qualquer tela)
     InstallsCard {
-        // fica em cima do cartão de tarefas quando os dois aparecem juntos
         anchors { right: parent.right; bottom: parent.bottom; rightMargin: 20; bottomMargin: 14 + (taskCard.visible ? taskCard.height + 10 : 0) }
         z: 15
-        hidden: win.discoverOpen && discover.project !== null
+        hidden: win.discoverOpen && !!discover?.project
         onOpenInstance: (id) => { Launcher.selectedId = id; win.closeDiscover(); win.pageOpen = false; }
     }
 
-    // ------------------------------------------------------------ telas inteiras (contas, nova instância, configurações)
-    SkinsPage {
-        id: skinsPage
-        objectName: "skinsPage"
-        anchors.fill: parent
+    PageLoader {
+        id: skinsLoader
+        pageName: "skinsPage"
+        source: "SkinsPage.qml"
         visible: win.screen === "skins"
-        onOpenAccounts: win.openScreen("accounts")
-        onBack: win.closeScreen()
-        onToast: (m) => toast.show(m)
+        retain: !!item?.busy
+        onLoaded: item.openAccounts.connect(() => win.openScreen("accounts"))
     }
-    AccountsPage {
-        id: accountsPage
-        objectName: "accountsPage"
-        anchors.fill: parent
+    PageLoader {
+        id: accountsLoader
+        pageName: "accountsPage"
+        source: "AccountsPage.qml"
         visible: win.screen === "accounts"
-        enabled: visible
-        onOpenSkins: win.openScreen("skins")
-        onBack: win.closeScreen()
-        onToast: (m) => toast.show(m)
+        retain: Accounts.loginActive
+        onLoaded: item.openSkins.connect(() => win.openScreen("skins"))
     }
-    NewInstancePage {
-        id: newPage
-        objectName: "newPage"
-        anchors.fill: parent
+    PageLoader {
+        id: newLoader
+        pageName: "newPage"
+        source: "NewInstancePage.qml"
         visible: win.screen === "new"
-        enabled: visible
-        onBack: win.closeScreen()
-        onToast: (m) => toast.show(m)
+        retain: !!item && Tasks.running
     }
-    PrefsPage {
-        id: prefsPage
-        objectName: "prefsPage"
-        onGoTab: (i) => win.goTab(i)
-        anchors.fill: parent
+    PageLoader {
+        id: prefsLoader
+        pageName: "prefsPage"
+        source: "PrefsPage.qml"
         visible: win.screen === "prefs"
-        enabled: visible
-        onBack: win.closeScreen()
-        onToast: (m) => toast.show(m)
+        retain: !!item?.dirty
+        property string lastSection: "look"
+        onLoaded: {
+            item.section = lastSection
+            item.sectionChanged.connect(() => lastSection = item.section)
+            item.goTab.connect(win.goTab)
+        }
     }
 
-    // ações do menu "⋯" (renomear, ícone, capa, grupo, copiar, exportar, apagar)
-    InstanceMenu {
+    // As ações podem terminar depois que o diálogo já fechou.
+    Connections { target: Actions; function onMessage(text) { toast.show(text) } }
+    Connections { target: Accounts; function onMessage(text) { toast.show(text) } }
+    Loader {
         id: instMenu
-        objectName: "instMenu"
         anchors.fill: parent
-        onToast: (m) => toast.show(m)
+        active: false
+        focus: active
+        source: "InstanceMenu.qml"
+        function run(action, id) {
+            active = true
+            if (item) item.run(action, id)
+        }
+        Connections {
+            target: instMenu.item
+            function onShowingChanged() {
+                if (!instMenu.item.showing) instMenu.active = false
+            }
+        }
+        onLoaded: {
+            item.objectName = "instMenu"
+            item.toast.connect(toast.show)
+        }
     }
 
     // perguntas do motor durante tarefas (substitui as janelas antigas de pergunta)
@@ -651,8 +702,8 @@ Window {
         id: toast
         z: 20
         y: 20
-        x: accountsPage.visible ? parent.width - width - accountsPage.inset : (parent.width - width) / 2
-        width: Math.min(accountsPage.visible ? accountsPage.noticeWidth : parent.width - 32, toastText.implicitWidth + 48)
+        x: accountsPage?.visible ? parent.width - width - accountsPage.inset : (parent.width - width) / 2
+        width: Math.min(accountsPage?.visible ? accountsPage.noticeWidth : parent.width - 32, toastText.implicitWidth + 48)
         height: Math.max(52, toastText.implicitHeight + 32)
         tone: "control"
         opacity: 0

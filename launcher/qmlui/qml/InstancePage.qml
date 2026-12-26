@@ -10,12 +10,15 @@ FocusScope {
     property string tabId: "mods"
     property int viewing: -1             // print aberto em tela cheia (-1 = nenhum)
     property bool downloading: false     // [descobrir] tela "Baixar mods" aberta
-    function openDownload(kind) { downloading = true; dl.start(kind); }
+    function openDownload(kind) {
+        downloading = true
+        if (download) download.start(kind)
+    }
     property alias instData: inst
-    property alias download: dl
+    readonly property var download: downloadLoader.item
+    readonly property bool keepAlive: settingsLoader.retain || downloadLoader.busy
     signal back()
     signal toast(string msg)
-
 
     InstanceData {
         id: inst
@@ -24,7 +27,14 @@ FocusScope {
         onMessage: (text) => page.toast(text)
     }
 
-    InstanceExtras { id: extras; instanceId: page.info.instanceId || "" }
+    property InstanceExtras extras
+
+    component TabLoader: Loader {
+        anchors.fill: parent
+        property bool retain: false
+        active: visible || retain
+        focus: visible
+    }
 
     readonly property var tabs: [
         { id: "mods", label: "Mods", n: inst.mods.total },
@@ -58,19 +68,24 @@ FocusScope {
     }
 
     // [descobrir] baixar mods/shaders/packs (por cima da página)
-    ModDownload {
-        id: dl
-        objectName: "modDownload"
+    Loader {
+        id: downloadLoader
         anchors { left: parent.left; right: parent.right; top: nav.bottom; bottom: parent.bottom; leftMargin: 24; rightMargin: 24; topMargin: 8; bottomMargin: 26 + 16 }
         visible: opacity > 0
         opacity: page.downloading ? 1 : 0
+        readonly property bool busy: !!item?.queue.count || !!item?.queue.stage || !!item?.pendingAdd
+        active: page.downloading || visible || busy
         enabled: page.downloading
+        focus: enabled
         Behavior on opacity { NumberAnimation { duration: 180 } }
-        idata: inst
-        instanceId: page.info.instanceId || ""
-        instName: page.info.displayName || ""
-        onClose: { page.downloading = false; page.forceActiveFocus(); }
-        onToast: (m) => page.toast(m)
+        sourceComponent: ModDownload {
+            objectName: "modDownload"
+            idata: inst
+            instanceId: page.info.instanceId || ""
+            instName: page.info.displayName || ""
+            onClose: { page.downloading = false; page.forceActiveFocus(); }
+            onToast: (m) => page.toast(m)
+        }
     }
 
     Item {
@@ -156,83 +171,94 @@ FocusScope {
             id: content
             anchors { left: parent.left; right: parent.right; top: tabBar.bottom; topMargin: 12; bottom: parent.bottom }
 
-            ResourceTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "mods"
-                list: inst.mods
-                kind: "mods"
-                noun: "mod"; nounPlural: "mods"
-                emptyHint: "Use \"+ Baixar mods\" ou jogue arquivos .jar na pasta."
-                onOpenFolder: inst.openFolder("mods")
-                idata: inst
-                onDownload: page.openDownload("mod")
-                onCheckUpdates: inst.checkModUpdates()
+                sourceComponent: ResourceTab {
+                    list: inst.mods
+                    kind: "mods"
+                    noun: "mod"; nounPlural: "mods"
+                    emptyHint: "Use \"+ Baixar mods\" ou jogue arquivos .jar na pasta."
+                    onOpenFolder: inst.openFolder("mods")
+                    idata: inst
+                    onDownload: page.openDownload("mod")
+                    onCheckUpdates: inst.checkModUpdates()
+                }
             }
-            ResourceTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "shaders"
-                list: inst.shaders
-                kind: "shaders"
-                noun: "shader"; nounPlural: "shaders"
-                showIcons: false
-                emptyHint: "Shaders precisam de Iris/Oculus nos mods."
-                onOpenFolder: inst.openFolder("shaders")
-                onDownload: page.openDownload("shader")
+                sourceComponent: ResourceTab {
+                    list: inst.shaders
+                    kind: "shaders"
+                    noun: "shader"; nounPlural: "shaders"
+                    showIcons: false
+                    emptyHint: "Shaders precisam de Iris/Oculus nos mods."
+                    onOpenFolder: inst.openFolder("shaders")
+                    onDownload: page.openDownload("shader")
+                }
             }
-            ResourceTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "resourcepacks"
-                list: inst.resourcePacks
-                kind: "resourcepacks"
-                noun: "pack"; nounPlural: "packs"
-                emptyHint: "Jogue arquivos .zip de resource pack na pasta."
-                onOpenFolder: inst.openFolder("resourcepacks")
-                onDownload: page.openDownload("resourcepack")
+                sourceComponent: ResourceTab {
+                    list: inst.resourcePacks
+                    kind: "resourcepacks"
+                    noun: "pack"; nounPlural: "packs"
+                    emptyHint: "Jogue arquivos .zip de resource pack na pasta."
+                    onOpenFolder: inst.openFolder("resourcepacks")
+                    onDownload: page.openDownload("resourcepack")
+                }
             }
-            ResourceTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "datapacks"
-                list: inst.dataPacks
-                kind: "datapacks"
-                noun: "data pack"; nounPlural: "data packs"
-                emptyHint: inst.dataPackTargets.length === 0 ? "Data packs ficam dentro de um mundo: crie um mundo no jogo primeiro."
-                                                             : "Use \"+ Baixar data packs\" ou jogue arquivos .zip na pasta."
-                targets: inst.dataPackTargets
-                target: inst.dataPackTarget
-                onPickTarget: (i) => inst.dataPackTarget = i
-                onOpenFolder: inst.openFolder("datapacks")
-                onDownload: page.openDownload("datapack")
+                sourceComponent: ResourceTab {
+                    list: inst.dataPacks
+                    kind: "datapacks"
+                    noun: "data pack"; nounPlural: "data packs"
+                    emptyHint: inst.dataPackTargets.length === 0 ? "Data packs ficam dentro de um mundo: crie um mundo no jogo primeiro."
+                                                                 : "Use \"+ Baixar data packs\" ou jogue arquivos .zip na pasta."
+                    targets: inst.dataPackTargets
+                    target: inst.dataPackTarget
+                    onPickTarget: (i) => inst.dataPackTarget = i
+                    onOpenFolder: inst.openFolder("datapacks")
+                    onDownload: page.openDownload("datapack")
+                }
             }
-            ServersTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "servers"
-                idata: inst
-                onToast: (m) => page.toast(m)
+                sourceComponent: ServersTab {
+                    idata: inst
+                    onToast: (m) => page.toast(m)
+                }
             }
-            WorldsTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "worlds"
-                idata: inst
-                onOpenDataPacks: page.tabId = "datapacks"
-                onToast: (m) => page.toast(m)
+                sourceComponent: WorldsTab {
+                    idata: inst
+                    onOpenDataPacks: page.tabId = "datapacks"
+                    onToast: (m) => page.toast(m)
+                }
             }
-            ShotsTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "shots"
-                idata: inst
-                onView: (i) => page.viewing = i
+                sourceComponent: ShotsTab {
+                    idata: inst
+                    onView: (i) => page.viewing = i
+                }
             }
-            LogTab {
-                anchors.fill: parent
+            TabLoader {
                 visible: page.tabId === "log"
-                extras: extras
-                onToast: (m) => page.toast(m)
+                sourceComponent: LogTab {
+                    extras: page.extras
+                    onToast: (m) => page.toast(m)
+                }
             }
-            SettingsTab {
-                anchors.fill: parent
+            TabLoader {
+                id: settingsLoader
                 visible: page.tabId === "settings"
-                idata: inst
-                onToast: (m) => page.toast(m)
+                retain: !!item?.dirty
+                sourceComponent: SettingsTab {
+                    idata: inst
+                    onToast: (m) => page.toast(m)
+                }
             }
         }
     }
@@ -255,7 +281,8 @@ FocusScope {
             Image {
                 id: big
                 anchors.centerIn: parent
-                source: viewer.item.url || ""
+                source: viewer.visible ? viewer.item.url || "" : ""
+                cache: false
                 asynchronous: true
                 smooth: true
                 mipmap: true

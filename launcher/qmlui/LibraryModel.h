@@ -13,6 +13,7 @@ class ArtCache;
 class LibraryModel : public QSortFilterProxyModel {
     Q_OBJECT
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(bool anyRunning READ anyRunning NOTIFY runningChanged)
    public:
     enum Roles {
         IdRole = Qt::UserRole + 100,
@@ -35,6 +36,7 @@ class LibraryModel : public QSortFilterProxyModel {
     };
 
     explicit LibraryModel(QObject* parent = nullptr);
+    bool anyRunning() const;
 
     QVariant data(const QModelIndex& index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
@@ -49,6 +51,7 @@ class LibraryModel : public QSortFilterProxyModel {
 
    signals:
     void countChanged();
+    void runningChanged();
 
    protected:
     bool lessThan(const QModelIndex& left, const QModelIndex& right) const override;

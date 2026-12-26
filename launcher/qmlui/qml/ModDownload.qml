@@ -51,9 +51,9 @@ FocusScope {
             if (md.sel.versionsLoading) return;
             md.selVersion = md.sel.bestVersion;
             if (md.pendingAdd) {
-                md.pendingAdd = false;
                 if (md.sel.bestVersion < 0) md.toast("Nenhuma versão compatível com esta instância.");
                 else if (queue.add(md.sel, md.sel.bestVersion)) md.toast("Na fila: " + md.sel.basic.name);
+                md.pendingAdd = false;
             }
         }
     }

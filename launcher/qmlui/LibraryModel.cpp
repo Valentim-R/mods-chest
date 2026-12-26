@@ -45,6 +45,7 @@ LibraryModel::LibraryModel(QObject* parent) : QSortFilterProxyModel(parent)
     connect(this, &QAbstractItemModel::modelReset, this, &LibraryModel::countChanged);
     connect(list, &QAbstractItemModel::rowsInserted, this, &LibraryModel::hookInstances);
     connect(list, &QAbstractItemModel::modelReset, this, &LibraryModel::hookInstances);
+    connect(this, &LibraryModel::countChanged, this, &LibraryModel::runningChanged);
     hookInstances();
 
     m_art = new ArtCache(this);
@@ -64,6 +65,16 @@ QString LibraryModel::cleanName(const QString& name)
     return parts.join(' ').simplified();
 }
 
+bool LibraryModel::anyRunning() const
+{
+    const auto list = APPLICATION->instances();
+    for (int i = 0; i < list->count(); ++i) {
+        if (list->at(i)->isRunning())
+            return true;
+    }
+    return false;
+}
+
 void LibraryModel::hookInstances()
 {
     // o motor não avisa o modelo quando uma instância começa/para de rodar,
@@ -75,6 +86,7 @@ void LibraryModel::hookInstances()
             continue;
         m_hooked.insert(inst, true);
         connect(inst, &BaseInstance::runningStatusChanged, this, [this, inst](bool) {
+            emit runningChanged();
             auto l = APPLICATION->instances();
             for (int r = 0; r < l->count(); r++) {
                 if (l->at(r) == inst) {

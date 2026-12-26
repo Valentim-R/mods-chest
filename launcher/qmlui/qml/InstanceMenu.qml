@@ -29,7 +29,8 @@ Item {
         else if (!err && okMsg) toast(okMsg);
     }
 
-    Connections { target: Actions; function onMessage(text) { im.toast(text) } }
+    readonly property bool showing: renameModal.visible || iconPick.visible || coverModal.visible ||
+                                    groupModal.visible || copyModal.visible || exportModal.visible || deleteModal.visible
 
     Modal {
         id: renameModal
@@ -67,7 +68,7 @@ Item {
             columns: width < 760 ? 2 : coverModal.biomes.length
             spacing: 12
             Repeater {
-                model: coverModal.biomes
+                model: coverModal.visible ? coverModal.biomes : []
                 delegate: MouseArea {
                     id: swatch
                     required property var modelData

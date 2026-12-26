@@ -60,7 +60,7 @@ PixelBox {
                 width: parent.width * 0.3
                 color: Theme.c.primary
                 SequentialAnimation on x {
-                    running: sweep.visible
+                    running: sweep.visible && !card.Window.window?.renderPaused
                     loops: Animation.Infinite
                     NumberAnimation { from: -sweep.width; to: card.width - 28; duration: 1100; easing.type: Easing.InOutCubic }
                 }

@@ -27,7 +27,7 @@ Item {
     Image {
         id: img
         anchors.fill: parent
-        source: pi.source
+        source: pi.visible ? pi.source : ""
         asynchronous: true
         cache: true
         fillMode: Image.PreserveAspectFit

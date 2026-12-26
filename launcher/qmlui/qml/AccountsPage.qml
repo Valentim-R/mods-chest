@@ -56,7 +56,6 @@ FocusScope {
     }
     Connections {
         target: Accounts
-        function onMessage(text) { page.toast(text) }
         function onDefaultChanged() {
             options.visible = false
             flick.contentY = 0

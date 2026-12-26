@@ -791,8 +791,9 @@ void SkinsData::loadCapes()
         if (!have && !cape.url.isEmpty()) {
             // baixa em segundo plano e atualiza a lista quando chegar
             auto reply = APPLICATION->network()->get(req(QUrl(cape.url)));
+            // A página pode ser descarregada antes de a imagem chegar.
+            connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
             connect(reply, &QNetworkReply::finished, this, [this, reply, path] {
-                reply->deleteLater();
                 if (reply->error() != QNetworkReply::NoError)
                     return;
                 QImage img;

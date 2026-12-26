@@ -28,12 +28,12 @@ Item {
     property var recent: []
     function rebuild() {
         var l = [];
-        for (var i = 0; i < Library.count; i++) {
+        // Library já ordena por último uso. Evita consultar a arte de todas as instâncias.
+        for (var i = 0; i < Library.count && l.length < 3; i++) {
             var d = Library.get(i);
-            if (d.instanceId) l.push({ id: d.instanceId, name: d.displayName, loader: d.mcVersion ? d.loader : "", art: d.coverArt, iconKey: d.iconKey, last: d.lastLaunch || 0, pos: i });
+            if (d.instanceId) l.push({ id: d.instanceId, name: d.displayName, loader: d.mcVersion ? d.loader : "", art: d.coverArt, iconKey: d.iconKey });
         }
-        l.sort(function(a, b) { return b.last !== a.last ? b.last - a.last : a.pos - b.pos; });
-        recent = l.slice(0, 3);
+        recent = l;
     }
     Component.onCompleted: rebuild()
     Connections {
@@ -179,7 +179,7 @@ Item {
                     Rectangle { anchors.fill: parent; color: Theme.c.surfaceContainerHigh }
                     Image {
                         anchors.fill: parent
-                        source: ir.modelData.art || ""
+                        source: ir.visible ? ir.modelData.art || "" : ""
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         visible: status === Image.Ready
