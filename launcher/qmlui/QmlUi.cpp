@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "QmlUi.h"
 
+#include <cmath>
+
 #include <QKeyEvent>
 #include <QKeySequence>
 #include <QMouseEvent>
@@ -91,6 +93,10 @@ const QList<QPair<const char*, const char*>> kPixel = {
     { "actionHover", "#7D50E2" },
     { "actionPressed", "#5528AC" },
     { "onAction", "#FFFFFF" },
+    { "onControl", "#FFFFFF" },
+    // texto sobre as artes (sempre escurecidas), nos dois temas
+    { "onArt", "#F4F1FA" },
+    { "onArtVariant", "#BAB6CC" },
     { "controlHover", "#4D3B7A" },
     { "controlPressed", "#2B2049" },
     { "successHover", "#88F0DE" },
@@ -100,6 +106,134 @@ const QList<QPair<const char*, const char*>> kPixel = {
     { "disabled", "#272433" },
     { "onDisabled", "#B6AFCB" },
 };
+
+// ---- cores do sistema: o mesmo arquivo de cores (formato do KDE) que pinta os outros programas Qt
+
+using SchemeFile = QHash<QString, QColor>;  // "Colors:Window/BackgroundNormal" -> cor
+
+SchemeFile readScheme(const QString& path)
+{
+    SchemeFile out;
+    QFile f(path);
+    if (path.isEmpty() || !f.open(QIODevice::ReadOnly))
+        return out;
+    QString group;
+    const auto lines = QString::fromUtf8(f.readAll()).split('\n');
+    for (const auto& raw : lines) {
+        const auto line = raw.trimmed();
+        if (line.startsWith('[')) {
+            group = line.mid(1, line.size() - 2);
+            continue;
+        }
+        const auto eq = line.indexOf('=');
+        if (eq <= 0 || line.startsWith('#') || !group.startsWith("Colors:"))
+            continue;
+        const auto value = line.mid(eq + 1).trimmed();
+        QColor c;
+        if (value.startsWith('#')) {
+            c = QColor(value);
+        } else {  // o KDE grava "r,g,b"
+            const auto rgb = value.split(',');
+            if (rgb.size() >= 3)
+                c = QColor(rgb[0].toInt(), rgb[1].toInt(), rgb[2].toInt());
+        }
+        if (c.isValid())
+            out.insert(group + '/' + line.left(eq).trimmed(), c);
+    }
+    return out;
+}
+
+QColor mix(const QColor& a, const QColor& b, double t)
+{
+    return QColor::fromRgbF(float(a.redF() + (b.redF() - a.redF()) * t), float(a.greenF() + (b.greenF() - a.greenF()) * t),
+                            float(a.blueF() + (b.blueF() - a.blueF()) * t));
+}
+
+double luminance(const QColor& c)
+{
+    auto lin = [](double v) { return v <= 0.04045 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+}
+
+double contrast(const QColor& a, const QColor& b)
+{
+    const double x = luminance(a), y = luminance(b);
+    return (qMax(x, y) + 0.05) / (qMin(x, y) + 0.05);
+}
+
+// aproxima a cor de "towards" até dar leitura sobre o fundo
+QColor readable(QColor c, const QColor& on, const QColor& towards)
+{
+    for (int i = 0; i < 20 && contrast(c, on) < 4.5; i++)
+        c = mix(c, towards, 0.12);
+    return c;
+}
+
+// Monta todas as cores da interface a partir das poucas do esquema. Vazio = o arquivo não serve.
+QVariantMap systemPalette(const SchemeFile& f)
+{
+    const auto bg = f.value("Colors:View/BackgroundNormal"), win = f.value("Colors:Window/BackgroundNormal"),
+               btn = f.value("Colors:Button/BackgroundNormal"), fg = f.value("Colors:View/ForegroundNormal"),
+               focus = f.value("Colors:View/DecorationFocus"), sel = f.value("Colors:Selection/BackgroundNormal"),
+               selText = f.value("Colors:Selection/ForegroundNormal");
+    for (const auto& c : { bg, win, btn, fg, focus, sel, selText })
+        if (!c.isValid())
+            return {};
+    const QColor black(Qt::black), white(Qt::white);
+    const bool dark = luminance(win) < luminance(fg);
+    const QColor accent = readable(focus, win, fg);
+    // verde, vermelho e amarelo continuam os do Orbis: têm significado, não são decoração
+    const QColor good(dark ? "#58E1CB" : "#0B6E61"), bad(dark ? "#FF798B" : "#B82842"), warn(dark ? "#FFDA92" : "#7A5200");
+    const QColor ink = dark ? QColor("#100D1C") : white;
+    const QColor muted = readable(mix(fg, bg, 0.30), win, fg);
+    const QColor control = mix(btn, accent, 0.22);
+
+    QVariantMap m;
+    m["background"] = m["surfaceContainerLowest"] = bg;
+    m["surfaceContainerLow"] = mix(bg, win, 0.5);
+    m["surfaceContainer"] = win;
+    m["surfaceContainerHigh"] = btn;
+    m["surfaceContainerHighest"] = mix(btn, fg, 0.06);
+    m["surfaceBright"] = m["selectionEdge"] = mix(win, accent, 0.5);
+    m["onSurface"] = m["onPrimaryContainer"] = m["onSecondaryContainer"] = m["onTertiaryContainer"] = m["onControl"] = fg;
+    m["onSurfaceVariant"] = m["secondary"] = muted;
+    m["outline"] = mix(bg, fg, 0.62);
+    m["outlineVariant"] = mix(win, fg, 0.16);
+    m["edge"] = dark ? mix(bg, black, 0.45) : mix(win, black, 0.42);
+    m["field"] = mix(bg, win, 0.4);
+    m["fieldEdge"] = mix(win, fg, 0.12);
+    m["checkEdge"] = mix(win, fg, 0.35);
+    m["checkFill"] = m["tertiaryContainer"] = mix(win, accent, 0.35);
+    m["primary"] = accent;
+    m["onPrimary"] = m["onError"] = ink;
+    m["primaryContainer"] = control;
+    m["controlHover"] = mix(btn, accent, 0.34);
+    m["controlPressed"] = mix(btn, accent, 0.12);
+    m["secondaryContainer"] = mix(win, accent, 0.15);
+    m["tertiary"] = warn;
+    m["success"] = good;
+    m["successHover"] = mix(good, white, 0.25);
+    m["successPressed"] = mix(good, black, 0.2);
+    m["successContainer"] = mix(win, good, 0.18);
+    m["error"] = bad;
+    m["errorHover"] = mix(bad, white, 0.2);
+    m["errorPressed"] = mix(bad, black, 0.15);
+    m["errorContainer"] = mix(win, bad, 0.2);
+    m["onErrorContainer"] = readable(mix(bad, fg, 0.6), mix(win, bad, 0.2), fg);
+    m["action"] = sel;
+    m["actionHover"] = mix(sel, white, 0.15);
+    m["actionPressed"] = mix(sel, black, 0.18);
+    m["onAction"] = contrast(selText, sel) >= 4.5 ? selText : contrast(black, sel) > contrast(white, sel) ? black : white;
+    m["disabled"] = mix(win, fg, 0.07);
+    m["onDisabled"] = mix(win, fg, 0.55);
+    return m;
+}
+
+QString configHome()
+{
+    const auto dir = qEnvironmentVariable("XDG_CONFIG_HOME");
+    return dir.isEmpty() ? QDir::homePath() + "/.config" : dir;
+}
 }  // namespace
 
 QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
@@ -113,62 +247,80 @@ QmlTheme::QmlTheme(QObject* parent) : QObject(parent)
     m_font = load("Inter");
     m_pixelFont = load("PrismBits");
 
-    // o Caelestia troca o arquivo inteiro ao mudar o papel de parede, então vigiamos a pasta também
-    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, [this] { reload(); rewatch(); });
-    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, [this] { reload(); rewatch(); });
+    // quem troca de tema costuma mexer em vários arquivos seguidos: espera assentar e lê uma vez só
+    m_settle.setSingleShot(true);
+    m_settle.setInterval(150);
+    connect(&m_settle, &QTimer::timeout, this, &QmlTheme::reload);
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, &m_settle, qOverload<>(&QTimer::start));
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, &m_settle, qOverload<>(&QTimer::start));
     reload();
-    rewatch();
 }
 
+// De onde vêm as cores do sistema: qtengine (Caelestia e outros) ou, sem ele, o próprio KDE.
+// Lemos o arquivo em vez da paleta do Qt porque o AppImage usa um Qt próprio, sem os plugins de tema do sistema.
 QString QmlTheme::schemePath()
 {
-    auto env = qEnvironmentVariable("PRISMFORK_SCHEME");
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    return qEnvironmentVariable("PRISMFORK_SCHEME");
+#else
+    const auto env = qEnvironmentVariable("PRISMFORK_SCHEME");
     if (!env.isEmpty())
         return env;
-    auto state = qEnvironmentVariable("XDG_STATE_HOME");
-    if (state.isEmpty())
-        state = QDir::homePath() + "/.local/state";
-    return state + "/caelestia/scheme.json";
+    QFile config(configHome() + "/qtengine/config.json");
+    if (config.open(QIODevice::ReadOnly)) {
+        auto path = QJsonDocument::fromJson(config.readAll()).object().value("theme").toObject().value("colorScheme").toString();
+        if (path.startsWith("~/"))
+            path = QDir::homePath() + path.mid(1);
+        if (QFileInfo::exists(path))
+            return path;
+    }
+    return configHome() + "/kdeglobals";
+#endif
 }
 
-void QmlTheme::rewatch()
+void QmlTheme::rewatch(const QString& scheme)
 {
-    auto path = schemePath();
-    QFileInfo fi(path);
-    if (!m_watcher.files().isEmpty())
-        m_watcher.removePaths(m_watcher.files());
-    if (fi.exists())
-        m_watcher.addPath(path);
-    if (fi.dir().exists() && !m_watcher.directories().contains(fi.absolutePath()))
-        m_watcher.addPath(fi.absolutePath());
+    QStringList want;
+    for (const auto& path : { scheme, configHome() + "/qtengine/config.json" }) {
+        const QFileInfo fi(path);
+        if (path.isEmpty())
+            continue;
+        if (fi.exists())
+            want << path;  // regravado no lugar
+        if (fi.dir().exists() && fi.absolutePath() != configHome())
+            want << fi.absolutePath();  // trocado por um arquivo novo
+    }
+    want.removeDuplicates();
+    const auto have = m_watcher.files() + m_watcher.directories();
+    for (const auto& path : have)
+        if (!want.contains(path))
+            m_watcher.removePath(path);
+    for (const auto& path : want)
+        if (!have.contains(path))
+            m_watcher.addPath(path);
 }
 
 void QmlTheme::reload()
 {
+    const auto path = schemePath();
+    rewatch(path);
+    const auto system = systemPalette(readScheme(path));
+    const bool wanted = APPLICATION->settings()->get("QmlPalette").toString() == "system";
+    // arquivo pego no meio da gravação: fica com as cores atuais, o vigia avisa de novo quando terminar
+    if (system.isEmpty() && wanted && m_fromSystem && QFileInfo::exists(path))
+        return;
+
     QVariantMap out;
     for (const auto& [k, v] : kPixel)
         out.insert(k, QColor(v));
-    bool caelestia = false;
-
-    // o tema Pixel tem cores próprias; seguir um esquema do Caelestia só quando pedido por PRISMFORK_SCHEME
-    QFile f(schemePath());
-    if (qEnvironmentVariableIsSet("PRISMFORK_SCHEME") && f.open(QIODevice::ReadOnly)) {
-        auto doc = QJsonDocument::fromJson(f.readAll());
-        auto colours = doc.object().value("colours").toObject();
-        // segue 100% o esquema do Caelestia (claro ou escuro)
-        if (!colours.isEmpty()) {
-            for (auto it = colours.begin(); it != colours.end(); ++it) {
-                QColor c("#" + it.value().toString());
-                if (c.isValid())
-                    out.insert(it.key(), c);
-            }
-            caelestia = true;
-        }
-    }
-    if (out == m_colors && caelestia == m_fromCaelestia)
+    const bool fromSystem = wanted && !system.isEmpty();
+    if (fromSystem)
+        out.insert(system);
+    if (out == m_colors && fromSystem == m_fromSystem && m_hasSystem == !system.isEmpty())
         return;
     m_colors = out;
-    m_fromCaelestia = caelestia;
+    m_fromSystem = fromSystem;
+    m_hasSystem = !system.isEmpty();
     emit changed();
 }
 
@@ -390,7 +542,9 @@ bool QmlUi::show()
         m_engine->addImageProvider("tintedicon", new TintedIconProvider);
         m_engine->addImageProvider("packicon", new PackIconProvider);
         auto ctx = m_engine->rootContext();
-        ctx->setContextProperty("Theme", new QmlTheme(this));
+        QmlPrefs::registerUiSettings();
+        auto theme = new QmlTheme(this);
+        ctx->setContextProperty("Theme", theme);
         auto bridge = new QmlBridge(this);
         ctx->setContextProperty("Launcher", bridge);
         auto library = new LibraryModel(this);
@@ -410,7 +564,9 @@ bool QmlUi::show()
         auto actions = new QmlActions(this);
         connect(actions, &QmlActions::coverChanged, library, &LibraryModel::refreshArt);
         ctx->setContextProperty("Actions", actions);
-        ctx->setContextProperty("Prefs", new QmlPrefs(this));
+        auto prefs = new QmlPrefs(this);
+        connect(prefs, &QmlPrefs::uiChanged, theme, &QmlTheme::reload);
+        ctx->setContextProperty("Prefs", prefs);
         // [prism-fork] perguntas do motor (atualizar modpack?, mods opcionais...) viram caixinha na tela nova
         auto ask = new QmlAsk(this);
         ask->install();

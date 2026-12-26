@@ -146,11 +146,11 @@ FocusScope {
             PixelBox { anchors.fill: parent; tone: page.filtersOpen ? "primary" : "control"; hot: toggle.containsMouse; down: toggle.pressed }
             Row {
                 anchors.centerIn: parent; spacing: 8
-                PixelIcon { name: page.filtersOpen ? "fechar-branco" : "filtros-branco" }
+                PixelIcon { name: page.filtersOpen ? "fechar-branco" : "filtros-branco"; tint: page.filtersOpen ? Theme.c.onAction : Theme.c.onControl }
                 T {
                     anchors.verticalCenter: parent.verticalCenter
                     text: page.filtersOpen ? "Ocultar" : "Filtros"
-                    color: Theme.c.onAction
+                    color: page.filtersOpen ? Theme.c.onAction : Theme.c.onControl
                     font.pixelSize: 17; font.weight: Font.DemiBold
                 }
             }

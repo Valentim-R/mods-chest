@@ -79,9 +79,16 @@ FocusScope {
                     width: parent.width
                     visible: page.section === "look"
                     Preference {
-                        label: "Tema"
-                        hint: "Visual inspirado no Minecraft. Mais temas depois."
-                        T { font.pixelSize: 17; text: Theme.fromCaelestia ? "Cores do Caelestia (claro ou escuro)" : "Pixel Minecraft"; color: Theme.c.onSurfaceVariant }
+                        label: "Cores"
+                        hint: Theme.hasSystem ? "As do Orbis ou as do tema Qt do seu sistema, que mudam junto com ele." : "Violeta, inspirado no Minecraft."
+                        Segmented {
+                            visible: Theme.hasSystem
+                            large: true
+                            options: ["Orbis", "Do sistema"]
+                            current: page.v.QmlPalette === "system" ? 1 : 0
+                            onPicked: (i) => page.setv("QmlPalette", i ? "system" : "orbis")
+                        }
+                        T { visible: !Theme.hasSystem; font.pixelSize: 17; text: "Orbis"; color: Theme.c.onSurfaceVariant }
                     }
                     Preference {
                         label: "Tamanho das capas"

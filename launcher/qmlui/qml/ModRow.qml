@@ -80,7 +80,7 @@ Rectangle {
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
                 text: row.d.queued ? (addMa.containsMouse ? "Tirar" : "✓ Na fila") : (row.d.hasUpdate ? "Atualizar" : "+ Adicionar")
-                color: row.d.queued ? (addMa.containsMouse ? Theme.c.onError : Theme.c.onAction)
+                color: row.d.queued ? (addMa.containsMouse ? Theme.c.onError : Theme.c.onControl)
                                     : row.d.hasUpdate ? Theme.c.onPrimary : Theme.c.onAction
             }
             MouseArea { id: addMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: row.d.queued ? row.unqueue() : row.add() }

@@ -52,7 +52,7 @@ Como manter as atualizações do Prism oficial:
 Técnicas:
 1. `QApplication` continua (Application herda dele e o motor depende); a janela nova é um `QQuickView`/`QQmlApplicationEngine`. Widgets e QML convivem no mesmo processo, então diálogos antigos ainda podem abrir como ponte enquanto a tela nova não existe.
 2. Camada de ponte em C++ (`QML_ELEMENT`): expor `InstanceList` (já é QAbstractListModel, serve direto num GridView com roles), `AccountList`, `Task` (progresso), `BaseVersionList`, `ModFolderModel`, `SettingsObject` (via wrapper Q_PROPERTY), e uma classe "Perguntas" que substitui QMessageBox por sinais.
-3. Tema: um módulo QML `Theme` lê as cores do Caelestia (`~/.local/state/caelestia/scheme.json` ou o que o qtengine já aplica à paleta Qt) com FileSystemWatcher; escuro sempre.
+3. Tema: as cores do Orbis (violeta) ou, em Configurações → Aparência → Cores → "Do sistema", as do tema Qt (qtengine/KDE), ao vivo.
 4. Necessário adicionar ao CMake: `Qt6::Quick`, `Qt6::Qml`, `Qt6::QuickControls2` (pacote qt6-declarative já instalado) e `qt_add_qml_module`.
 
 ## 4. Ordem de prioridade das telas / etapas e tamanho

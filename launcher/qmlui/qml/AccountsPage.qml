@@ -182,12 +182,12 @@ FocusScope {
                     x: hero.pad
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 22
-                    T { text: "Entre no Orbis"; font.pixelSize: 38; font.weight: Font.DemiBold }
+                    T { text: "Entre no Orbis"; color: Theme.c.onArt; font.pixelSize: 38; font.weight: Font.DemiBold }
                     T {
                         text: "Use a conta Microsoft com a qual você joga Minecraft\nou crie um perfil offline neste computador."
                         font.pixelSize: page.narrow ? 17 : 19
                         lineHeight: 1.4
-                        color: Theme.c.onSurface
+                        color: Theme.c.onArt
                         bottomPadding: 14
                     }
                     AddButtons {}
@@ -219,12 +219,13 @@ FocusScope {
                         T {
                             width: parent.width
                             text: page.current?.name || ""
+                            color: Theme.c.onArt
                             font.pixelSize: page.narrow || page.height < 720 ? 31 : 40
                             font.weight: Font.DemiBold
                         }
                         Row {
                             spacing: 14
-                            T { text: page.current?.kind === "msa" ? "Microsoft" : "Offline"; font.pixelSize: 18; color: Theme.c.onSurface }
+                            T { text: page.current?.kind === "msa" ? "Microsoft" : "Offline"; font.pixelSize: 18; color: Theme.c.onArt }
                             Rectangle {
                                 visible: page.current?.kind === "msa"
                                 anchors.verticalCenter: parent.verticalCenter

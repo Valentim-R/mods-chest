@@ -294,7 +294,7 @@ Window {
                 T {
                     width: parent.width
                     text: sel.displayName || "Bem-vindo ao Orbis"
-                    color: Theme.c.onSurface
+                    color: Theme.c.onArt
                     font.pixelSize: libraryView.empty ? (heroBox.width < 830 ? 38 : 46) : (heroBox.height < 330 ? 30 : 39)
                     font.weight: Font.DemiBold
                     maximumLineCount: 2
@@ -306,7 +306,7 @@ Window {
                     text: libraryView.empty ? "Crie sua primeira instância ou explore os modpacks."
                                             : (sel.mcVersion ? "Minecraft " + sel.mcVersion + (sel.loader ? "  ·  " + sel.loader : "") : "Minecraft")
                     font.pixelSize: 18
-                    color: Theme.c.onSurfaceVariant
+                    color: Theme.c.onArtVariant
                     maximumLineCount: 2
                     wrapMode: Text.WordWrap
                     elide: Text.ElideRight

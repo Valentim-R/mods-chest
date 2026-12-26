@@ -589,7 +589,7 @@ FocusScope {
                     T { visible: page.capesTab && !tile.entry.id; anchors.centerIn: parent; text: "⊘"; font.pixelSize: 26 }
                     Rectangle {
                         visible: tile.chosen; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 4; width: 24; height: 24; color: Theme.c.action
-                        PixelIcon { anchors.centerIn: parent; name: "confirmar-branco"; size: 20 }
+                        PixelIcon { anchors.centerIn: parent; name: "confirmar-branco"; tint: Theme.c.onAction; size: 20 }
                     }
                 }
                 T {
@@ -597,7 +597,7 @@ FocusScope {
                     height: 36
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
-                    color: tile.chosen ? Theme.c.onAction : Theme.c.onSurface
+                    color: tile.chosen ? Theme.c.onControl : Theme.c.onSurface
                     text: page.capesTab ? tile.entry.alias || "" : tile.entry.title || (tile.entry.key || "").replace(/^Orbis - /, "")
                     font.pixelSize: page.small ? 14 : 16
                     font.weight: Font.DemiBold

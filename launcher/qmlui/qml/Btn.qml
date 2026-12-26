@@ -14,7 +14,7 @@ Item {
     readonly property bool dimmed: !enabledLook && tone !== "installed"
     readonly property color foreground: dimmed ? Theme.c.onDisabled
         : tone === "danger" ? Theme.c.onError : tone === "alternate" ? Theme.c.onPrimary
-        : tone === "installed" ? Theme.c.success : Theme.c.onAction
+        : tone === "installed" ? Theme.c.success : tone === "primary" ? Theme.c.onAction : Theme.c.onControl
     readonly property bool hovered: ma.containsMouse
     signal clicked()
 

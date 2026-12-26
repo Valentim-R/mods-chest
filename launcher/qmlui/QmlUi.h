@@ -7,37 +7,44 @@
 #include <QFileSystemWatcher>
 #include <QObject>
 #include <QPointer>
+#include <QTimer>
 #include <QVariantMap>
 
 class QQmlApplicationEngine;
 class QQuickWindow;
 class LibraryModel;
 
-// Cores: lê o esquema do Caelestia (Linux) e usa cores fixas quando não existe (Windows/macOS/outros desktops).
+// Cores: as do Orbis ou, se a pessoa escolher (QmlPalette = "system"), as do tema Qt do sistema (qtengine/KDE, no Linux).
 class QmlTheme : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantMap c READ colors NOTIFY changed)
     Q_PROPERTY(QString font READ font CONSTANT)
     Q_PROPERTY(QString pixelFont READ pixelFont CONSTANT)
-    Q_PROPERTY(bool fromCaelestia READ fromCaelestia NOTIFY changed)
+    Q_PROPERTY(bool fromSystem READ fromSystem NOTIFY changed)  // usando as cores do sistema agora
+    Q_PROPERTY(bool hasSystem READ hasSystem NOTIFY changed)    // o sistema tem um esquema que dá pra usar
    public:
     explicit QmlTheme(QObject* parent = nullptr);
     QVariantMap colors() const { return m_colors; }
     QString font() const { return m_font; }
     QString pixelFont() const { return m_pixelFont; }
-    bool fromCaelestia() const { return m_fromCaelestia; }
+    bool fromSystem() const { return m_fromSystem; }
+    bool hasSystem() const { return m_hasSystem; }
     static QString schemePath();
 
    signals:
     void changed();
 
-   private:
+   public slots:
     void reload();
-    void rewatch();
+
+   private:
+    void rewatch(const QString& scheme);
     QVariantMap m_colors;
     QString m_font;
     QString m_pixelFont;
-    bool m_fromCaelestia = false;
+    bool m_fromSystem = false;
+    bool m_hasSystem = false;
+    QTimer m_settle;
     QFileSystemWatcher m_watcher;
 };
 

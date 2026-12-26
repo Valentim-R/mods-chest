@@ -28,7 +28,7 @@ Item {
         Rectangle { x: 3; width: 16; height: 22; color: Theme.c.edge }
         Rectangle { y: 3; width: 22; height: 16; color: Theme.c.edge }
         Rectangle { x: 3; y: 3; width: 16; height: 16; color: Theme.c.surfaceBright }
-        Rectangle { x: 3; y: 3; width: 13; height: 13; color: "#E5D6FF" }
+        Rectangle { x: 3; y: 3; width: 13; height: 13; color: Theme.fromSystem ? Qt.tint(Theme.c.primary, Qt.rgba(1, 1, 1, .55)) : "#E5D6FF" }
         Rectangle { x: 6; y: 6; width: 10; height: 10; color: sl.activeFocus ? "white" : Theme.c.primary }
     }
     MouseArea {

@@ -68,7 +68,7 @@ Item {
             text: row.label
             font.pixelSize: 17
             font.weight: row.selected ? Font.DemiBold : Font.Normal
-            color: row.selected ? Theme.c.onSurface : Theme.c.onAction
+            color: row.selected ? Theme.c.onSurface : Theme.c.onControl
             opacity: bar.compact ? 0 : row.contentOpacity
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
@@ -105,6 +105,8 @@ Item {
         height: bar.tight ? 52 : 64
         clip: true
 
+        // o logo tem letras claras: num tema claro do sistema ele ganha a própria placa escura
+        Rectangle { visible: Theme.c.onSurface.hslLightness < .5; x: 4; width: parent.width - 8; height: parent.height; color: "#100E19" }
         Image {
             anchors.verticalCenter: parent.verticalCenter
             x: bar.compact ? 11 : 19

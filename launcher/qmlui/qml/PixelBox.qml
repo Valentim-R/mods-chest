@@ -14,8 +14,26 @@ Item {
         return [Theme.c.edge, color, Qt.tint(color, Qt.rgba(1, 1, 1, .21)),
                 Qt.tint(color, Qt.rgba(8 / 255, 6 / 255, 25 / 255, .38))]
     }
+    // Nas cores do sistema a luz e a sombra saem da própria superfície.
+    function bevel(edge, color) {
+        const dark = Theme.c.onSurface.hslLightness > .5
+        return [edge, color, Qt.tint(color, Qt.rgba(1, 1, 1, dark ? .11 : .6)), Qt.tint(color, Qt.rgba(0, 0, 0, dark ? .34 : .13))]
+    }
+    function systemTone(c) {
+        switch (tone) {
+        case "disabled": return bevel(c.edge, c.disabled)
+        case "field": { const b = bevel(c.fieldEdge, hot ? c.surfaceContainer : c.field); return [b[0], b[1], b[3], b[2]] }
+        case "selected": return bevel(c.edge, hot ? c.controlHover : c.primaryContainer)
+        case "skin": return bevel(c.selectionEdge, hot ? c.controlHover : c.primaryContainer)
+        case "support": return bevel(c.edge, hot ? c.surfaceContainerHighest : c.surfaceContainerHigh)
+        case "installed": return bevel(c.edge, c.secondaryContainer)
+        case "warning": return bevel(c.edge, c.errorContainer)
+        default: return bevel(c.edge, hot ? c.surfaceContainerHigh : c.surfaceContainer)
+        }
+    }
     readonly property var t: {
         const c = Theme.c
+        if (Theme.fromSystem && !["primary", "control", "alternate", "danger"].includes(tone)) return systemTone(c)
         switch (tone) {
         case "primary": return button(c.action, c.actionHover, c.actionPressed)
         case "control": return button(c.primaryContainer, c.controlHover, c.controlPressed)

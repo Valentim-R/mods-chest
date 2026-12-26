@@ -35,7 +35,7 @@ const QStringList kPlain = {
     "SkinsDir",      "JavaDir",              "DownloadsDir", "ProxyType",    "ProxyAddr",         "ProxyPort",
     "ProxyUser",     "ProxyPass",            "MSAClientIDOverride", "FlameKeyOverride", "ModrinthToken", "Language",
     "NumberOfConcurrentDownloads", "MinecraftWinWidth", "MinecraftWinHeight", "LaunchMaximized",
-    "QmlCoverSize", "QmlHeroTint",
+    "QmlCoverSize", "QmlHeroTint", "QmlPalette",
 };
 }  // namespace
 
@@ -46,6 +46,8 @@ void QmlPrefs::registerUiSettings()
         s->registerSetting("QmlCoverSize", "medium");
     if (!s->contains("QmlHeroTint"))
         s->registerSetting("QmlHeroTint", true);
+    if (!s->contains("QmlPalette"))
+        s->registerSetting("QmlPalette", "orbis");  // "orbis" | "system"
     if (!s->contains("OrbisFavorites"))
         s->registerSetting("OrbisFavorites", QString());
 }
