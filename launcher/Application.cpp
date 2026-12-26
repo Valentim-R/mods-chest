@@ -1428,6 +1428,11 @@ void Application::showFatalErrorMessage(const QString& title, const QString& con
 
 Application::~Application()
 {
+#ifdef LAUNCHER_QML_UI
+    // A interface tem que sair antes do QApplication: destruída depois (como filha dele), o Qt 6.10 do AppImage
+    // espera para sempre a thread que carrega as imagens e o processo fica preso, sem janela.
+    delete m_qmlUi;
+#endif
     // Shut down logger by setting the logger function to nothing
     qInstallMessageHandler(nullptr);
 }
